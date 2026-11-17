@@ -12,6 +12,15 @@ import {
 import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 
+import { findRoot, loadContract } from "./lib/task-store.mjs";
+import { evaluateGate } from "./verification-registry.mjs";
+
+// Nodes whose `pass` is a claim that the code works: with an active task contract they need a passing,
+// fresh verification gate, so a failed or stale required check cannot be waved through.
+const GATED_NODES = new Set(["test", "verify", "review", "submit-pr"]);
+// Only the lightweight path (low risk, few files) may skip ceremony, and only these nodes.
+const LIGHTWEIGHT_SKIPPABLE = new Set(["challenge"]);
+
 export const NODE_ORDER = [
   "intake",
   "analyze",
@@ -257,6 +266,36 @@ function invalidateRange(state, fromNode, throughNode) {
   }
 }
 
+function assertVerificationGate(node, cwd) {
+  const root = findRoot(cwd);
+  const contract = loadContract(root);
+  // No contract (or a finished one): the original evidence rules apply. A blocked contract still enforces
+  // the gate, otherwise exhausting a loop would unlock the very checks that were failing.
+  if (!contract || !["active", "blocked"].includes(contract.status)) return;
+  const gate = evaluateGate(root);
+  if (gate.completionAllowed) return;
+  const detail = gate.verdict === "error" ? `the verification gate could not run: ${gate.error}` : gate.reasons.slice(0, 5).join("; ");
+  throw new Error(`${node} cannot pass: required verification is not satisfied (${gate.verdict}). ${detail}`);
+}
+
+export function skipNode(node, reason, cwd = process.cwd()) {
+  const state = loadState(cwd);
+  assertNode(node);
+  assertCanEnter(state, node);
+  if (!reason?.trim()) throw new Error("Skipping a node requires --reason.");
+  const contract = loadContract(findRoot(cwd));
+  if (contract?.path !== "lightweight" || !LIGHTWEIGHT_SKIPPABLE.has(node)) {
+    throw new Error(`${node} cannot be skipped: only ${[...LIGHTWEIGHT_SKIPPABLE].join(", ")} may be skipped, and only on a lightweight-path contract (low risk).`);
+  }
+  const record = state.nodes[node];
+  record.status = "skipped";
+  record.outcome = "skipped";
+  record.completedAt = now();
+  record.skipReason = reason.trim();
+  state.currentNode = nextNode(node);
+  return saveState(state, { type: "node.skipped", node, reason: reason.trim(), currentNode: state.currentNode }, cwd);
+}
+
 export function completeNode(node, outcome, options = {}, cwd = process.cwd()) {
   const state = loadState(cwd);
   assertNode(node);
@@ -277,6 +316,7 @@ export function completeNode(node, outcome, options = {}, cwd = process.cwd()) {
     if (currentFailures.length > 0) {
       throw new Error(`${node} cannot pass while its latest evidence still contains failures.`);
     }
+    if (GATED_NODES.has(node)) assertVerificationGate(node, cwd);
     record.status = "passed";
     state.currentNode = nextNode(node);
     if (state.currentNode === "done") state.status = "completed";
@@ -311,14 +351,38 @@ export function completeNode(node, outcome, options = {}, cwd = process.cwd()) {
   return saveState(state, { type: "node.completed", node, outcome, currentNode: state.currentNode }, cwd);
 }
 
-export function approve({ by, summary }, cwd = process.cwd()) {
+// Automated approval is a review result, not a grant of authority: it records that the plan was reviewed
+// within the scope the user already authorized, and it is only available when the task contract says the
+// risk tier allows it. A high-risk plan, a `human` configuration, or a missing review always needs a person.
+function assertAutoApprovalAllowed(state, reviewer, cwd) {
+  const contract = loadContract(findRoot(cwd));
+  if (!contract || contract.status !== "active") throw new Error("Automatic plan approval needs an active task contract (task-contract.mjs init).");
+  if (contract.gates?.planApproval !== "auto") {
+    throw new Error(`Automatic plan approval is not allowed for this task (risk ${contract.risk?.tier}; ${contract.risk?.reasons?.join("; ") || "configured for human approval"}). Ask the user to approve.`);
+  }
+  if (!["independent", "local-fallback"].includes(reviewer)) throw new Error("--reviewer must be independent (a fresh reviewer context) or local-fallback (the main session reviewing its own plan).");
+  const required = contract.gates.planReview;
+  if (required === "independent" && reviewer !== "independent") throw new Error("This risk tier requires an independent plan review.");
+  const planReview = [...state.nodes.plan.evidence].reverse().find((item) => item.kind === "plan-review");
+  if (!planReview || planReview.result !== "pass") throw new Error("Automatic approval requires passing `plan-review` evidence on the plan node (record the review first).");
+  const recorded = [...contract.reviews].reverse().find((review) => review.scope === "plan");
+  if (!recorded || recorded.verdict !== "pass") throw new Error("Record the plan review with task-contract.mjs review --scope plan before approving.");
+  if (reviewer === "independent" && recorded.kind !== "independent") throw new Error("The recorded plan review is a self-review; it cannot be labeled independent.");
+}
+
+export function approve({ by, summary, auto = false, reviewer = null }, cwd = process.cwd()) {
   const current = loadState(cwd);
   if (current.currentNode !== "approve") throw new Error(`Approval is not current; current node is ${current.currentNode}.`);
+  if (auto) {
+    if (!summary?.trim()) throw new Error("Approval requires --summary.");
+    assertAutoApprovalAllowed(current, reviewer, cwd);
+    by = `auto:${reviewer}`;
+  }
   if (!by?.trim() || !summary?.trim()) throw new Error("Approval requires --by and --summary.");
   if (current.nodes.approve.status !== "running") enterNode("approve", cwd);
   const state = loadState(cwd);
-  state.approvals.push({ by: by.trim(), summary: summary.trim(), approvedAt: now() });
-  saveState(state, { type: "approval.recorded", by: by.trim(), summary: summary.trim() }, cwd);
+  state.approvals.push({ by: by.trim(), summary: summary.trim(), approvedAt: now(), mode: auto ? "auto" : "human", ...(auto ? { reviewer } : {}) });
+  saveState(state, { type: "approval.recorded", by: by.trim(), summary: summary.trim(), mode: auto ? "auto" : "human" }, cwd);
   addEvidence("approve", { kind: "approval", summary: `${by.trim()}: ${summary.trim()}`, result: "pass" }, cwd);
   return completeNode("approve", "pass", {}, cwd);
 }
@@ -346,6 +410,7 @@ export function validateState(state) {
   }
   if (state.status === "completed") {
     for (const node of NODE_ORDER) {
+      if (state.nodes[node]?.status === "skipped" && state.nodes[node].skipReason) continue;
       if (state.nodes[node]?.status !== "passed") errors.push(`${node} is not passed`);
       const missing = state.nodes[node] ? missingEvidence(state, node) : [];
       if (missing.length) errors.push(`${node} missing ${missing.join(", ")}`);
@@ -372,6 +437,8 @@ function usage() {
   graph-state.mjs evidence <node> --kind <kind> --summary <text> --result <pass|fail|info> [--path <path>] [--command <command>]
   graph-state.mjs complete <node> <outcome> [--signature <stable-failure-id>]
   graph-state.mjs approve --by <identity> --summary <text>
+  graph-state.mjs approve --auto --reviewer <independent|local-fallback> --summary <text>
+  graph-state.mjs skip <node> --reason <text>   (lightweight-path contracts only)
   graph-state.mjs pause [--reason <text>]
   graph-state.mjs resume
   graph-state.mjs status [--compact]
@@ -402,7 +469,10 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
       state = completeNode(positional[0], positional[1], { signature: options.signature }, cwd);
       break;
     case "approve":
-      state = approve({ by: options.by, summary: options.summary }, cwd);
+      state = approve({ by: options.by, summary: options.summary, auto: Boolean(options.auto), reviewer: typeof options.reviewer === "string" ? options.reviewer : null }, cwd);
+      break;
+    case "skip":
+      state = skipNode(positional[0], options.reason, cwd);
       break;
     case "pause":
       state = pause(options.reason, cwd);

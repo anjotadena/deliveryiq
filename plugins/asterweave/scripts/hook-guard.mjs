@@ -3,6 +3,8 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
+import { classifyAction, decideAuthorization } from "./lib/action-policy.mjs";
+
 const DEFAULT_BRANCHES = new Set(["main", "master"]);
 
 const BLOCKED_PATTERNS = [
@@ -37,7 +39,7 @@ function currentBranch(cwd) {
 }
 
 function refName(ref) {
-  return ref.replace(/^\+/, "").replace(/^refs\/heads\//, "");
+  return ref.replace(/^["']|["']$/g, "").replace(/^\+/, "").replace(/^refs\/heads\//, "");
 }
 
 // Finds a `git push` that lands work on a default branch without a pull request: an explicit
@@ -78,6 +80,31 @@ export function evaluatePush(command, { cwd = process.cwd(), branchOf = currentB
   return { ask: false, reason: null };
 }
 
+// With an active task contract, an external action must be covered by a grant whose source is the user.
+// No contract means no opinion: the guard behaves exactly as before. This only ever adds an "ask";
+// it never returns "allow", so it cannot widen what the user's own permission rules permit.
+export async function evaluateAuthorization(command, { cwd = process.cwd(), branchOf = currentBranch } = {}) {
+  if (process.env.ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD === "1") return { ask: false, reason: null };
+  // A grant the agent writes for itself is not the user's grant: changing authorization goes through the
+  // user's own approval of this prompt, which is what makes the recorded source true.
+  if (/task-contract\.mjs/.test(command) && /(?:\sauthorize\b|--authorize\b|--auto-pr\b)/.test(command)) {
+    return { ask: true, reason: "this command records an authorization grant in the task contract; approve it only if you gave that authorization" };
+  }
+  const actions = classifyAction(command, { branchOf: () => branchOf(cwd) });
+  if (!actions.length) return { ask: false, reason: null };
+  let contract;
+  try {
+    // Loaded lazily: most commands are not external actions, so most invocations never pay for it.
+    const { findRoot, loadContract } = await import("./lib/task-store.mjs");
+    contract = loadContract(findRoot(cwd));
+  } catch (error) {
+    return { ask: true, reason: `the task contract is unreadable (${error.message}), so ${actions[0].detail} cannot be checked against it` };
+  }
+  if (!contract || contract.status !== "active") return { ask: false, reason: null };
+  const decision = decideAuthorization(actions, contract);
+  return decision ? { ask: true, reason: decision.reason } : { ask: false, reason: null };
+}
+
 async function readStdin() {
   let input = "";
   for await (const chunk of process.stdin) input += chunk;
@@ -95,8 +122,22 @@ export async function runHook(rawInput) {
   if (typeof command !== "string") return { exitCode: 0, stdout: "" };
   const decision = evaluateCommand(command);
   if (!decision.blocked) {
-    const push = evaluatePush(command, { cwd: typeof payload?.cwd === "string" ? payload.cwd : process.cwd() });
-    if (!push.ask) return { exitCode: 0, stdout: "" };
+    const cwd = typeof payload?.cwd === "string" ? payload.cwd : process.cwd();
+    const push = evaluatePush(command, { cwd });
+    if (!push.ask) {
+      const authorization = await evaluateAuthorization(command, { cwd });
+      if (!authorization.ask) return { exitCode: 0, stdout: "" };
+      return {
+        exitCode: 0,
+        stdout: JSON.stringify({
+          hookSpecificOutput: {
+            hookEventName: "PreToolUse",
+            permissionDecision: "ask",
+            permissionDecisionReason: `Asterweave: ${authorization.reason}.`,
+          },
+        }),
+      };
+    }
     return {
       exitCode: 0,
       stdout: JSON.stringify({

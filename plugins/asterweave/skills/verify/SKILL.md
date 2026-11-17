@@ -16,4 +16,5 @@ Verify `$ARGUMENTS` independently from implementation.
 4. Cover happy path, failure path, permissions, persistence, compatibility, and user-visible states proportional to risk.
 5. Capture reproducible evidence: commands, inputs, output/status, screenshots or artifact paths when relevant, timestamps, and environment limitations.
 6. Do not modify production code or declare success from unit tests alone.
-7. Independently validate delegated evidence and return an acceptance-criteria matrix with `PASS`, `FAIL`, or `BLOCKED`, plus one `acceptance` evidence summary and stable failure signatures.
+7. Check `verification-registry.mjs gate`: a stale, failing, or unavailable required check means the criterion is not verified, whatever the runtime session showed.
+8. Independently validate delegated evidence and return an acceptance-criteria matrix with `PASS`, `FAIL`, or `BLOCKED`, plus one `acceptance` evidence summary and stable failure signatures.

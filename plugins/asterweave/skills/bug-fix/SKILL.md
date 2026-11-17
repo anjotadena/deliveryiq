@@ -24,8 +24,8 @@ Bug: `$ARGUMENTS`. Respect the authorization scope in the [contribution referenc
 2. **Reproduce** through the normal entry point. If it will not reproduce, state what was tried and continue with other evidence without claiming confirmation.
 3. **Trace** the root cause and the callers before editing.
 4. **Fix** the smallest complete way. Keep unrelated behavior and public contracts. Consider legacy records, null or missing fields, boundaries, permissions, tenant scope, retries, partial failure and concurrency where the defect touches them.
-5. **Regression test** that fails without the fix and does not mirror the implementation. Never weaken an existing test.
-6. **Verify** with the focused check, then the repository-required checks (`test-verify`). Record pre-existing failures separately.
+5. **Regression test** that fails without the fix and does not mirror the implementation. Never weaken an existing test. Register or discover it, then show it failing against the unfixed code: `verification-registry.mjs run <id> --phase before-fix` (a bugfix contract is not complete without that failing run, unless waived with a reason when a test is impractical).
+6. **Verify** with the focused check, then the repository-required checks (`test-verify`), through `verification-registry.mjs run --required`. Record pre-existing failures separately (`--phase baseline` from a clean worktree).
 7. **Inspect the diff** for accidental changes, secrets, generated noise and weakened validation.
 
 Done means evidence the behavior works, or an explicit blocked outcome naming the remaining problem. A generated patch alone is not done.

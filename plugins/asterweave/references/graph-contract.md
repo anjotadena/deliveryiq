@@ -21,6 +21,10 @@ The graph owns routing, attempt budgets, approvals, and evidence. Claude reasons
 
 State lives at `.claude/asterweave/state.json`. An append-only audit ledger lives at `.claude/asterweave/events.jsonl`. Update both only through `scripts/graph-state.mjs`. These files may be gitignored if the team does not want local workflow data committed; never store secrets or sensitive issue content in them.
 
+## Task contract and lifecycle stages
+
+An executable [task contract](task-contract.md) is created at `intake`. It maps the Explore → Plan → Review plan → Implement → Verify → Review diff → Deliver stages onto the nodes below (Explore = `intake`, `analyze`; Plan = `challenge`, `plan`; Review plan = `plan-review` evidence then `approve`; Verify = `test`, `verify`; Review diff = `review`; Deliver = `submit-pr` onward) and selects a lightweight or full path from risk. With an active contract: `approve --auto` is available only when the tier allows it and a plan review is recorded; `skip challenge` only on the lightweight path; and `complete test|verify|review|submit-pr pass` is refused unless the verification gate allows completion. Without a contract nothing in this file changes.
+
 ## Node contracts
 
 | Node | Exit evidence | Attempts | Write policy |

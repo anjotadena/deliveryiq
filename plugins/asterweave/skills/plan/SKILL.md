@@ -25,4 +25,6 @@ Return:
 9. quality-gate commands discovered from the repository;
 10. a concise approval summary.
 
+Then review the plan before it is approved: with a fresh-context reviewer for medium and high risk (`asterweave:requirements-challenger` or a second `asterweave:architect` pass given only the contract and plan), or a clearly labeled local review for low risk. Record it with `task-contract.mjs review --scope plan --kind independent|self --verdict pass|fail` and as `plan-review` evidence. Break the DAG into coherent increments, each a reviewable behavior plus its tests. See [task contract](../../references/task-contract.md).
+
 Prefer the smallest production-ready change. Do not add abstractions or dependencies without current business need.

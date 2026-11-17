@@ -28,7 +28,19 @@ The adapter file is `.claude/asterweave.json` — **JSON**, not YAML.
 | `handoff.contextBudget.warnAtTokens` | integer (≥ 1000) | — | — | Opt-in [handoff reminder](/hooks/stop#optional-handoff-reminder) threshold, compared against the last recorded API usage. |
 | `autoContinue.enabled` | boolean | — | `true` | `false` turns off the [auto-continue stop gate](/hooks/stop) for this repository. |
 | `autoContinue.maxNudges` | integer (1–200) | — | `25` | How many times the stop gate sends one session back to work before it lets the turn end. |
-| `qualityGates.required` | array | — | `[]` | Additional required quality-gate commands, added to every stage/final gate set. |
+| `verification.maxRepairAttempts` | integer (1–10) | — | `3` | How many times the [completion gate](/advanced/task-contract-and-verification#bounded-loops) blocks a completion claim over failing checks before it checkpoints and lets the turn end. |
+| `verification.maxNoProgress` | integer (1–5) | — | `2` | Consecutive completion claims with no code change before the gate exits. |
+| `verification.maxRepeatedFailures` | integer (1–10) | — | `3` | Consecutive claims with the same failing signature before the gate exits. |
+| `verification.checkTimeoutSeconds` | integer (1–7200) | — | `600` | Timeout for one verification-registry check. |
+| `verification.gateOnStop` | boolean | — | `true` | `false` disables the completion gate on `Stop`. |
+| `exploration.maxFiles` / `exploration.maxSearches` | integer (5–500) | — | `40` / `60` | Exploration budget before the agent is told to log unknowns and plan. |
+| `loops.identicalAttemptLimit` | integer (2–10) | — | `3` | Identical failed attempts or commands before a checkpoint and a fresh context are recommended. |
+| `loops.correctionLimit` | integer (2–10) | — | `3` | User corrections before the same recommendation. |
+| `loops.driftLimit` | integer (2–20) | — | `3` | Edits outside the task contract's likely files before the same recommendation. |
+| `checkpoint.keep` / `checkpoint.retainDays` | integer (1–50) / (1–365) | — | `5` / `30` | Retention of task checkpoints. No transcripts are stored. |
+| `autonomy.planApproval` | `"auto"` \| `"human"` | — | `"auto"` | `"human"` requires a person to approve every plan. High-risk tasks always do. |
+| `autonomy.highRiskPaths` | string[] (globs) | — | `[]` | Paths that make a task high risk. |
+| `qualityGates.required` | array | — | `[]` | Additional required quality-gate commands, added to every stage/final gate set and to the [verification registry](/advanced/task-contract-and-verification#verification-registry). |
 | `qualityGates.required[].id` | string (`^[a-z0-9]+(-[a-z0-9]+)*$`) | ✅ (within entry) | — | A short identifier for the gate. |
 | `qualityGates.required[].command` | string | ✅ (within entry) | — | The exact command to run. |
 | `qualityGates.required[].source` | string | ✅ (within entry) | — | Where this command was discovered (for example a CI workflow file), for auditability. |

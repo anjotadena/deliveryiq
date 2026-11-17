@@ -23,6 +23,7 @@ Creating or resuming a handoff never authorizes destructive cleanup, database ch
    - `handoff-state.mjs snapshot` for the repository, branch, HEAD, upstream, and worktree;
    - `git log --oneline` for commits this task produced; `git diff --stat` for uncommitted scope;
    - local task files: specs, plans, `.claude/asterweave/state.json`, and completion runs;
+   - when a task contract exists, run `task-checkpoint.mjs write --reason handoff --next "<exact next action>"` first and reuse its goal, accepted decisions, current versus superseded assumptions, and verification status (the verification registry's results are code-bound, so label a result `Verified` only if its fingerprint is still current). Do not copy the checkpoint into the handoff verbatim; link it;
    - PR, CI, or issue state only through an available, authorized connector. If a connector is unavailable, record it with `status: unavailable` and label its claims `Reported` or `Unknown`. Never block the handoff on it.
 3. Label every fact:
    - `Verified` — you observed the output in this session, and it can be re-read. Attach the log with `handoff-state.mjs attach --task <slug> --from <log>` and reference the returned `output` (only files attached into the task's `evidence/` count), or include a short `excerpt`. It needs the exact `command`, an `at` timestamp, and `head`: the `git rev-parse HEAD` value when the check ran. Evidence without `head` is always rechecked on resume.

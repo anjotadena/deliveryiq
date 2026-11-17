@@ -304,11 +304,53 @@ function validateHooks(hooks) {
   return errors;
 }
 
+// Optional limits for the task contract, verification gate, exploration, loops and checkpoints.
+// Every field is bounded so a repository cannot configure an unbounded retry or an unlimited scan.
+const TASK_STATE_FIELDS = {
+  verification: { maxRepairAttempts: [1, 10], maxNoProgress: [1, 5], maxRepeatedFailures: [1, 10], checkTimeoutSeconds: [1, 7200], gateOnStop: "boolean" },
+  exploration: { maxFiles: [5, 500], maxSearches: [5, 500] },
+  loops: { identicalAttemptLimit: [2, 10], correctionLimit: [2, 10], driftLimit: [2, 20] },
+  checkpoint: { retainDays: [1, 365], keep: [1, 50] },
+};
+
+function validateTaskStateSettings(adapter) {
+  const errors = [];
+  for (const [section, fields] of Object.entries(TASK_STATE_FIELDS)) {
+    const value = adapter[section];
+    if (value === undefined) continue;
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      errors.push(`adapter: ${section} must be an object`);
+      continue;
+    }
+    for (const [key, entry] of Object.entries(value)) {
+      const rule = fields[key];
+      if (rule === undefined) errors.push(`adapter: ${section} has unsupported field ${key}`);
+      else if (rule === "boolean") {
+        if (typeof entry !== "boolean") errors.push(`adapter: ${section}.${key} must be a boolean`);
+      } else if (!Number.isInteger(entry) || entry < rule[0] || entry > rule[1]) errors.push(`adapter: ${section}.${key} must be an integer from ${rule[0]} to ${rule[1]}`);
+    }
+  }
+  if (adapter.autonomy !== undefined) {
+    const autonomy = adapter.autonomy;
+    if (!autonomy || typeof autonomy !== "object" || Array.isArray(autonomy)) errors.push("adapter: autonomy must be an object");
+    else {
+      for (const key of Object.keys(autonomy)) if (!["planApproval", "highRiskPaths"].includes(key)) errors.push(`adapter: autonomy has unsupported field ${key} (authorization is never granted from repository configuration)`);
+      if (autonomy.planApproval !== undefined && !["auto", "human"].includes(autonomy.planApproval)) errors.push("adapter: autonomy.planApproval must be auto or human");
+      const risky = autonomy.highRiskPaths;
+      if (risky !== undefined && (!Array.isArray(risky) || risky.length > 100 || risky.some((item) => typeof item !== "string" || !item.trim() || item.length > 200))) {
+        errors.push("adapter: autonomy.highRiskPaths must be an array of at most 100 non-empty glob strings");
+      }
+    }
+  }
+  return errors;
+}
+
 function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
   const errors = [];
   const warnings = [];
   if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) return { errors: ["adapter: must be a JSON object"], warnings };
-  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
+  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "autonomy"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
+  errors.push(...validateTaskStateSettings(adapter));
   if (adapter.version !== 1) errors.push("adapter: version must be 1");
   if (adapter.completion !== undefined) {
     const maxWorkers = adapter.completion?.parallelism?.maxWorkers;

@@ -42,7 +42,7 @@ Reads your code, tests, and CI, then proposes an evidence-backed `CLAUDE.md`, `.
 /asterweave:deliver owner/repository#123
 ```
 
-Analyzes the issue, plans the change, implements it, tests it, verifies it, runs independent code and security review, and opens a pull request — pausing for your approval after the plan, and again before push/PR unless invoked with `--auto-pr`.
+Analyzes the issue, writes an executable task contract, plans and reviews the plan, implements in increments, verifies with code-bound checks, runs code and security review, and opens a pull request. Routine decisions proceed without asking; it pauses for your approval of high-risk plans (migrations, authentication, financial behavior, infrastructure) and before push/PR unless invoked with `--auto-pr`.
 
 Full walkthrough: **[Getting started →](https://anjotadena.github.io/asterweave/getting-started/installation)**
 
@@ -169,7 +169,8 @@ Run `/asterweave:scaffold` when adopting a repository or when its architecture/t
 - **26 workflow skills** (including `contribute`, `repo-audit`, `issue-triage`, `bug-fix`, `feature-implement`, `test-verify`, `pr-review`, `pr-prepare`; see [docs/contribution-skills.md](docs/contribution-skills.md)) under the `/asterweave:` namespace.
 - **13 specialist agents**, least-privilege by design — read-only analyzers/reviewers, write-capable implementers/testers.
 - **GitHub MCP** for issues, PRs, CI checks, and review comments, with an **optional Azure DevOps MCP** for organizations tracking work in Azure Boards instead.
-- **Deterministic hooks**: a destructive-command guard that also asks before pushes to `main`/`master`, an auto-continue stop gate for active runs, a per-workstream ownership guard for parallel completion runs, and an opt-in context-budget handoff reminder.
+- **Deterministic hooks**: a destructive-command guard that also asks before pushes to `main`/`master` and, under a task contract, before any external action you have not granted; an auto-continue stop gate for active runs; a bounded completion gate that blocks a "done" claim over failing, stale or missing checks; checkpoint/resume hooks for long sessions; a per-workstream ownership guard for parallel completion runs; and an opt-in context-budget handoff reminder.
+- **Task contract and verification registry**: a persisted contract (outcome, criteria mapped to checks, scope, assumptions, authorized actions), risk-scaled lifecycle paths, code-bound check results that go stale when code changes, and bounded retry/no-progress/drift limits. See [Task contract and verification](https://anjotadena.github.io/asterweave/advanced/task-contract-and-verification).
 - **Progressive stack rule packs**: .NET/ASP.NET Core/WPF/WinForms, Angular/React/React Native/Node/Next/Nest/Electron, PHP/Laravel, WordPress, Python/Django, Flutter, and mobile concerns.
 
 ---

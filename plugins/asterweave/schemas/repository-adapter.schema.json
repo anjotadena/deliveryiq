@@ -110,6 +110,59 @@
         }
       }
     },
+    "verification": {
+      "type": "object",
+      "description": "Limits for the completion gate and verification registry. All optional; see references/task-contract.md.",
+      "additionalProperties": false,
+      "properties": {
+        "maxRepairAttempts": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "maxNoProgress": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "maxRepeatedFailures": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "checkTimeoutSeconds": { "type": "integer", "minimum": 1, "maximum": 7200 },
+        "gateOnStop": { "type": "boolean" }
+      }
+    },
+    "exploration": {
+      "type": "object",
+      "description": "Bounds on read/search effort before planning.",
+      "additionalProperties": false,
+      "properties": {
+        "maxFiles": { "type": "integer", "minimum": 5, "maximum": 500 },
+        "maxSearches": { "type": "integer", "minimum": 5, "maximum": 500 }
+      }
+    },
+    "loops": {
+      "type": "object",
+      "description": "Thresholds after which a checkpoint and a fresh context are recommended.",
+      "additionalProperties": false,
+      "properties": {
+        "identicalAttemptLimit": { "type": "integer", "minimum": 2, "maximum": 10 },
+        "correctionLimit": { "type": "integer", "minimum": 2, "maximum": 10 },
+        "driftLimit": { "type": "integer", "minimum": 2, "maximum": 20 }
+      }
+    },
+    "checkpoint": {
+      "type": "object",
+      "description": "Retention for task checkpoints. No transcripts are stored.",
+      "additionalProperties": false,
+      "properties": {
+        "retainDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "keep": { "type": "integer", "minimum": 1, "maximum": 50 }
+      }
+    },
+    "autonomy": {
+      "type": "object",
+      "description": "Can only tighten the defaults: it never grants an external action.",
+      "additionalProperties": false,
+      "properties": {
+        "planApproval": { "enum": ["auto", "human"] },
+        "highRiskPaths": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    },
     "hooks": {
       "type": "array",
       "description": "Executable hooks run by the Asterweave CLI runtime. Loaded only for a trusted repository; a validate hook can only tighten a guard decision.",

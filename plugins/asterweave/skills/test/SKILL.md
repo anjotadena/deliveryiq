@@ -14,6 +14,6 @@ Test `$ARGUMENTS` under [testing policy](../../references/testing.md), [reposito
 2. Inspect existing test organization, fixtures, builders, mocks, naming, and CI commands.
 3. Add focused tests for success, boundary, negative, failure, authorization, concurrency/idempotency, compatibility, and regression paths as applicable.
 4. Use integration/contract tests at database, network, message, filesystem, plugin, and process boundaries. Do not mock the behavior being validated.
-5. Run targeted tests first, then configured quality gates and required broader suites, build, lint/static analysis, and coverage commands already defined by the repository.
+5. Run targeted tests first, then configured quality gates and required broader suites, build, lint/static analysis, and coverage commands already defined by the repository, using `verification-registry.mjs discover` to find them and `run`/`gate` to execute and judge them (see [task contract](../../references/task-contract.md)). Report `passed`, `failed`, `skipped`, `unavailable`, and `blocked` separately; an unavailable tool is a degraded result, never a pass. Results are bound to the code they ran against and go stale on any later edit.
 6. Investigate failures. Do not delete, skip, relax, over-mock, snapshot-bless, or lower coverage merely to pass.
 7. Validate delegated claims from command output and return exact commands, exit status, test counts, coverage delta when available, skipped checks with justification, failure signature, and `unit-test` plus `integration-test` evidence summaries.

@@ -27,6 +27,7 @@
           "startedAt": { "type": ["string", "null"], "format": "date-time" },
           "completedAt": { "type": ["string", "null"], "format": "date-time" },
           "outcome": { "type": ["string", "null"] },
+          "skipReason": { "type": "string", "minLength": 1 },
           "evidence": {
             "type": "array",
             "items": {

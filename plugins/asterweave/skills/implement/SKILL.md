@@ -16,8 +16,9 @@ Implement `$ARGUMENTS` only after the Asterweave `approve` node has passing appr
 3. Make the smallest cohesive change. Respect architecture boundaries, public contracts, validation, authorization, data integrity, error handling, observability, and accessibility.
 4. Do not introduce a dependency, schema migration, public API break, infrastructure change, generated bulk rewrite, or secret without explicit plan approval.
 5. Add or update tests with production code when behavior changes, but never weaken tests to accommodate a defect.
-6. Run targeted format/static/build/test feedback during implementation.
-7. Self-review the complete touched files and diff, not only added lines.
-8. Review the delegated diff and command evidence yourself. Return changed files, behavior, decisions, tests added, commands run, remaining risks, and a `change` evidence summary.
+6. Work in coherent, reviewable increments (a behavior with its tests), not one function per turn. After each increment run targeted format/static/build/test feedback through `verification-registry.mjs run <id>`; fix root causes, never skip, weaken, or suppress a check.
+7. When a contract exists, stay inside its `likelyFiles`; widen them with `task-contract.mjs update` when the task genuinely needs more, instead of drifting. Record choices that later work depends on with `task-contract.mjs decide add --text ...`, and state a revised hypothesis (`attempt start`) before retrying a failed approach. Local commits only when the contract authorizes `local-commit`.
+8. Self-review the complete touched files and diff, not only added lines.
+9. Review the delegated diff and command evidence yourself. Return changed files, behavior, decisions, tests added, commands run, remaining risks, and a `change` evidence summary.
 
-If the approved plan is invalidated by repository facts, stop and route to `fail-replan`.
+If the approved plan is invalidated by repository facts, stop and route to `fail-replan`. See [task contract](../../references/task-contract.md).

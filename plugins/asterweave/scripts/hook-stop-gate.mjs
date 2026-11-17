@@ -122,6 +122,11 @@ function endsWithQuestion(text) {
   return typeof text === "string" && /\?$/.test(text.replace(/[\s*_`)\]"'>]+$/, ""));
 }
 
+function autoApprovable(root) {
+  const contract = readJson(join(root, ".claude", "asterweave", "contract.json"));
+  return contract?.status === "active" && contract.gates?.planApproval === "auto";
+}
+
 // Unfinished ledgers this session wrote. Approval checkpoints, blocked, paused, aborted, and
 // completed runs are deliberate stopping points and never count.
 export function openLedgers(root, since) {
@@ -137,6 +142,9 @@ export function openLedgers(root, since) {
     }
   }
 
+  const taskContract = readJson(join(base, "contract.json"));
+  if (taskContract?.status === "blocked") return []; // a bounded loop ended on purpose; do not push on
+
   const open = [];
   for (const candidate of candidates) {
     const stat = statSync(candidate.path);
@@ -144,7 +152,10 @@ export function openLedgers(root, since) {
     const state = readJson(candidate.path);
     if (!state || state.status !== "active") continue;
     if (candidate.kind === "graph") {
-      if (["done", "approve"].includes(state.currentNode)) continue;
+      if (state.currentNode === "done") continue;
+      // `approve` is a deliberate stop only when a person must approve; an automatically approvable
+      // plan (see task-contract.mjs) keeps the run going.
+      if (state.currentNode === "approve" && !autoApprovable(root)) continue;
       const node = state.nodes?.[state.currentNode];
       open.push({
         ...candidate,

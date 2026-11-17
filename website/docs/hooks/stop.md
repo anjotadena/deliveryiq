@@ -45,6 +45,12 @@ The hook keeps a run going within one session. A run that stops because the usag
 
 If there is no transcript, no ledger, an unparsable ledger, or the counter can't be written, the hook does nothing. It fails open, never blocking a stop it can't bound.
 
+## Completion gate (`hook-verify-gate.mjs`)
+
+A third script on the same event, active only while a [task contract](/advanced/task-contract-and-verification) is `active`. When Claude ends a turn **claiming completion** ("done", "implemented", "tests pass") while a required verification check is failing, stale (code changed since it ran), skipped or never run, it blocks the stop and lists exactly what is unverified. It never runs checks itself and never fires on a question or a progress note. It is bounded by `verification.maxRepairAttempts`, `maxNoProgress` and `maxRepeatedFailures`; at a limit it writes a checkpoint, marks the contract `blocked` with the evidence, and lets the turn end. Recover with `task-contract.mjs unblock`, or disable it with `verification.gateOnStop: false` or `ASTERWEAVE_NO_VERIFY_GATE=1`. If the gate itself breaks, it says so in a visible message and never reports success.
+
+With a contract whose plan approval is `auto`, the evidence stop gate also keeps the run going through the `approve` node instead of stopping there.
+
 ## Optional handoff reminder
 
 A second, independent script on the same event, `hook-handoff-reminder.mjs`, is **inert unless you configure a threshold**. Set `handoff.contextBudget.warnAtTokens` in [`asterweave.json`](/configuration/asterweave-json), or the `ASTERWEAVE_HANDOFF_WARN_TOKENS` environment variable.

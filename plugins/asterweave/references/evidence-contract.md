@@ -34,6 +34,10 @@ Never record tokens, credentials, PII, production data, raw sensitive logs, or u
 | Review comments resolved | each outstanding comment triaged, with its resolution: the change reference that addresses it or the confirmed reply posted |
 | Work item updated | provider read-back showing the work item's final state and its link to the pull request |
 
+## Registry-backed evidence
+
+Check results from `verification-registry.mjs` are machine-recorded: command, working directory, start/end, exit code, redacted log reference, and a fingerprint of the working-tree content they ran against. Status is `passed`, `failed`, `skipped`, `unavailable` or `blocked`, and only `passed` for the current fingerprint counts. Unavailable tools make the result `degraded`, never passing. See the [task contract](task-contract.md#verification-registry-and-gate).
+
 ## Freshness
 
 Evidence becomes stale when relevant code, dependencies, configuration, generated artifacts, environment, schema, or base branch changes. Re-run the narrowest sufficient checks, then required integrated checks. Tie final evidence to the submitted head SHA.

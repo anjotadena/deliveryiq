@@ -21,4 +21,6 @@ Analyze `$ARGUMENTS` read-only.
 9. Validate the delegated result against raw repository evidence and return: facts with file references, assumptions, unknowns, blast radius, baseline evidence, risks, and recommended next graph node.
 10. When running inside an active `deliver` workflow, write the [context manifest](../../references/graph-contract.md#context-manifest) to `.claude/asterweave/context-manifest.json` and record its path on the `repository` evidence entry, so `challenge`/`plan`/`implement`/`test`/`verify`/`review` can reuse this bounded context instead of re-scanning the repository.
 
+Bound the exploration: read what the task's entry points, callers, tests, and one analogous implementation require, and stop when that is enough to act (see `exploration` limits in the [task contract](../../references/task-contract.md)). List what is still unknown as unresolved uncertainties instead of scanning further, and write the files you actually found to the contract's `likelyFiles`.
+
 Do not propose implementation details unsupported by repository evidence.

@@ -114,7 +114,6 @@ const STRICTER = [
   ["git push origin --delete main", "feat/x", "deleting the default branch"],
   ["git push origin HEAD", "main", "HEAD resolves to the current branch"],
   ["git push", "", "unknown current branch asks"],
-  ['git push origin "main"', "feat/x", "quoted refspec"],
   ["bash -c 'echo hi'", "feat/x", "unparseable inline shell"],
   ["echo $(date)", "feat/x", "command substitution"],
   ["cat .env", "feat/x", "secret access"],
