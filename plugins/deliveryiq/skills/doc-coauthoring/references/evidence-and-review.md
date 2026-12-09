@@ -22,7 +22,7 @@ Prefer, in order: contract files (OpenAPI, schema, protobuf, migrations); source
 
 ## Reviewers
 
-`doc-intel.mjs classify` names the capability for each reviewer and resolves it to an existing project agent or skill first, then a DeliveryIQ provider, then a temporary consultation:
+`doc-intel.mjs classify` names the capability for each reviewer and resolves it to an agent: the one the repository pins in `.claude/deliveryiq.json` (`capabilities.<capability>.agent`), else an existing project or user agent, else a DeliveryIQ agent, else a temporary consultation. Skills are never reviewers: a skill is a whole workflow, not a bounded, findings-only assignment.
 
 - **business-validation**: a domain expert. Checks business rules, workflows, terminology, edge cases, legal-versus-policy distinctions and unsupported compliance claims. Read-only.
 - **architecture-analysis**: technical accuracy. Checks claims against code and contracts, missing components, wrong flows.

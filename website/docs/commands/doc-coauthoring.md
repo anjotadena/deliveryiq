@@ -86,7 +86,27 @@ These count as warnings:
 
 ## Agents used
 
-Only the reviewers the plan names, resolved to existing project providers first: `business-validation` (domain expert), `architecture-analysis` (technical accuracy) and `security-review`. Low-risk documents use none.
+Only the reviewers the plan names:
+- `business-validation` (domain expert);
+- `architecture-analysis` (technical accuracy);
+- `security-review`.
+
+Low-risk documents use none. Reviewers are always agents, never workflow skills. They are resolved in this order:
+1. an agent pinned in the adapter;
+2. a project or user agent;
+3. a DeliveryIQ agent;
+4. a temporary consultation.
+
+To choose your own reviewer, pin it in [`.claude/deliveryiq.json`](/configuration/deliveryiq-json):
+
+```json
+{
+  "capabilities": {
+    "business-validation": { "agent": "payroll-expert" },
+    "architecture-analysis": { "agent": "platform-architect" }
+  }
+}
+```
 
 ## Files modified
 

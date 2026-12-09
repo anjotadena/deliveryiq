@@ -99,9 +99,11 @@ export function shadowedProviders(components) {
 /**
  * @param {ReturnType<import("./config-inventory.mjs").inventoryConfig>} inventory
  * @param {string} capability
- * @param {{ adapter?: any, recurrence?: number, provisionAfter?: number, delegate?: boolean }} options
+ * @param {{ adapter?: any, recurrence?: number, provisionAfter?: number, delegate?: boolean, types?: string[] }} options
+ *   `types` narrows the provider kinds considered (a reviewer must be a bounded agent, not a whole workflow skill).
+ *   An adapter-configured agent is always honored.
  */
-export function resolveCapability(inventory, capability, { adapter = null, recurrence = 0, provisionAfter = 3, delegate = true } = {}) {
+export function resolveCapability(inventory, capability, { adapter = null, recurrence = 0, provisionAfter = 3, delegate = true, types = ["agent", "skill", "command"] } = {}) {
   const definition = CAPABILITIES[capability];
   if (!definition) throw new Error(`Unknown capability "${capability}". Known: ${Object.keys(CAPABILITIES).join(", ")}`);
   const shadows = shadowedProviders(inventory.components);
@@ -109,7 +111,7 @@ export function resolveCapability(inventory, capability, { adapter = null, recur
   const warnings = [];
 
   const candidates = inventory.components
-    .filter((item) => ["agent", "skill", "command"].includes(item.type))
+    .filter((item) => types.includes(item.type))
     .map((item) => ({ item, ...scoreProvider(item, capability) }))
     .filter((entry) => entry.score >= SUITABLE_SCORE && entry.described)
     .map((entry) => {

@@ -34,13 +34,26 @@ Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.cl
 
 Initializes or resumes durable state, then drives the full graph described in [Architecture overview](/architecture/overview#node-contracts): `intake → analyze → challenge → plan → approve → implement → test → verify → review → submit-pr → monitor-pipeline → resolve-review-comments → update-work-item → done`. A `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` failure routes back to `implement`, invalidating and re-running the stages after it. Pauses for explicit human approval after `plan`, and (unless `--auto-pr`) again before commit/push/PR.
 
+At the end of `implement`, `doc-intel.mjs impact --base <base branch>` checks the branch diff, plus uncommitted and untracked files, for documentation impact. Documentation is needed when one of these changed:
+- a public contract;
+- the database;
+- configuration;
+- deployment;
+- security;
+- the CLI;
+- a user-facing surface;
+- a dependency manifest, when it is the only thing that changed;
+- a file that an existing document cites.
+
+When documentation is needed, [`/deliveryiq:doc-coauthoring`](/commands/doc-coauthoring) runs in update mode, scoped to the reported categories and documents. The documentation then sits in the same diff that `test` and `review` examine, so it adds no review loop of its own. Otherwise documentation is recorded as not applicable.
+
 ## Agents used
 
 Across the full graph: `deliveryiq:repo-analyzer`, `deliveryiq:requirements-challenger`, `deliveryiq:architect`, `deliveryiq:implementer`, `deliveryiq:test-engineer`, `deliveryiq:verification-engineer`, `deliveryiq:staff-reviewer`, `deliveryiq:security-reviewer`, and `deliveryiq:pr-engineer` — or their routed project-specific equivalents per stage.
 
 ## Files modified
 
-Source, test, and configuration files within the approved plan's scope; `.claude/deliveryiq/state.json` and `.claude/deliveryiq/events.jsonl` throughout.
+Source, test, and configuration files within the approved plan's scope, plus the documentation that `doc-intel.mjs impact` names; `.claude/deliveryiq/state.json` and `.claude/deliveryiq/events.jsonl` throughout.
 
 ## External side effects
 

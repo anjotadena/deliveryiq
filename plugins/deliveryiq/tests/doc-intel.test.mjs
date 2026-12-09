@@ -156,6 +156,25 @@ test("sensitive content: real credentials block, credential labels and personal 
   assert.ok(!safe.warnings.some((entry) => entry.kind === "personal-data" && entry.line === 4), "example.com is a safe placeholder");
 });
 
+test("reviewers are bounded agents: a matching workflow skill is not chosen, and the adapter can pin a reviewer agent", () => {
+  const home = tmp("home");
+  // A user-level workflow skill whose description happens to match the technical-review capability.
+  put(home, ".claude/skills/cloud-review/SKILL.md", ["---", "name: cloud-review", "description: Architecture review of cloud workloads against design best practices and trade-offs.", "---", "", "Review."].join("\n"));
+  const root = hrRepo();
+  put(root, ".claude/agents/hr-reviewer.md", agent("hr-reviewer", "Reviews HR product documents.", { tools: "Read, Grep, Glob" }));
+
+  const plan = classify(root, "Create a technical architecture document for developer onboarding", options(home));
+  const technical = plan.reviewers.find((entry) => entry.capability === "architecture-analysis");
+  assert.notEqual(technical.provider?.name, "cloud-review", "a workflow skill is never a reviewer");
+  assert.ok(["plugin", "consult"].includes(technical.resolution));
+
+  put(root, ".claude/deliveryiq.json", { version: 1, capabilities: { "business-validation": { agent: "hr-reviewer" } } });
+  const pinned = classify(root, "Generate a PRD for the leave module", options(home));
+  const business = pinned.reviewers.find((entry) => entry.capability === "business-validation");
+  assert.equal(business.resolution, "configured");
+  assert.equal(business.provider.name, "hr-reviewer");
+});
+
 test("the CLI exits non-zero when a document has errors and the skill's documentation route is invocable", () => {
   const root = tmp("docs-cli");
   put(root, "README.md", "# Tool\n[gone](./missing.md)\n");

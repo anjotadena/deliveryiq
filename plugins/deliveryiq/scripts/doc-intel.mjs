@@ -23,7 +23,10 @@ export function classify(root, request, options = {}) {
   const { domains, inventory } = discover(root, options);
   const plan = classifyDocRequest({ request, domains, docs: findDocs(root) });
   const resolveOne = (capability) => {
-    const resolved = resolveCapability(inventory, capability, { adapter });
+    // Reviewers are bounded, findings-only assignments: only agents qualify. A skill is a whole workflow
+    // (and user-level skills often match on generic words like "review"). The adapter's
+    // `capabilities.<name>.agent` still pins a specific project agent.
+    const resolved = resolveCapability(inventory, capability, { adapter, types: ["agent"] });
     return { resolution: resolved.resolution, provider: resolved.chosen ? { name: resolved.chosen.name, invokeAs: resolved.chosen.invokeAs, scope: resolved.chosen.scope } : null };
   };
   plan.reviewers = plan.reviewers.map((entry) => ({ ...entry, ...resolveOne(entry.capability) }));
