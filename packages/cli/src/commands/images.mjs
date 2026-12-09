@@ -10,7 +10,7 @@ import { addAttachment, attachmentView, describeAttachment, IMAGE_LIMITS, inspec
 import { CATALOG, configOfPinned, resolveRoute } from "../runtime/routing.mjs";
 import { seams } from "./shared.mjs";
 
-export const IMAGE_REMEDIATION = `Images must be PNG, JPEG or WebP (decided by the file's first bytes), at most ${IMAGE_LIMITS.maxBytes / 1048576} MiB and ${IMAGE_LIMITS.maxDimension} x ${IMAGE_LIMITS.maxDimension} pixels (${IMAGE_LIMITS.maxPixels / 1e6} megapixels); see \`asterweave help session\`.`;
+export const IMAGE_REMEDIATION = `Images must be PNG, JPEG or WebP (decided by the file's first bytes), at most ${IMAGE_LIMITS.maxBytes / 1048576} MiB and ${IMAGE_LIMITS.maxDimension} x ${IMAGE_LIMITS.maxDimension} pixels (${IMAGE_LIMITS.maxPixels / 1e6} megapixels); see \`deliveryiq help session\`.`;
 
 /**
  * Every value of a repeatable `--name` option, read from the raw arguments (the shared parser keeps only the last one).
@@ -90,7 +90,7 @@ export function attachInspected(sessionId, inspected, ctx, repoKey) {
 export function storeProblemError(problem, remediation) {
   const usage = ["TOO_MANY", "ATTACHMENT_ID_INVALID", "ATTACHMENT_AMBIGUOUS"].includes(problem.code);
   const Type = usage ? UsageError : CliError;
-  const detail = remediation ?? (problem.code === "TOO_MANY" ? "Detach one first: asterweave session detach <id> <attachmentId>" : "See `asterweave session show <id>` for the attachments.");
+  const detail = remediation ?? (problem.code === "TOO_MANY" ? "Detach one first: deliveryiq session detach <id> <attachmentId>" : "See `deliveryiq session show <id>` for the attachments.");
   return new Type(sanitizeForTerminal(problem.message).slice(0, 300), { code: String(problem.code), remediation: detail });
 }
 
@@ -125,7 +125,7 @@ export function checkImageModel({ routing, node, catalog = CATALOG }) {
 export function imageModelError(refused) {
   return new UsageError(`The model ${refused.map((id) => sanitizeForTerminal(id).slice(0, 80)).join(", ")} does not list image input in the static catalog, so no image would be sent.`, {
     code: "IMAGE_MODEL_UNSUPPORTED",
-    remediation: "Choose a model that lists images (`asterweave model show`, then set model.default or model.stages.<node>), or run without --image.",
+    remediation: "Choose a model that lists images (`deliveryiq model show`, then set model.default or model.stages.<node>), or run without --image.",
   });
 }
 

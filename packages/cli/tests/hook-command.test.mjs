@@ -1,4 +1,4 @@
-// `asterweave hook pre-tool-use`: real subprocess tests (piped stdio) plus registry-level checks for the
+// `deliveryiq hook pre-tool-use`: real subprocess tests (piped stdio) plus registry-level checks for the
 // hidden-command support in cli.mjs. Contract: exit 0 with the plugin's hookSpecificOutput document for every
 // payload (malformed input is a DENY, never a pass), exit 2 only for usage errors.
 
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { helpText, runCli, usageText } from "../src/cli.mjs";
 import { registerAllCommands } from "../src/commands/index.mjs";
 
-const bin = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const bin = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 let base;
 let workspace;
 let userDir;
@@ -36,7 +36,7 @@ function spawnCli(args, { input, env = {}, cwd = workspace } = {}) {
     encoding: "utf8",
     // CLAUDE_PROJECT_DIR is pinned: the hook takes the workspace boundary from it (or from the git top level), and a
     // developer running these tests inside Claude Code has it set to the repository under test.
-    env: { ...process.env, ASTERWEAVE_CONFIG_DIR: userDir, CLAUDE_PROJECT_DIR: workspace, ...env },
+    env: { ...process.env, DELIVERYIQ_CONFIG_DIR: userDir, CLAUDE_PROJECT_DIR: workspace, ...env },
     maxBuffer: 16 * 1024 * 1024,
   });
   return { code: result.status, out: result.stdout, err: result.stderr };
@@ -58,7 +58,7 @@ test("denies a destructive command with the plugin's output shape", () => {
   assert.deepEqual(Object.keys(JSON.parse(result.out)), ["hookSpecificOutput"]);
   const output = decisionOf(result);
   assert.equal(output.permissionDecision, "deny");
-  assert.match(output.permissionDecisionReason, /^Asterweave blocked this command: git reset --hard/);
+  assert.match(output.permissionDecisionReason, /^DeliveryIQ blocked this command: git reset --hard/);
   assert.equal(decisionOf(hook(payload("git clean -fdx"))).permissionDecision, "deny");
   assert.equal(decisionOf(hook(payload("rm -rf /"))).permissionDecision, "deny");
 });
@@ -142,9 +142,9 @@ test("an oversized payload is denied", () => {
 test("the guard rules beyond the plugin apply: secrets, paths outside the workspace, self-approval", () => {
   assert.equal(decisionOf(hook(payload("cat .env"))).permissionDecision, "deny");
   assert.equal(decisionOf(hook(payload("cat ../elsewhere.txt"))).permissionDecision, "deny");
-  assert.equal(decisionOf(hook(payload("asterweave run approve r1 --approval a --subject abc"))).permissionDecision, "deny");
-  assert.equal(decisionOf(hook(payload("asterweave run approve r1 --approval a --subject abc --nonce 0123456789abcdef"))).permissionDecision, "deny", "a quoted nonce does not make it acceptable");
-  assert.equal(decisionOf(hook(payload("asterweave mcp test files --approve abcdef123456 --nonce 0123456789abcdef"))).permissionDecision, "deny");
+  assert.equal(decisionOf(hook(payload("deliveryiq run approve r1 --approval a --subject abc"))).permissionDecision, "deny");
+  assert.equal(decisionOf(hook(payload("deliveryiq run approve r1 --approval a --subject abc --nonce 0123456789abcdef"))).permissionDecision, "deny", "a quoted nonce does not make it acceptable");
+  assert.equal(decisionOf(hook(payload("deliveryiq mcp test files --approve abcdef123456 --nonce 0123456789abcdef"))).permissionDecision, "deny");
   assert.equal(decisionOf(hook(payload(`echo x > "${join(userDir, "runs", "r", "run.json")}"`))).permissionDecision, "deny");
   assert.equal(decisionOf(hook(payload("echo $(whoami)"))).permissionDecision, "ask", "supervised: unparseable asks");
   assert.equal(decisionOf(hook(payload("npm install left-pad"))).permissionDecision, "ask");
@@ -215,7 +215,7 @@ test("H1: oversized commands are denied before any classification", () => {
 });
 
 test("H5: the Write and Edit tools may not touch .git, .claude settings or .mcp.json", () => {
-  for (const file of [".git/config", ".git/hooks/pre-commit", ".claude/settings.json", ".claude/settings.local.json", ".claude/asterweave.json", ".claude/hooks/x.mjs", ".mcp.json"]) {
+  for (const file of [".git/config", ".git/hooks/pre-commit", ".claude/settings.json", ".claude/settings.local.json", ".claude/deliveryiq.json", ".claude/hooks/x.mjs", ".mcp.json"]) {
     for (const tool_name of ["Write", "Edit", "MultiEdit", "NotebookEdit"]) {
       const input = tool_name === "NotebookEdit" ? { notebook_path: join(workspace, file) } : { file_path: join(workspace, file) };
       const output = decisionOf(hook(JSON.stringify({ tool_name, cwd: workspace, tool_input: input })));
@@ -228,7 +228,7 @@ test("H5: the Write and Edit tools may not touch .git, .claude settings or .mcp.
 });
 
 test("environment variables cannot switch the guard off", () => {
-  const env = { ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD: "1", ASTERWEAVE_ALLOW_DEFAULT_BRANCH_PUSH: "1" };
+  const env = { DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD: "1", DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH: "1" };
   assert.equal(decisionOf(hook(payload("git reset --hard"), { env })).permissionDecision, "deny");
   assert.equal(decisionOf(hook(payload("git push origin main"), { env })).permissionDecision, "ask");
 });
@@ -239,7 +239,7 @@ test("usage errors exit 2 (which blocks), and never print a hook document", () =
     assert.equal(result.code, 2, args.join(" "));
     assert.equal(result.out.includes("hookSpecificOutput"), false);
     // Global quirk: with --json the dispatcher prints its error envelope on stdout instead; either way it exits 2.
-    if (!args.includes("--json")) assert.match(result.err, /Asterweave hook error/);
+    if (!args.includes("--json")) assert.match(result.err, /DeliveryIQ hook error/);
   }
 });
 
@@ -312,8 +312,8 @@ test("N1: the real hook asks (never stays silent) for git and gh forms run from 
   assert.equal(existsSync(marker), false, "the hook only classifies: nothing ran the embedded configuration");
 });
 
-test("inside an Asterweave run (ASTERWEAVE_RUN_ID set) an ask becomes a deny with a way forward: headless claude cannot answer a prompt", () => {
-  const env = { ASTERWEAVE_RUN_ID: "run-1" };
+test("inside a DeliveryIQ run (DELIVERYIQ_RUN_ID set) an ask becomes a deny with a way forward: headless claude cannot answer a prompt", () => {
+  const env = { DELIVERYIQ_RUN_ID: "run-1" };
   for (const command of ["git push origin main", "npm test", "node a.js"]) {
     const output = decisionOf(hook(payload(command), { env }));
     assert.equal(output.permissionDecision, "deny", command);

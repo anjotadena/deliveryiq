@@ -1,0 +1,455 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://at-digital-labs.dev/asterweave/repository-adapter.schema.json",
+  "title": "DeliveryIQ repository adapter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "workItems": {
+          "enum": [
+            "github",
+            "azure-devops",
+            "none"
+          ]
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "analyze",
+          "challenge",
+          "plan",
+          "implement",
+          "test",
+          "verify",
+          "review",
+          "submit-pr",
+          "monitor-pipeline",
+          "resolve-review-comments",
+          "update-work-item"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "skills": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requiredChecks": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          }
+        },
+        "parallelism": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxWorkers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            }
+          }
+        }
+      }
+    },
+    "handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "staleAfterHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "expireAfterHours": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "track": {
+          "type": "boolean"
+        },
+        "contextBudget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "warnAtTokens": {
+              "type": "integer",
+              "minimum": 1000
+            }
+          }
+        }
+      }
+    },
+    "autoContinue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxNudges": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "description": "Limits for the completion gate and verification registry. All optional; see references/task-contract.md.",
+      "additionalProperties": false,
+      "properties": {
+        "maxRepairAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "maxNoProgress": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "maxRepeatedFailures": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "checkTimeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7200
+        },
+        "gateOnStop": {
+          "type": "boolean"
+        }
+      }
+    },
+    "exploration": {
+      "type": "object",
+      "description": "Bounds on read/search effort before planning.",
+      "additionalProperties": false,
+      "properties": {
+        "maxFiles": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 500
+        },
+        "maxSearches": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 500
+        }
+      }
+    },
+    "loops": {
+      "type": "object",
+      "description": "Thresholds after which a checkpoint and a fresh context are recommended.",
+      "additionalProperties": false,
+      "properties": {
+        "identicalAttemptLimit": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 10
+        },
+        "correctionLimit": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 10
+        },
+        "driftLimit": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20
+        }
+      }
+    },
+    "checkpoint": {
+      "type": "object",
+      "description": "Retention for task checkpoints. No transcripts are stored.",
+      "additionalProperties": false,
+      "properties": {
+        "retainDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "keep": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      }
+    },
+    "autonomy": {
+      "type": "object",
+      "description": "Can only tighten the defaults: it never grants an external action.",
+      "additionalProperties": false,
+      "properties": {
+        "planApproval": {
+          "enum": [
+            "auto",
+            "human"
+          ]
+        },
+        "highRiskPaths": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "hooks": {
+      "type": "array",
+      "description": "Executable hooks run by the DeliveryIQ CLI runtime. Loaded only for a trusted repository; a validate hook can only tighten a guard decision.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "event",
+          "argv",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "event": {
+            "enum": [
+              "run.started",
+              "node.before-enter",
+              "tool.before",
+              "tool.after",
+              "node.completed",
+              "approval.requested",
+              "run.finished"
+            ]
+          },
+          "argv": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "kind": {
+            "enum": [
+              "validate",
+              "log"
+            ]
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30000
+          },
+          "onFailure": {
+            "enum": [
+              "block",
+              "ignore"
+            ]
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "validate"
+            }
+          },
+          "required": [
+            "kind"
+          ]
+        },
+        "then": {
+          "properties": {
+            "event": {
+              "enum": [
+                "node.before-enter",
+                "tool.before"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "qualityGates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "command",
+              "source"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "timeoutSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7200
+              },
+              "inputs": {
+                "type": "array",
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "description": "Repository-relative globs this check actually depends on. Its verification evidence stays valid across changes to any other file. Omit for the safe default: any change invalidates it."
+              }
+            }
+          }
+        }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Upper bound on what DeliveryIQ may change in this repository's own Claude configuration. It can only tighten: the user's local grant is what authorizes changes, and the effective mode is the lower of the two.",
+      "properties": {
+        "mode": {
+          "enum": [
+            "integrate",
+            "enhance",
+            "optimize"
+          ],
+          "description": "integrate (default): read and reuse, change nothing. enhance: may create files and update DeliveryIQ-managed ones. optimize: may also change user-owned configuration."
+        },
+        "orchestrator": {
+          "type": "string",
+          "pattern": "^(?:deliveryiq|project:[a-z0-9]+(?:-[a-z0-9]+)*)$",
+          "description": "Who coordinates a delivery. deliveryiq (default), or project:<agent> to delegate the implement-to-review stages to that project agent as one bounded assignment."
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "requirements-analysis",
+          "business-validation",
+          "architecture-analysis",
+          "implementation",
+          "security-review",
+          "test-execution",
+          "code-review",
+          "documentation",
+          "pr-management",
+          "deployment-validation"
+        ]
+      },
+      "description": "Explicit capability providers, the first thing capability resolution consults.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "agent": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "skills": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        }
+      }
+    },
+    "domains": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "experts": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9]{3,40}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "description": "Maps a discovered domain word to the project agent that is its expert."
+        },
+        "ignore": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{3,40}$"
+          },
+          "description": "Words that are not business domains in this repository."
+        },
+        "provisionAfter": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Tasks that must need an uncovered domain before a persistent specialist is recommended (default 3)."
+        }
+      }
+    }
+  }
+}

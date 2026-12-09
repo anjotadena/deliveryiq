@@ -1,19 +1,19 @@
 ---
 sidebar_position: 10
-title: /asterweave:submit-pr
+title: /deliveryiq:submit-pr
 description: Commit, push, and create or update a pull request after quality gates pass.
 ---
 
-# `/asterweave:submit-pr`
+# `/deliveryiq:submit-pr`
 
 ## Purpose
 
-Prepares, pushes, and creates or updates a pull request **only after Asterweave's quality gates pass**, with safe Git handling, evidence-rich PR content, and explicit confirmation.
+Prepares, pushes, and creates or updates a pull request **only after DeliveryIQ's quality gates pass**, with safe Git handling, evidence-rich PR content, and explicit confirmation.
 
 ## Syntax
 
 ```text
-/asterweave:submit-pr [base-branch] [--draft]
+/deliveryiq:submit-pr [base-branch] [--draft]
 ```
 
 ## Arguments
@@ -28,7 +28,7 @@ Prepares, pushes, and creates or updates a pull request **only after Asterweave'
 
 ## Prerequisites
 
-Requires a completed or submit-ready Asterweave state; refuses to run if test, verify, or review gates have not passed.
+Requires a completed or submit-ready DeliveryIQ state; refuses to run if test, verify, or review gates have not passed.
 
 ## What happens
 
@@ -42,7 +42,7 @@ Requires a completed or submit-ready Asterweave state; refuses to run if test, v
 
 ## Agents used
 
-The project's routed `submit-pr` agent, or `asterweave:pr-engineer` by default. Cannot edit source files (`disallowedTools: Write, Edit`).
+The project's routed `submit-pr` agent, or `deliveryiq:pr-engineer` by default. Cannot edit source files (`disallowedTools: Write, Edit`).
 
 ## Files modified
 
@@ -59,18 +59,18 @@ The PR URL, base/head, and head SHA, recorded as `pull-request` evidence.
 ## Examples
 
 ```text
-/asterweave:submit-pr
+/deliveryiq:submit-pr
 ```
 
 ```text
-/asterweave:submit-pr main --draft
+/deliveryiq:submit-pr main --draft
 ```
 
 ## Common errors
 
 - **Gates not passed** — refuses to submit if test/verify/review evidence is missing or stale.
-- **Direct work on a protected/default branch** — refused; Asterweave never works directly on `main`.
+- **Direct work on a protected/default branch** — refused; DeliveryIQ never works directly on `main`.
 
 ## Related commands
 
-Follows [`/asterweave:review`](/commands/review); inside `deliver`, followed by the `monitor-pipeline` and `resolve-review-comments` graph nodes (see [Working with pull requests](/usage/pull-requests)). Never merges, self-approves, dismisses reviews, bypasses checks, or deletes branches.
+Follows [`/deliveryiq:review`](/commands/review); inside `deliver`, followed by the `monitor-pipeline` and `resolve-review-comments` graph nodes (see [Working with pull requests](/usage/pull-requests)). Never merges, self-approves, dismisses reviews, bypasses checks, or deletes branches.

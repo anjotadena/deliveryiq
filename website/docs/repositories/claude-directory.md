@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: The .claude directory
-description: What a repository's .claude/ holds once Asterweave is scaffolded.
+description: What a repository's .claude/ holds once DeliveryIQ is scaffolded.
 ---
 
 # The `.claude` directory
@@ -22,7 +22,7 @@ my-project/
 │   │   └── ...                              (only if the repo has reusable workflows)
 │   ├── references/
 │   │   └── ...                              (only if detail needs its own file)
-│   └── asterweave.json
+│   └── deliveryiq.json
 │
 ├── specs/                                    (only if the repo already tracks specs)
 │   └── ...
@@ -42,19 +42,19 @@ Nothing here is mandatory — a small, simple repository may end up with just `C
 | `.claude/agents/*.md` | Domain-specific specialists only — see [Repository-specific agents](/repositories/scaffolding#repository-specific-agents) |
 | `.claude/skills/*/SKILL.md` | Reusable, repository-specific workflows; these double as the repository's own slash commands |
 | `.claude/references/*.md` | Detailed architecture/domain/test material, linked from the above rather than inlined |
-| `.claude/asterweave.json` | Routing and quality-gate configuration — see the [reference](/configuration/asterweave-json) |
-| `specs/` | Product/system intent — read and linked, never generated, by Asterweave (see [Specifications](/concepts/specifications)) |
+| `.claude/deliveryiq.json` | Routing and quality-gate configuration — see the [reference](/configuration/deliveryiq-json) |
+| `specs/` | Product/system intent — read and linked, never generated, by DeliveryIQ (see [Specifications](/concepts/specifications)) |
 
 ## Project skills are the project's commands
 
-A repository does not need a separate legacy `.claude/commands/` directory — a project skill under `.claude/skills/` is already exposed as a slash command, the same way an Asterweave plugin skill is exposed as `/asterweave:*`.
+A repository does not need a separate legacy `.claude/commands/` directory — a project skill under `.claude/skills/` is already exposed as a slash command, the same way a DeliveryIQ plugin skill is exposed as `/deliveryiq:*`.
 
 ## What stays out of `.claude`
 
 - Product/business requirements — those belong in `specs/`.
-- Anything Asterweave's plugin already provides generically (a `deliver` command, a code-reviewer agent, destructive-command blocking) — see [Do not duplicate Asterweave](/repositories/scaffolding#worked-example).
-- Workflow execution state — that lives under the separate, usually-gitignored `.claude/asterweave/` directory (see [Workflow state](/architecture/workflow-state)), not committed alongside the rest of `.claude/`.
+- Anything DeliveryIQ's plugin already provides generically (a `deliver` command, a code-reviewer agent, destructive-command blocking) — see [Do not duplicate DeliveryIQ](/repositories/scaffolding#worked-example).
+- Workflow execution state — that lives under the separate, usually-gitignored `.claude/deliveryiq/` directory (see [Workflow state](/architecture/workflow-state)), not committed alongside the rest of `.claude/`.
 
 ## Related
 
-[Repository scaffolding](/repositories/scaffolding), [`asterweave.json` reference](/configuration/asterweave-json), [Team workflow](/usage/repository-maintenance#team-workflow-what-to-commit).
+[Repository scaffolding](/repositories/scaffolding), [`deliveryiq.json` reference](/configuration/deliveryiq-json), [Team workflow](/usage/repository-maintenance#team-workflow-what-to-commit).

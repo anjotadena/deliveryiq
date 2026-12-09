@@ -1,4 +1,4 @@
-// `asterweave doctor [--json]`. Registered by commands/index.mjs.
+// `deliveryiq doctor [--json]`. Registered by commands/index.mjs.
 //
 // Exit code: 0 when no check is FAIL, 1 (EXIT.ERROR) when any is. WARN never changes the exit code.
 // `--json` writes exactly one JSON object `{ok,checks}` to stdout and nothing else there; stderr is
@@ -13,7 +13,7 @@ import { colorMode } from "./shared.mjs";
 
 export const doctorCommandMeta = Object.freeze({ summary: "Check installation, auth and repository health", boolean: ["json"], options: ["json"] });
 
-const USAGE = "Usage: asterweave doctor [--json]";
+const USAGE = "Usage: deliveryiq doctor [--json]";
 
 /** Plain-text report: one row per check, remediation under every non-PASS row. */
 export function formatDoctorReport(report, style = createStyle({ env: {}, isTTY: false })) {
@@ -32,7 +32,7 @@ export function formatDoctorReport(report, style = createStyle({ env: {}, isTTY:
   return `${lines.join("\n")}\n`;
 }
 
-/** Handler for `asterweave doctor`. */
+/** Handler for `deliveryiq doctor`. */
 export async function doctorCommand(ctx) {
   if ((ctx.positionals ?? []).length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(ctx.positionals[0])}'.`, { remediation: USAGE });
   const options = { env: ctx.env, cwd: ctx.cwd, spawn: ctx.spawn };

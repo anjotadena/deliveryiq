@@ -1,12 +1,12 @@
-// `asterweave memory status|search|show|confirm|correct|supersede|forget|export|archive|unarchive|retention|capture|maintain|repo|trace|import`.
+// `deliveryiq memory status|search|show|confirm|correct|supersede|forget|export|archive|unarchive|retention|capture|maintain|repo|trace|import`.
 //
 // The conversation-memory store (src/runtime/memory/): a local, UNENCRYPTED SQLite file at <userDir>/memory/memory.db. M1 ships
-// the store and these commands; M2 (runtime/memory/pipeline.mjs) feeds it from `asterweave run` and injects a delimited memory section
+// the store and these commands; M2 (runtime/memory/pipeline.mjs) feeds it from `deliveryiq run` and injects a delimited memory section
 // into each model request (`memory trace` shows what was attached). M3 adds `memory import claude`: an opt-in, read-only import of this
 // repository's Claude Code transcripts (runtime/memory/claude-import.mjs). Text
 // output is sanitised, JSON goes through stringifyJson, errors use the CLI's usual envelope.
 //
-// Settings (memory.*) come from user config.json and ASTERWEAVE_MEMORY_* environment variables only; a repository cannot set them.
+// Settings (memory.*) come from user config.json and DELIVERYIQ_MEMORY_* environment variables only; a repository cannot set them.
 // `retention --set` and `capture on|off` write the user config.json (everything else in it is preserved).
 //
 // Exit codes: 0 ok · 1 error (not found, store unavailable, degraded write) · 2 usage (including a destructive command without
@@ -24,7 +24,7 @@ import { latestCheckpoint } from "../runtime/memory/checkpoints.mjs";
 import { memoryDbPath, openMemory, schemaVersion } from "../runtime/memory/db.mjs";
 import { defaultTimeZone, formatLocal, parseTimeBound } from "../runtime/memory/dates.mjs";
 import { forgetBySearch, forgetEvents, forgetItem, forgetSession } from "../runtime/memory/forget.mjs";
-import { asterweaveRunSessions, claudeHomeDir, importClaude, IMPORT_MAX_BYTES, IMPORT_META_KEY, listWorktreeRoots, MAX_LINE_BYTES } from "../runtime/memory/claude-import.mjs";
+import { deliveryiqRunSessions, claudeHomeDir, importClaude, IMPORT_MAX_BYTES, IMPORT_META_KEY, listWorktreeRoots, MAX_LINE_BYTES } from "../runtime/memory/claude-import.mjs";
 import { describeRepo, listAmbiguities, readCloneAnchor, readRepositoryBirth, resolveAmbiguity, resolveRepoIdentity } from "../runtime/memory/identity.mjs";
 import { confirmItem, correctItem, exportableDecisions, ITEM_KINDS, inspectItem, supersedeItem } from "../runtime/memory/items.mjs";
 import { applyRetentionChange, pendingCleanup, physicalCleanup, planRetentionChange, reindexSearch, startupMaintenance } from "../runtime/memory/retention.mjs";
@@ -46,10 +46,10 @@ export const memoryCommandMeta = Object.freeze({
 });
 
 const USAGE =
-  "Usage: asterweave memory status | search [text] [--since d] [--until d] [--session id] [--task id] [--only events|items] [--limit n] | show <id> | confirm <itemId> | correct <itemId> --text t | supersede <itemId> --text t [--kind k] | forget <id> | forget --query text [filters] [--yes] | export [--out path [--force]] | archive <session> | unarchive <session> | retention [--set days] [--yes] | capture [on|off] | maintain [--batch-size n] [--max-batches n] [--reindex] | repo [resolve same|new] | trace [runId] [--session id] | import claude [--dry-run] [--include-sidechains] [--max-bytes n]   (every subcommand accepts --json)";
+  "Usage: deliveryiq memory status | search [text] [--since d] [--until d] [--session id] [--task id] [--only events|items] [--limit n] | show <id> | confirm <itemId> | correct <itemId> --text t | supersede <itemId> --text t [--kind k] | forget <id> | forget --query text [filters] [--yes] | export [--out path [--force]] | archive <session> | unarchive <session> | retention [--set days] [--yes] | capture [on|off] | maintain [--batch-size n] [--max-batches n] [--reindex] | repo [resolve same|new] | trace [runId] [--session id] | import claude [--dry-run] [--include-sidechains] [--max-bytes n]   (every subcommand accepts --json)";
 
 export const memoryHelpText = `${[
-  "asterweave memory - the local conversation memory (stored history, decisions, and what to keep or delete)",
+  "deliveryiq memory - the local conversation memory (stored history, decisions, and what to keep or delete)",
   "",
   USAGE,
   "",
@@ -81,7 +81,7 @@ export const memoryHelpText = `${[
   "Text is redacted (tokens, keys, URL credentials, emails masked) BEFORE it is stored; redaction is pattern based and not perfect.",
   "Sessions are private to you unless explicitly shared. Retention: events expire history-retention-days after they happened and",
   "are hidden at that instant; reading, searching, resuming and archiving never extend it. Confirmed items are durable until forgotten.",
-  "Settings: memory.* in the user config.json or ASTERWEAVE_MEMORY_* variables; a repository's config cannot set them.",
+  "Settings: memory.* in the user config.json or DELIVERYIQ_MEMORY_* variables; a repository's config cannot set them.",
   "",
   "JSON (stable): every subcommand prints {ok:true, ...} or the usual {ok:false,error}. search: {query, mode, evidence:'strong'|'weak'|'none', events:[], items:[], notes:[]};",
   "  status: {memory:{storage, settings, repo, counts, pendingCleanup, notes}}; forget: {dryRun, applied, events, items, checkpoints, sessions}; retention: {plan, applied}.",
@@ -214,12 +214,12 @@ async function using(ctx, opts, work) {
 }
 
 function identityWarnings(identity) {
-  if (identity?.unavailable) return [`This repository's identity could not be read, so its memory is not shown and nothing is written: ${identity.unavailable}. Try again; if git keeps failing, run 'asterweave doctor'.`];
+  if (identity?.unavailable) return [`This repository's identity could not be read, so its memory is not shown and nothing is written: ${identity.unavailable}. Try again; if git keeps failing, run 'deliveryiq doctor'.`];
   if (!identity?.ambiguous) return [];
   const what = identity.reason === "history"
     ? "This folder now holds a repository with a different history (its root commit changed) than the one its memory belongs to"
     : `The remote of this clone changed (now ${identity.remote ?? "none"})`;
-  return [`${what}. Memory stays bound to the previous repository and capture is paused until you run: asterweave memory repo resolve same|new`];
+  return [`${what}. Memory stays bound to the previous repository and capture is paused until you run: deliveryiq memory repo resolve same|new`];
 }
 
 const timeZoneOf = (ctx) => ctx.timeZone ?? defaultTimeZone();
@@ -266,7 +266,7 @@ async function statusCommand(ctx) {
     repo: null,
     counts: { sessions: 0, events: 0, items: 0, checkpoints: 0 },
     pendingCleanup: null,
-    notes: ["The store is an unencrypted SQLite file; it is protected only by the permissions of your user directory.", "Memory is injected into the model requests of `asterweave run` as a delimited historical-data section (see `asterweave memory trace`); token counts there are estimates. Claude Code transcripts enter memory only through `asterweave memory import claude` (opt-in, read-only)."],
+    notes: ["The store is an unencrypted SQLite file; it is protected only by the permissions of your user directory.", "Memory is injected into the model requests of `deliveryiq run` as a delimited historical-data section (see `deliveryiq memory trace`); token counts there are estimates. Claude Code transcripts enter memory only through `deliveryiq memory import claude` (opt-in, read-only)."],
     import: { claude: { enabled: settings.claudeImportEnabled === true, lastImportAt: null, files: 0 } },
   };
   let warnings = [];
@@ -320,7 +320,7 @@ async function statusCommand(ctx) {
   ];
   if (memory.pendingCleanup) {
     const pending = Object.values(memory.pendingCleanup).reduce((a, b) => a + b, 0);
-    if (pending > 0) lines.push(`Expired    ${pending} expired row(s) are hidden already and wait for physical cleanup (run: asterweave memory maintain)`);
+    if (pending > 0) lines.push(`Expired    ${pending} expired row(s) are hidden already and wait for physical cleanup (run: deliveryiq memory maintain)`);
   }
   for (const warning of warnings) lines.push(`Warning: ${warning}`);
   lines.push(...memory.notes);
@@ -405,7 +405,7 @@ async function showCommand(ctx) {
     }
     const item = inspectItem(mem, id, viewer, { repoId });
     if (item.ok) return { type: "item", ...item };
-    throw new CliError("Nothing readable has that id.", { code: "MEMORY_NOT_FOUND", remediation: "Ids come from `asterweave memory search`." });
+    throw new CliError("Nothing readable has that id.", { code: "MEMORY_NOT_FOUND", remediation: "Ids come from `deliveryiq memory search`." });
   });
   if (json(ctx)) {
     write(ctx, `${stringifyJson(body)}\n`);
@@ -531,7 +531,7 @@ async function exportCommand(ctx) {
   if (json(ctx)) text = `${stringifyJson({ ok: true, exportedAt: at, count: rows.length, decisions: rows, written: out ?? null })}\n`;
   else {
     const body = rows.map((r) => `## ${r.kind}: ${r.content.split("\n")[0].slice(0, 100)}\n\n- id: ${r.id}\n- confirmed: ${r.confirmedAt ?? "unknown"}\n${r.supersedes ? `- supersedes: ${r.supersedes}\n` : ""}\n${r.content}\n`);
-    text = ["# Project decisions", "", `Exported ${at} from Asterweave memory. Only confirmed decisions, requirements and constraints are included; no transcripts.`, "", ...(rows.length ? body : ["_No confirmed decisions._", ""])].join("\n");
+    text = ["# Project decisions", "", `Exported ${at} from DeliveryIQ memory. Only confirmed decisions, requirements and constraints are included; no transcripts.`, "", ...(rows.length ? body : ["_No confirmed decisions._", ""])].join("\n");
   }
   if (out === undefined) {
     write(ctx, text.endsWith("\n") ? text : `${text}\n`);
@@ -592,7 +592,7 @@ async function retentionCommand(ctx) {
       if (mem) body.pending = pendingCleanup(mem);
     });
     if (json(ctx)) write(ctx, `${stringifyJson(body)}\n`);
-    else write(ctx, `${sanitizeLines([`History retention ${body.historyRetentionDays} days [${entries[key].origin}]; summaries ${body.summaryRetentionDays} days. Confirmed items are kept until forgotten.`, "Change it with: asterweave memory retention --set <days>"])}\n`);
+    else write(ctx, `${sanitizeLines([`History retention ${body.historyRetentionDays} days [${entries[key].origin}]; summaries ${body.summaryRetentionDays} days. Confirmed items are kept until forgotten.`, "Change it with: deliveryiq memory retention --set <days>"])}\n`);
     return EXIT.OK;
   }
   const days = coerceValue(key, rawSet, { origin: "--set", fromString: true });
@@ -617,7 +617,7 @@ async function retentionCommand(ctx) {
     // The DB must exist for a change to apply to; with none there is nothing stored to recompute.
     const applied = target.mem ? (target.mem.close(), await using(ctx, { write: true }, ({ mem }) => applyRetentionChange(mem, { days }))) : empty;
     if (json(ctx)) write(ctx, `${stringifyJson({ ok: true, applied: true, plan, result: applied, ...(warning ? { warning } : {}) })}\n`);
-    else write(ctx, `${sanitizeLines([...lines, "Applied. Expired data is hidden now; run `asterweave memory maintain` to delete it physically.", ...(warning ? [`Warning: ${warning}`] : [])])}\n`);
+    else write(ctx, `${sanitizeLines([...lines, "Applied. Expired data is hidden now; run `deliveryiq memory maintain` to delete it physically.", ...(warning ? [`Warning: ${warning}`] : [])])}\n`);
     return EXIT.OK;
   } finally {
     target.mem?.close();
@@ -638,7 +638,7 @@ async function captureCommand(ctx) {
   }
   const enabled = entries[key].value;
   if (json(ctx)) write(ctx, `${stringifyJson({ ok: true, enabled, origin: entries[key].origin, changed: arg !== undefined, ...(warning ? { warning } : {}) })}\n`);
-  else write(ctx, `${sanitizeLines([`Capture is ${enabled ? "on" : "off"} [${entries[key].origin}].${arg !== undefined ? " Saved to your user config." : ""}`, ...(enabled ? [] : ["Future capture is stopped. Stored data is kept; delete it with `asterweave memory forget`."]), ...(warning ? [`Warning: ${warning}`] : [])])}\n`);
+  else write(ctx, `${sanitizeLines([`Capture is ${enabled ? "on" : "off"} [${entries[key].origin}].${arg !== undefined ? " Saved to your user config." : ""}`, ...(enabled ? [] : ["Future capture is stopped. Stored data is kept; delete it with `deliveryiq memory forget`."]), ...(warning ? [`Warning: ${warning}`] : [])])}\n`);
   return EXIT.OK;
 }
 
@@ -670,7 +670,7 @@ async function repoCommand(ctx) {
   if (action === undefined && decision !== undefined) throw new UsageError("Unexpected argument.", { remediation: USAGE });
   const body = await using(ctx, { write: true }, ({ mem, detected, identity }) => {
     if (mem === null || !identity) return { ok: true, repo: { id: null, status: "unmapped", cloneKey: detected.cloneKey, remote: detected.remote }, ambiguities: [], resolved: null };
-    if (identity.unavailable) throw new CliError(identityWarnings(identity)[0], { code: "REPO_IDENTITY_UNAVAILABLE", remediation: "Nothing was changed. Try again; if git keeps failing, run `asterweave doctor`." });
+    if (identity.unavailable) throw new CliError(identityWarnings(identity)[0], { code: "REPO_IDENTITY_UNAVAILABLE", remediation: "Nothing was changed. Try again; if git keeps failing, run `deliveryiq doctor`." });
     let resolved = null;
     if (action === "resolve") {
       resolved = must(resolveAmbiguity(mem, detected.cloneKey, decision));
@@ -685,14 +685,14 @@ async function repoCommand(ctx) {
   }
   const lines = [`Repository ${body.repo.id ?? "(none recorded yet)"}  ${body.repo.status}`, `Remote     ${body.repo.remote ?? "none (identity is a random id bound to this clone)"}`, `Clone      ${body.repo.cloneKey}`];
   if (body.resolved) lines.push(`Resolved as ${body.resolved.decision}: this clone is now bound to ${body.resolved.repoId}.`);
-  for (const a of body.ambiguities) lines.push(`Unresolved: the remote changed to ${a.observed} (detected ${a.detectedAt}). Run: asterweave memory repo resolve same|new`);
+  for (const a of body.ambiguities) lines.push(`Unresolved: the remote changed to ${a.observed} (detected ${a.detectedAt}). Run: deliveryiq memory repo resolve same|new`);
   write(ctx, `${sanitizeLines(lines)}\n`);
   return EXIT.OK;
 }
 
 // --- import ----------------------------------------------------------------------------------------------------------
 
-const SKIP_LABELS = { expired: "expired (past retention at the source time)", tombstoned: "tombstoned (forgotten)", malformed: "malformed lines", "unsupported-type": "unsupported record types", sidechain: "sidechain (subagent) turns", "other-repo": "other repository", meta: "meta records", "hidden-reasoning": "hidden reasoning blocks (never stored)", empty: "empty", "missing-id": "missing id", "no-timestamp": "no timestamp", "already-imported": "already imported", rejected: "rejected by capture", symlink: "symlinks (not followed)", "asterweave-run": "turns of Claude sessions driven by asterweave runs (never re-imported)", "predates-clone": "older than this clone's binding", "oversized-line": `oversized lines (over ${MAX_LINE_BYTES / (1024 * 1024)} MiB, not read)` };
+const SKIP_LABELS = { expired: "expired (past retention at the source time)", tombstoned: "tombstoned (forgotten)", malformed: "malformed lines", "unsupported-type": "unsupported record types", sidechain: "sidechain (subagent) turns", "other-repo": "other repository", meta: "meta records", "hidden-reasoning": "hidden reasoning blocks (never stored)", empty: "empty", "missing-id": "missing id", "no-timestamp": "no timestamp", "already-imported": "already imported", rejected: "rejected by capture", symlink: "symlinks (not followed)", "deliveryiq-run": "turns of Claude sessions driven by deliveryiq runs (never re-imported)", "predates-clone": "older than this clone's binding", "oversized-line": `oversized lines (over ${MAX_LINE_BYTES / (1024 * 1024)} MiB, not read)` };
 
 /** `memory import claude [--dry-run] [--include-sidechains] [--max-bytes n]`: opt-in, read-only, idempotent import of this repository's Claude Code transcripts. */
 async function importCommand(ctx) {
@@ -705,10 +705,10 @@ async function importCommand(ctx) {
   if (settings.claudeImportEnabled !== true || !origin.startsWith("user")) {
     throw new CliError("Importing Claude Code transcripts is off (it is opt-in).", {
       code: "MEMORY_IMPORT_DISABLED",
-      remediation: `Set "memory": {"claudeImportEnabled": true} in your user config (${safe(userConfigFile(ctx), 300)}); a repository cannot turn it on. Then preview with: asterweave memory import claude --dry-run`,
+      remediation: `Set "memory": {"claudeImportEnabled": true} in your user config (${safe(userConfigFile(ctx), 300)}); a repository cannot turn it on. Then preview with: deliveryiq memory import claude --dry-run`,
     });
   }
-  if (settings.enabled === false) throw new CliError("Memory capture is off, so nothing can be imported.", { code: "MEMORY_DISABLED", remediation: "Turn capture on with: asterweave memory capture on" });
+  if (settings.enabled === false) throw new CliError("Memory capture is off, so nothing can be imported.", { code: "MEMORY_DISABLED", remediation: "Turn capture on with: deliveryiq memory capture on" });
   const dry = ctx.options["dry-run"] === true;
   const platform = ctx.platform ?? process.platform;
   const p = platform === "win32" ? path.win32 : path.posix;
@@ -717,14 +717,14 @@ async function importCommand(ctx) {
   // The authorization boundary: a record is imported only when its own cwd resolves to THIS clone (same git common directory).
   const sameRepo = async (cwd) => p.isAbsolute(cwd) && (await resolveRepo({ ...ctx, cwd })).key === repo.key;
   const claudeDir = claudeHomeDir({ env: ctx.env ?? {}, platform, homedir: ctx.homedir });
-  // Claude sessions that asterweave runs of this repository drove (their transcripts echo the injected memory section): skipped.
-  const runSessions = asterweaveRunSessions(repo.key, seams(ctx));
+  // Claude sessions that deliveryiq runs of this repository drove (their transcripts echo the injected memory section): skipped.
+  const runSessions = deliveryiqRunSessions(repo.key, seams(ctx));
   // A record written before this repository existed cannot be its history, even at the same path today (a reused folder).
   const birth = await readRepositoryBirth(repo, { env: ctx.env ?? {}, platform, spawn: ctx.spawn, exists: ctx.exists, fs: ctx.fs });
   if (!dry) startupMaintenance(storeOptions(ctx));
   const report = await using(ctx, { write: !dry }, async ({ mem, identity, viewer }) => {
-    if (identity?.unavailable) throw new CliError(identityWarnings(identity)[0], { code: "REPO_IDENTITY_UNAVAILABLE", remediation: "Nothing was imported. Try again; if git keeps failing, run `asterweave doctor`." });
-    if (identity?.ambiguous) throw new CliError(identityWarnings(identity)[0], { code: "REPO_AMBIGUOUS", remediation: "Run: asterweave memory repo resolve same|new" });
+    if (identity?.unavailable) throw new CliError(identityWarnings(identity)[0], { code: "REPO_IDENTITY_UNAVAILABLE", remediation: "Nothing was imported. Try again; if git keeps failing, run `deliveryiq doctor`." });
+    if (identity?.ambiguous) throw new CliError(identityWarnings(identity)[0], { code: "REPO_AMBIGUOUS", remediation: "Run: deliveryiq memory repo resolve same|new" });
     return importClaude({ mem, now: ctx.now, dryRun: dry, includeSidechains: ctx.options["include-sidechains"] === true, maxBytes, claudeDir, roots, sameRepo, repoId: identity?.repoId ?? null, owner: viewer || null, settings, fs: ctx.fs, platform, runSessions: runSessions.ids, notBefore: birth.at });
   });
   const failed = report.errors.length > 0;
@@ -744,8 +744,8 @@ async function importCommand(ctx) {
   ];
   if (!report.notBefore) lines.push("  The repository's first-commit time is unknown, so no age cutoff was applied: records written before this repository existed at this path were not excluded.");
   if (report.skipped["predates-clone"] > 0) lines.push(`  ${report.skipped["predates-clone"]} record(s) were written before this repository's first commit or folder existed (${report.notBefore}) and were skipped: the path may have held another repository then`);
-  if (report.memorySectionsStripped > 0) lines.push(`  ${report.memorySectionsStripped} asterweave memory section(s) were removed from imported text (memory is never re-imported from a transcript)`);
-  if (runSessions.truncated) lines.push("  Warning: the run ledgers were read only up to their bound; a Claude session of a very old asterweave run may not be recognised");
+  if (report.memorySectionsStripped > 0) lines.push(`  ${report.memorySectionsStripped} deliveryiq memory section(s) were removed from imported text (memory is never re-imported from a transcript)`);
+  if (runSessions.truncated) lines.push("  Warning: the run ledgers were read only up to their bound; a Claude session of a very old deliveryiq run may not be recognised");
   for (const d of report.dirs) {
     if (d.hint) lines.push(`  ${d.dir}: found by the long-name prefix hint (unverified); each record is still checked against this repository`);
   }
@@ -803,7 +803,7 @@ async function traceCommand(ctx) {
   });
 }
 
-/** Handler for `asterweave memory ...`. */
+/** Handler for `deliveryiq memory ...`. */
 export async function memoryCommand(ctx) {
   const sub = (ctx.positionals ?? [])[0];
   ctx = { ...ctx, positionals: ctx.positionals ?? [], options: ctx.options ?? {} };

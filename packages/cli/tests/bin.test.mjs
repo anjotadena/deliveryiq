@@ -1,4 +1,4 @@
-// Real-subprocess tests: `node bin/asterweave.mjs ...` with piped (non-TTY) stdio.
+// Real-subprocess tests: `node bin/deliveryiq.mjs ...` with piped (non-TTY) stdio.
 //
 // Provider tools: on a PATH that holds NO gh/claude the "not installed" paths are exercised. For the
 // signed-in paths a temp dir holds stand-ins (bin-stub.cjs): POSIX shell scripts, or on Windows
@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { readCredentials } from "../src/auth/index.mjs";
 import { FAKE_ANTHROPIC_KEY, FAKE_GH_TOKEN, TOKEN_SHAPED, claudeStatus, ghEntry, ghHosts } from "./auth-helpers.mjs";
 
-const binPath = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const binPath = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 const stubPath = fileURLToPath(new URL("./bin-stub.cjs", import.meta.url));
 const root = realpathSync.native(mkdtempSync(join(tmpdir(), "aw-bin-")));
 const emptyPath = join(root, "empty-path");
@@ -50,7 +50,7 @@ function sandbox() {
 function envFor(box, { stubs = false, extra = {} } = {}) {
   const env = {
     PATH: stubs ? stubPathDir : emptyPath,
-    ASTERWEAVE_CONFIG_DIR: box.userDir,
+    DELIVERYIQ_CONFIG_DIR: box.userDir,
     HOME: box.home,
     USERPROFILE: box.home,
     APPDATA: join(box.home, "AppData"),
@@ -92,11 +92,11 @@ test("--version and help exit 0 with clean stdout from any working directory", (
     assert.equal(result.code, 0);
     assert.equal(result.err, "");
     assert.ok(!result.out.includes("\x1b"), "no ESC bytes on piped stdout");
-    assert.match(result.out, /^Usage: asterweave <command>/);
+    assert.match(result.out, /^Usage: deliveryiq <command>/);
     assert.match(result.out, /Exit codes:/);
     assert.match(result.out, /130 {2}interrupted/);
   }
-  assert.match(bin(["help", "auth"], box).out, /Usage: asterweave auth status/);
+  assert.match(bin(["help", "auth"], box).out, /Usage: deliveryiq auth status/);
 });
 
 // --- exit 2 --------------------------------------------------------------------------------
@@ -111,7 +111,7 @@ test("unknown command, missing flags and a bare launch in a non-TTY exit 2 with 
   const bare = bin([], box);
   assert.equal(bare.code, 2);
   assert.equal(bare.out, "");
-  assert.match(bare.err, /^Asterweave launch error: interactive mode requires a TTY; use --json or a TTY terminal\n/);
+  assert.match(bare.err, /^DeliveryIQ launch error: interactive mode requires a TTY; use --json or a TTY terminal\n/);
 
   const bareJson = bin(["launch", "--json"], box);
   assert.equal(bareJson.code, 2);
@@ -121,7 +121,7 @@ test("unknown command, missing flags and a bare launch in a non-TTY exit 2 with 
   const missing = bin(["repo", "connect"], box);
   assert.equal(missing.code, 2);
   assert.equal(missing.out, "");
-  assert.match(missing.err, /^Asterweave repo error: repo connect needs --repo owner\/name and --branch <name>/);
+  assert.match(missing.err, /^DeliveryIQ repo error: repo connect needs --repo owner\/name and --branch <name>/);
 
   const json = bin(["repo", "connect", "--json"], box);
   assert.equal(json.code, 2);
@@ -144,7 +144,7 @@ test("auth status without gh installed -> exit 3; JSON-only stdout, empty stderr
   assert.equal(text.err, "");
   assert.ok(!text.out.includes("\x1b"));
   assert.match(text.out, /GitHub: The GitHub CLI \(gh\) was not found\./);
-  assert.match(text.out, /Asterweave account: unavailable \(no hosted backend configured\)/);
+  assert.match(text.out, /DeliveryIQ account: unavailable \(no hosted backend configured\)/);
 
   const json = bin(["auth", "status", "--json"], box);
   assert.equal(json.code, 3);
@@ -168,7 +168,7 @@ test("invalid user config.json -> exit 5 (stderr in text mode, JSON envelope on 
   const text = bin(["config", "show"], box);
   assert.equal(text.code, 5);
   assert.equal(text.out, "");
-  assert.match(text.err, /^Asterweave config error:/);
+  assert.match(text.err, /^DeliveryIQ config error:/);
   const json = bin(["config", "show", "--json"], box);
   assert.equal(json.code, 5);
   assert.equal(json.err, "");
@@ -204,7 +204,7 @@ test("config show on an untrusted repository succeeds and reports repo.skipped; 
   const box = sandbox();
   const repo = join(box.dir, "repo");
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "unit", command: "SECRET_CMD_MARKER", source: "t" }] } }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "unit", command: "SECRET_CMD_MARKER", source: "t" }] } }));
 
   const before = bin(["config", "show", "--json"], box, { cwd: repo });
   assert.equal(before.code, 0);
@@ -216,7 +216,7 @@ test("config show on an untrusted repository succeeds and reports repo.skipped; 
 
   const status = JSON.parse(bin(["trust", "status", "--json"], box, { cwd: repo }).out);
   assert.equal(status.trusted, false);
-  assert.deepEqual(status.executable, [{ field: "qualityGates.required[0].command", file: ".claude/asterweave.json", kind: "command" }]);
+  assert.deepEqual(status.executable, [{ field: "qualityGates.required[0].command", file: ".claude/deliveryiq.json", kind: "command" }]);
 
   const refused = bin(["trust", "grant"], box, { cwd: repo });
   assert.equal(refused.code, 2, "a script can never trust the current directory implicitly");
@@ -269,7 +269,7 @@ test("auth login github through the stand-in writes a reference only; a failed l
   assert.equal(ok.code, 0, ok.err);
   assert.match(ok.out, /Signed in: GitHub \(octo-dev\) on github\.com/);
   const stored = readFileSync(join(box.userDir, "credentials.json"), "utf8");
-  assert.equal(readCredentials({ env: { ASTERWEAVE_CONFIG_DIR: box.userDir } }).github.account, "octo-dev");
+  assert.equal(readCredentials({ env: { DELIVERYIQ_CONFIG_DIR: box.userDir } }).github.account, "octo-dev");
   assert.ok(!TOKEN_SHAPED.test(stored));
   const loginCall = stubCalls(box).find((call) => call.args[1] === "login");
   assert.deepEqual(loginCall.args, ["auth", "login", "--web", "-h", "github.com", "-s", "repo,read:org"]);
@@ -282,14 +282,14 @@ test("auth login github through the stand-in writes a reference only; a failed l
 
   const logout = bin(["auth", "logout", "github"], box, { stubs: true, extra });
   assert.equal(logout.code, 0);
-  assert.match(logout.out, /Removed Asterweave's stored reference \(no provider sign-out performed\)\./);
+  assert.match(logout.out, /Removed DeliveryIQ's stored reference \(no provider sign-out performed\)\./);
   assert.match(logout.out, /To sign out of GitHub run: gh auth logout -h github\.com/);
   assert.ok(!stubCalls(box).some((call) => call.args.includes("logout")), "logout never runs a provider command");
 });
 
 test("a token in the environment never reaches stdout or stderr of any command", () => {
   const box = sandbox();
-  const extra = { GH_TOKEN: FAKE_GH_TOKEN, ANTHROPIC_API_KEY: FAKE_ANTHROPIC_KEY, ASTERWEAVE_GITHUB_HOST: "ghe.example.com", STUB_GH_HOSTS: ghHosts({ "ghe.example.com": [ghEntry({ host: "ghe.example.com", tokenSource: "GH_TOKEN" })] }), STUB_CLAUDE_STATUS: claudeStatus() };
+  const extra = { GH_TOKEN: FAKE_GH_TOKEN, ANTHROPIC_API_KEY: FAKE_ANTHROPIC_KEY, DELIVERYIQ_GITHUB_HOST: "ghe.example.com", STUB_GH_HOSTS: ghHosts({ "ghe.example.com": [ghEntry({ host: "ghe.example.com", tokenSource: "GH_TOKEN" })] }), STUB_CLAUDE_STATUS: claudeStatus() };
   for (const argv of [["auth", "status"], ["auth", "status", "--json"], ["doctor"], ["doctor", "--json"], ["config", "show"], ["config", "show", "--json"], ["trust", "status"], ["help"]]) {
     const result = bin(argv, box, { stubs: true, extra });
     for (const stream of [result.out, result.err]) {

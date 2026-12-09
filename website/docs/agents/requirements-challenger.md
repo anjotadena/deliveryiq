@@ -4,7 +4,7 @@ title: requirements-challenger
 description: Challenges requirements and plans before coding.
 ---
 
-# `asterweave:requirements-challenger`
+# `deliveryiq:requirements-challenger`
 
 ## Role
 
@@ -16,7 +16,7 @@ Acts as a constructive skeptic, comparing the task with repository facts and exi
 
 ## When invoked
 
-By default, at the `challenge` graph node (or when `/asterweave:challenge` is run standalone), unless routed to a project-specific agent.
+By default, at the `challenge` graph node (or when `/deliveryiq:challenge` is run standalone), unless routed to a project-specific agent.
 
 ## Inputs
 
@@ -28,7 +28,7 @@ A bounded challenge assignment with the requirement and relevant repository fact
 
 ## Tools / permissions
 
-`Read, Grep, Glob`. Explicitly disallowed: `Write, Edit, Bash, PowerShell` — the narrowest allowlist of any Asterweave agent, since this role only needs to read, not execute or change anything.
+`Read, Grep, Glob`. Explicitly disallowed: `Write, Edit, Bash, PowerShell` — the narrowest allowlist of any DeliveryIQ agent, since this role only needs to read, not execute or change anything.
 
 ## Writes allowed?
 
@@ -44,4 +44,4 @@ Classifies each item as a blocker, safe explicit assumption, repository fact, en
 
 ## Related skills
 
-[`/asterweave:challenge`](/commands/challenge)
+[`/deliveryiq:challenge`](/commands/challenge)

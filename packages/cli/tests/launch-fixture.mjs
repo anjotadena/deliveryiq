@@ -95,7 +95,7 @@ export function makeWorld(overrides = {}) {
 export function setup({ connected = false, cloneOptions } = {}) {
   const configDir = tempDir("aw-cfg-");
   const clone = makeClone(cloneOptions);
-  const env = { ...process.env, TERM: "xterm", ASTERWEAVE_CONFIG_DIR: configDir };
+  const env = { ...process.env, TERM: "xterm", DELIVERYIQ_CONFIG_DIR: configDir };
   delete env.NO_COLOR;
   const files = { repo: join(configDir, "repo.json"), credentials: join(configDir, "credentials.json") };
   if (connected) {

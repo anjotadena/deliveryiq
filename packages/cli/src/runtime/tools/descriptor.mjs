@@ -19,7 +19,7 @@ const CRED_REF = /^\$\{cred:([A-Za-z_][A-Za-z0-9_]{0,63})\}$/;
 const VAR_REF = /^\$\{([A-Z_][A-Z0-9_]{0,63})\}$/;
 
 /**
- * An env value that is a REFERENCE, never a literal: `${cred:NAME}` (Asterweave's) or `${NAME}` (Claude Code expands it from its
+ * An env value that is a REFERENCE, never a literal: `${cred:NAME}` (DeliveryIQ's) or `${NAME}` (Claude Code expands it from its
  * environment; UNVERIFIED here). A default (`${NAME:-x}`) is not a reference: it could carry a literal.
  * @returns {{kind: "cred"|"var", name: string} | null}
  */

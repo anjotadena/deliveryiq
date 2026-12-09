@@ -1,12 +1,12 @@
 ---
 sidebar_position: 2
 title: Angular, React, Node, Next, Nest, Electron
-description: What Asterweave applies automatically across JavaScript/TypeScript stacks.
+description: What DeliveryIQ applies automatically across JavaScript/TypeScript stacks.
 ---
 
 # JavaScript and TypeScript stacks
 
-Applied only after Asterweave detects the relevant framework. The lockfile, package manager, repository scripts, lint/format config, `tsconfig`, and existing architecture are always authoritative.
+Applied only after DeliveryIQ detects the relevant framework. The lockfile, package manager, repository scripts, lint/format config, `tsconfig`, and existing architecture are always authoritative.
 
 ## Universal rules
 

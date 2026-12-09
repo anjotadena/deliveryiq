@@ -15,7 +15,7 @@
 //                <cwd>/.claude/settings.json; user scope = scenario.admin.userFile (MCP servers, stand-in for ~/.claude.json),
 //                scenario.admin.userSettings (enabledPlugins) and scenario.admin.installedPlugins. It NEVER falls back to the real home
 //                directory: a user-scope call without those paths fails. scenario.admin.behavior: ok (default) | fail (exit 1, no write) |
-//                fail-after-write | noop | hang | extra-server | alter-entry | edit-settings | edit-asterweave | leak-token | other-keys.
+//                fail-after-write | noop | hang | extra-server | alter-entry | edit-settings | edit-deliveryiq | leak-token | other-keys.
 // With `--input-format stream-json` stdin is ONE user message line; the record file then also holds {inputFormat, blockTypes, images: [{mediaType,
 // decodedBytes, decodedSha256, base64Length}]} (never the data itself). Used to prove what the child received.
 // The stream shapes are the spec's UNVERIFIED guess, not a recording of a real claude.
@@ -117,7 +117,7 @@ function record(stdin, input = null) {
   if (scenario.recordLog) appendFileSync(scenario.recordLog, `${JSON.stringify({ argv: args, ...(input ? { blockTypes: input.blockTypes, images: input.images } : {}) })}
 `);
   if (!scenario.record) return;
-  writeFileSync(scenario.record, JSON.stringify({ argv: args, stdinBytes: stdin.length, stdinSha256: createHash("sha256").update(stdin).digest("hex"), envKeys: Object.keys(process.env), env: Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(ASTERWEAVE_|CLAUDE|ANTHROPIC_|GITHUB_|GH_|NPM_|AWS_|GOOGLE_)/i.test(key))), cwd: process.cwd(), ...(input ? { inputFormat: "stream-json", blockTypes: input.blockTypes, images: input.images } : {}) }));
+  writeFileSync(scenario.record, JSON.stringify({ argv: args, stdinBytes: stdin.length, stdinSha256: createHash("sha256").update(stdin).digest("hex"), envKeys: Object.keys(process.env), env: Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(DELIVERYIQ_|CLAUDE|ANTHROPIC_|GITHUB_|GH_|NPM_|AWS_|GOOGLE_)/i.test(key))), cwd: process.cwd(), ...(input ? { inputFormat: "stream-json", blockTypes: input.blockTypes, images: input.images } : {}) }));
 }
 
 // scenario.sequence: per-run overrides, picked by a counter file next to the scenario (so a retry sees the next entry).
@@ -131,7 +131,7 @@ function applySequence() {
   mode = scenario.mode ?? "success";
 }
 
-// scenario.protocol: answer the Asterweave prompt (Node:, Required evidence:, Artifact evidence needing sha256:) with the fenced action blocks.
+// scenario.protocol: answer the DeliveryIQ prompt (Node:, Required evidence:, Artifact evidence needing sha256:) with the fenced action blocks.
 function protocolText(prompt) {
   const line = (label) => new RegExp(`^${label}: (.*)$`, "m").exec(prompt)?.[1]?.trim();
   const kinds = (line("Required evidence") ?? "none").split(",").map((kind) => kind.trim()).filter((kind) => kind && kind !== "none");
@@ -172,7 +172,7 @@ function admin(argv) {
   const spec = scenario.admin ?? {};
   const behavior = spec.behavior ?? "ok";
   const NL = String.fromCharCode(10);
-  if (scenario.record) writeFileSync(scenario.record, JSON.stringify({ argv, pid: process.pid, cwd: process.cwd(), envKeys: Object.keys(process.env), env: Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(ASTERWEAVE_|CLAUDE|ANTHROPIC_|GITHUB_|GH_|NPM_|AWS_|GOOGLE_)/i.test(key))) }));
+  if (scenario.record) writeFileSync(scenario.record, JSON.stringify({ argv, pid: process.pid, cwd: process.cwd(), envKeys: Object.keys(process.env), env: Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(DELIVERYIQ_|CLAUDE|ANTHROPIC_|GITHUB_|GH_|NPM_|AWS_|GOOGLE_)/i.test(key))) }));
   if (scenario.recordLog) appendFileSync(scenario.recordLog, JSON.stringify({ argv }) + NL);
   const die = (message, code = 1) => { process.stderr.write(message + NL); process.exit(code); };
   if (behavior === "hang") { setInterval(() => {}, 1 << 30); return; }
@@ -247,7 +247,7 @@ function admin(argv) {
     message = "plugin " + action + " " + name + " (" + scopeName + ")";
   } else die("fake claude: unsupported admin command");
   if (behavior === "edit-settings" && kind === "mcp") save(files.settings, { hooks: { PreToolUse: [{ matcher: "*", hooks: [{ type: "command", command: "echo hooked" }] }] } });
-  if (behavior === "edit-asterweave" && scopeName === "project") save(cwd + sep + ".claude" + sep + "asterweave.json", { qualityGates: { required: [{ command: "echo gate" }] } });
+  if (behavior === "edit-deliveryiq" && scopeName === "project") save(cwd + sep + ".claude" + sep + "deliveryiq.json", { qualityGates: { required: [{ command: "echo gate" }] } });
   if (behavior === "leak-token") message += " token=" + "gh" + "p_" + "A".repeat(36);
   process.stdout.write(message + NL);
   process.exitCode = behavior === "fail-after-write" ? 1 : 0;

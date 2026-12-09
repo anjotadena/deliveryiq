@@ -108,12 +108,12 @@ test("only a terminal prompt or an explicit flag can be the source of a grant", 
   assert.equal(viaFlag.approval.by.source, "flag");
 });
 
-test("a grant is refused inside a run (ASTERWEAVE_RUN_ID), whatever the source", () => {
+test("a grant is refused inside a run (DELIVERYIQ_RUN_ID), whatever the source", () => {
   const { run } = opRequest(baseRun());
   for (const by of [tty, { source: "flag", name: "x" }]) {
-    assert.throws(() => grantApproval(run, "ap-1", { by, now: NOW, env: { ASTERWEAVE_RUN_ID: "r1" }, subject: run.approvals[0].subjectHash }), (error) => error.code === "APPROVAL_FORBIDDEN_CONTEXT" && error.exitCode === EXIT.POLICY_DENIED);
+    assert.throws(() => grantApproval(run, "ap-1", { by, now: NOW, env: { DELIVERYIQ_RUN_ID: "r1" }, subject: run.approvals[0].subjectHash }), (error) => error.code === "APPROVAL_FORBIDDEN_CONTEXT" && error.exitCode === EXIT.POLICY_DENIED);
   }
-  assert.ok(grantApproval(run, "ap-1", { by: tty, now: NOW, env: { ASTERWEAVE_RUN_ID: "" } }), "an empty value is not 'inside a run'");
+  assert.ok(grantApproval(run, "ap-1", { by: tty, now: NOW, env: { DELIVERYIQ_RUN_ID: "" } }), "an empty value is not 'inside a run'");
 });
 
 test("a flag grant must quote the subject hash shown by run show", () => {
@@ -329,13 +329,13 @@ test("a failed attempt on one request does not touch another; unknown records ch
   assert.deepEqual(applyApprovalEvent(run, { type: "approval.nonce-issued", approvalId: "ap-1", nonceHash: "nothex" }), run, "a malformed hash is ignored");
 });
 
-test("agent markers refuse a grant of either source (exit 7), not only ASTERWEAVE_RUN_ID", () => {
+test("agent markers refuse a grant of either source (exit 7), not only DELIVERYIQ_RUN_ID", () => {
   const { run } = nonceRun();
-  const markers = [{ ASTERWEAVE_RUN_ID: "r" }, { ASTERWEAVE_SESSION_ID: "s" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }, { claude_code_x: "1" }];
+  const markers = [{ DELIVERYIQ_RUN_ID: "r" }, { DELIVERYIQ_SESSION_ID: "s" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }, { claude_code_x: "1" }];
   for (const env of markers) {
     assert.ok(agentContextMarker(env) !== null, JSON.stringify(env));
     assert.throws(() => grantApproval(run, "ap-1", { by: tty, now: NOW, env }), code("APPROVAL_FORBIDDEN_CONTEXT", EXIT.POLICY_DENIED));
     assert.throws(() => viaFlag(run, { env, nonce: NONCE }), code("APPROVAL_FORBIDDEN_CONTEXT", EXIT.POLICY_DENIED));
   }
-  for (const env of [{}, { ASTERWEAVE_RUN_ID: "", CLAUDECODE: "" }, { CLAUDE_CONFIG_DIR: "x" }, { PATH: "x" }]) assert.equal(agentContextMarker(env), null, JSON.stringify(env));
+  for (const env of [{}, { DELIVERYIQ_RUN_ID: "", CLAUDECODE: "" }, { CLAUDE_CONFIG_DIR: "x" }, { PATH: "x" }]) assert.equal(agentContextMarker(env), null, JSON.stringify(env));
 });

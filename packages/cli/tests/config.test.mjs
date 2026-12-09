@@ -23,9 +23,9 @@ function setup() {
     root,
     repo,
     userFile: join(userDir, "config.json"),
-    env: { ASTERWEAVE_CONFIG_DIR: userDir },
+    env: { DELIVERYIQ_CONFIG_DIR: userDir },
     user: (value) => writeFileSync(join(userDir, "config.json"), typeof value === "string" ? value : JSON.stringify(value)),
-    adapter: (value) => writeFileSync(join(repo, ".claude", "asterweave.json"), typeof value === "string" ? value : JSON.stringify(value)),
+    adapter: (value) => writeFileSync(join(repo, ".claude", "deliveryiq.json"), typeof value === "string" ? value : JSON.stringify(value)),
   };
 }
 
@@ -40,8 +40,8 @@ test("known keys are small, documented, and have defaults", () => {
   assert.equal(KNOWN_KEYS.runner.default, "local");
   assert.equal(KNOWN_KEYS["github.host"].default, "github.com");
   assert.equal(KNOWN_KEYS["qualityGates.required"].executable, true);
-  assert.equal(ENV_NAMES["github.host"], "ASTERWEAVE_GITHUB_HOST");
-  assert.ok(!Object.values(ENV_NAMES).includes("ASTERWEAVE_CONFIG_DIR"), "the config dir override is not a config key");
+  assert.equal(ENV_NAMES["github.host"], "DELIVERYIQ_GITHUB_HOST");
+  assert.ok(!Object.values(ENV_NAMES).includes("DELIVERYIQ_CONFIG_DIR"), "the config dir override is not a config key");
 });
 
 test("with no files, env or flags every key reports its default origin", () => {
@@ -60,7 +60,7 @@ test("each layer wins over the one below it and carries its own origin", () => {
   s.user({ "provider.workItems": "github", github: { host: "ghe.user.example" }, ui: { color: "never" } });
   s.adapter({ version: 1, provider: { workItems: "azure-devops" }, qualityGates: { required: GATES } });
   grantTrust(s.repo, { env: s.env });
-  const adapterFile = join(s.repo, ".claude", "asterweave.json");
+  const adapterFile = join(s.repo, ".claude", "deliveryiq.json");
 
   // default + user (nested and dotted spellings both work) + repo
   let resolved = resolveConfig({ env: s.env, repoPath: s.repo });
@@ -71,10 +71,10 @@ test("each layer wins over the one below it and carries its own origin", () => {
   assert.deepEqual(resolved.entries["qualityGates.required"], { value: GATES, origin: `repo:${adapterFile}` });
 
   // env beats repo and user
-  const env = { ...s.env, ASTERWEAVE_PROVIDER_WORKITEMS: "none", ASTERWEAVE_GITHUB_HOST: "ghe.env.example" };
+  const env = { ...s.env, DELIVERYIQ_PROVIDER_WORKITEMS: "none", DELIVERYIQ_GITHUB_HOST: "ghe.env.example" };
   resolved = resolveConfig({ env, repoPath: s.repo });
-  assert.deepEqual(resolved.entries["provider.workItems"], { value: "none", origin: "env:ASTERWEAVE_PROVIDER_WORKITEMS" });
-  assert.deepEqual(resolved.entries["github.host"], { value: "ghe.env.example", origin: "env:ASTERWEAVE_GITHUB_HOST" });
+  assert.deepEqual(resolved.entries["provider.workItems"], { value: "none", origin: "env:DELIVERYIQ_PROVIDER_WORKITEMS" });
+  assert.deepEqual(resolved.entries["github.host"], { value: "ghe.env.example", origin: "env:DELIVERYIQ_GITHUB_HOST" });
 
   // flags beat env
   resolved = resolveConfig({ env, repoPath: s.repo, flags: { "github.host": "flag.example", "provider.workItems": "github" } });
@@ -85,13 +85,13 @@ test("each layer wins over the one below it and carries its own origin", () => {
 
   // undefined / null flags are ignored
   resolved = resolveConfig({ env, flags: { "github.host": undefined, runner: null } });
-  assert.equal(resolved.entries["github.host"].origin, "env:ASTERWEAVE_GITHUB_HOST");
+  assert.equal(resolved.entries["github.host"].origin, "env:DELIVERYIQ_GITHUB_HOST");
 });
 
 test("an untrusted repository contributes only non-executable fields", () => {
   const s = setup();
   s.adapter({ version: 1, provider: { workItems: "github" }, qualityGates: { required: GATES } });
-  const adapterFile = join(s.repo, ".claude", "asterweave.json");
+  const adapterFile = join(s.repo, ".claude", "deliveryiq.json");
   const resolved = resolveConfig({ env: s.env, repoPath: s.repo });
   assert.deepEqual(resolved.entries["provider.workItems"], { value: "github", origin: `repo:${adapterFile}` });
   assert.deepEqual(resolved.entries["qualityGates.required"], { value: [], origin: "default" }, "commands are not read");
@@ -125,7 +125,7 @@ test("readExecutableRepoConfig requires trust (exit 4) and returns commands only
   grantTrust(s.repo, { env: s.env });
   const { gates, file } = readExecutableRepoConfig(s.repo, "run quality gates", { env: s.env });
   assert.deepEqual(gates, GATES);
-  assert.equal(file, join(s.repo, ".claude", "asterweave.json"));
+  assert.equal(file, join(s.repo, ".claude", "deliveryiq.json"));
 });
 
 test("invalid values are typed errors mapped to exit 5 and name the key and origin", () => {
@@ -152,7 +152,7 @@ test("invalid values are typed errors mapped to exit 5 and name the key and orig
   expectConfigError(() => resolveConfig({ env: s.env }), undefined, /^user:/);
   s.user({});
 
-  expectConfigError(() => resolveConfig({ env: { ...s.env, ASTERWEAVE_RUNNER: "cloud" } }), "runner", /^env:ASTERWEAVE_RUNNER$/);
+  expectConfigError(() => resolveConfig({ env: { ...s.env, DELIVERYIQ_RUNNER: "cloud" } }), "runner", /^env:DELIVERYIQ_RUNNER$/);
   expectConfigError(() => resolveConfig({ env: s.env, flags: { "ui.color": "rainbow" } }), "ui.color", /^flag$/);
   expectConfigError(() => resolveConfig({ env: s.env, flags: { "no.such": "x" } }), "no.such", /^flag$/);
   expectConfigError(() => resolveConfig({ env: s.env, flags: { "qualityGates.required": [] } }), "qualityGates.required", /^flag$/);
@@ -174,7 +174,7 @@ test("invalid values are typed errors mapped to exit 5 and name the key and orig
 test("empty env values are ignored and unknown user keys are reported, not applied", () => {
   const s = setup();
   s.user({ "api.token": "abc", future: { thing: 1 }, qualityGates: { required: GATES } });
-  const resolved = resolveConfig({ env: { ...s.env, ASTERWEAVE_RUNNER: "" } });
+  const resolved = resolveConfig({ env: { ...s.env, DELIVERYIQ_RUNNER: "" } });
   assert.equal(resolved.entries.runner.origin, "default");
   assert.deepEqual(resolved.unknown.map((entry) => entry.key).sort(), ["api.token", "future.thing", "qualityGates.required"].sort());
   assert.deepEqual(resolved.entries["qualityGates.required"].value, [], "a user file cannot set executable repo-only keys");

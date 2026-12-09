@@ -33,7 +33,7 @@ function sandbox(body) {
   const dir = join(base, `u${seq++}`);
   mkdirSync(dir, { recursive: true });
   if (body !== undefined) writeFileSync(join(dir, "policy.json"), typeof body === "string" ? body : JSON.stringify(body));
-  return { dir, env: { ASTERWEAVE_CONFIG_DIR: dir } };
+  return { dir, env: { DELIVERYIQ_CONFIG_DIR: dir } };
 }
 
 const valid = (overrides = {}) => ({
@@ -129,7 +129,7 @@ test("repository files can never grant autonomy: only <userDir>/policy.json is r
   const repo = join(base, "repo-with-policy");
   mkdirSync(join(repo, ".claude"), { recursive: true });
   const grant = { version: 1, ...valid(), policy: valid(), autonomous: valid().autonomous, mode: "autonomous" };
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify(grant));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify(grant));
   writeFileSync(join(repo, "policy.json"), JSON.stringify(valid()));
   writeFileSync(join(repo, ".claude", "policy.json"), JSON.stringify(valid()));
   const loaded = loadPolicy({ env, cwd: repo, repoPath: repo });

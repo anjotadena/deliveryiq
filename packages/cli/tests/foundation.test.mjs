@@ -11,7 +11,7 @@ import { CliError, EXIT, UsageError } from "../src/exit-codes.mjs";
 import { resolveUserDir, userFilePath } from "../src/paths.mjs";
 import { readJson, removeFile, StoreError, writeJsonAtomic } from "../src/store.mjs";
 
-const binPath = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const binPath = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 const tmp = () => track(mkdtempSync(join(tmpdir(), "aw-foundation-")));
 const madeDirs = [];
 after(() => {
@@ -82,19 +82,19 @@ test("parseArgs boolean forms and short flags", () => {
 
 test("resolveUserDir follows the platform conventions from injected inputs", () => {
   const homedir = () => "/home/anjo";
-  assert.equal(resolveUserDir({ platform: "linux", env: {}, homedir }), "/home/anjo/.config/asterweave");
-  assert.equal(resolveUserDir({ platform: "linux", env: { XDG_CONFIG_HOME: "/xdg" }, homedir }), "/xdg/asterweave");
-  assert.equal(resolveUserDir({ platform: "linux", env: { XDG_CONFIG_HOME: "relative" }, homedir }), "/home/anjo/.config/asterweave");
-  assert.equal(resolveUserDir({ platform: "darwin", env: {}, homedir }), "/home/anjo/Library/Application Support/asterweave");
-  assert.equal(resolveUserDir({ platform: "win32", env: { APPDATA: "C:\\Users\\a\\AppData\\Roaming" }, homedir: () => "C:\\Users\\a" }), "C:\\Users\\a\\AppData\\Roaming\\asterweave");
-  assert.equal(resolveUserDir({ platform: "win32", env: {}, homedir: () => "C:\\Users\\a" }), "C:\\Users\\a\\AppData\\Roaming\\asterweave");
+  assert.equal(resolveUserDir({ platform: "linux", env: {}, homedir }), "/home/anjo/.config/deliveryiq");
+  assert.equal(resolveUserDir({ platform: "linux", env: { XDG_CONFIG_HOME: "/xdg" }, homedir }), "/xdg/deliveryiq");
+  assert.equal(resolveUserDir({ platform: "linux", env: { XDG_CONFIG_HOME: "relative" }, homedir }), "/home/anjo/.config/deliveryiq");
+  assert.equal(resolveUserDir({ platform: "darwin", env: {}, homedir }), "/home/anjo/Library/Application Support/deliveryiq");
+  assert.equal(resolveUserDir({ platform: "win32", env: { APPDATA: "C:\\Users\\a\\AppData\\Roaming" }, homedir: () => "C:\\Users\\a" }), "C:\\Users\\a\\AppData\\Roaming\\deliveryiq");
+  assert.equal(resolveUserDir({ platform: "win32", env: {}, homedir: () => "C:\\Users\\a" }), "C:\\Users\\a\\AppData\\Roaming\\deliveryiq");
 });
 
-test("ASTERWEAVE_CONFIG_DIR overrides every platform when absolute", () => {
-  assert.equal(resolveUserDir({ platform: "linux", env: { ASTERWEAVE_CONFIG_DIR: "/custom/dir" }, homedir: () => "/h" }), "/custom/dir");
-  assert.equal(resolveUserDir({ platform: "win32", env: { ASTERWEAVE_CONFIG_DIR: "D:\\cfg" }, homedir: () => "C:\\h" }), "D:\\cfg");
-  assert.equal(resolveUserDir({ platform: "linux", env: { ASTERWEAVE_CONFIG_DIR: "rel" }, homedir: () => "/h" }), "/h/.config/asterweave");
-  assert.equal(userFilePath("trust", { platform: "linux", env: { ASTERWEAVE_CONFIG_DIR: "/c" }, homedir: () => "/h" }), "/c/trust.json");
+test("DELIVERYIQ_CONFIG_DIR overrides every platform when absolute", () => {
+  assert.equal(resolveUserDir({ platform: "linux", env: { DELIVERYIQ_CONFIG_DIR: "/custom/dir" }, homedir: () => "/h" }), "/custom/dir");
+  assert.equal(resolveUserDir({ platform: "win32", env: { DELIVERYIQ_CONFIG_DIR: "D:\\cfg" }, homedir: () => "C:\\h" }), "D:\\cfg");
+  assert.equal(resolveUserDir({ platform: "linux", env: { DELIVERYIQ_CONFIG_DIR: "rel" }, homedir: () => "/h" }), "/h/.config/deliveryiq");
+  assert.equal(userFilePath("trust", { platform: "linux", env: { DELIVERYIQ_CONFIG_DIR: "/c" }, homedir: () => "/h" }), "/c/trust.json");
   assert.throws(() => userFilePath("nope", { env: {} }), /Unknown user file/);
 });
 
@@ -178,7 +178,7 @@ test("--version and help print to stdout with exit 0", async () => {
   for (const argv of [["help"], ["--help"], ["-h"], []]) {
     const stdout = sink();
     assert.equal(await runCli(argv, { stdout, stderr: sink() }, { commands: new Map() }), 0);
-    assert.match(stdout.text(), /^Usage: asterweave <command>/);
+    assert.match(stdout.text(), /^Usage: deliveryiq <command>/);
   }
 });
 
@@ -187,8 +187,8 @@ test("unknown commands print usage on stderr and return 2", async () => {
   const stderr = sink();
   assert.equal(await runCli(["frobnicate"], { stdout, stderr }, { commands: new Map() }), 2);
   assert.equal(stdout.text(), "");
-  assert.match(stderr.text(), /^Asterweave CLI error: unknown command 'frobnicate'\./);
-  assert.match(stderr.text(), /Usage: asterweave/);
+  assert.match(stderr.text(), /^DeliveryIQ CLI error: unknown command 'frobnicate'\./);
+  assert.match(stderr.text(), /Usage: deliveryiq/);
   assert.equal(await runCli(["help", "frobnicate"], { stdout, stderr: sink() }, { commands: new Map() }), 2);
 });
 
@@ -209,7 +209,7 @@ test("registerCommand adds to the shared table; handlers get parsed context and 
     assert.equal(seen.env.A, "1");
     assert.match(usageText(), /zz-echo\s+Echo things/);
     assert.equal(await runCli(["zz-echo", "--help"], { stdout, stderr: sink() }), 0);
-    assert.match(stdout.text(), /asterweave zz-echo - Echo things/);
+    assert.match(stdout.text(), /deliveryiq zz-echo - Echo things/);
   } finally {
     commands.delete("zz-echo");
   }
@@ -230,7 +230,7 @@ test("handler errors map to exit codes, stderr text, and JSON error bodies", asy
   let stderr = sink();
   assert.equal(await runCli(["trust-me"], { stdout, stderr }, { commands: registry }), 4);
   assert.equal(stdout.text(), "");
-  assert.equal(stderr.text(), "Asterweave trust-me error: untrusted ghp_…\nrun trust grant\n");
+  assert.equal(stderr.text(), "DeliveryIQ trust-me error: untrusted ghp_…\nrun trust grant\n");
 
   stdout = sink();
   stderr = sink();

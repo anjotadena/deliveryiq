@@ -59,7 +59,7 @@ export async function probeClaude({ env = process.env, spawn, exists, platform, 
   if (result.error) {
     const code = result.error.code;
     if (code === "SHELL_SHIM_ONLY") {
-      return outcome("fail", "CLAUDE_SHELL_SHIM_ONLY", "Claude Code is only installed as a .cmd shim, which Asterweave does not run (it never uses a shell).", INSTALL);
+      return outcome("fail", "CLAUDE_SHELL_SHIM_ONLY", "Claude Code is only installed as a .cmd shim, which DeliveryIQ does not run (it never uses a shell).", INSTALL);
     }
     if (code === "NOT_FOUND" || code === "ENOENT") {
       return outcome("fail", "CLAUDE_NOT_INSTALLED", "Claude Code (claude) was not found.", INSTALL);
@@ -106,7 +106,7 @@ export async function probeClaudeRunner({ env = process.env, spawn, exists, plat
   const result = await runBinary("claude", ["--version"], { env, spawn, exists, platform, timeoutMs, cwd: cwd ?? probeCwd({ env, platform, homedir }) });
   if (result.error) {
     const code = result.error.code;
-    if (code === "NOT_FOUND" || code === "ENOENT" || code === "SHELL_SHIM_ONLY") return { status: "warn", reason: "Claude Code (claude) was not found, so `asterweave run start` cannot run.", remediation: INSTALL };
+    if (code === "NOT_FOUND" || code === "ENOENT" || code === "SHELL_SHIM_ONLY") return { status: "warn", reason: "Claude Code (claude) was not found, so `deliveryiq run start` cannot run.", remediation: INSTALL };
     return { status: "warn", reason: `Could not run 'claude --version': ${result.error.message}`, remediation: "Check that 'claude --version' runs and re-run." };
   }
   const version = parseVersion(result.stdout);

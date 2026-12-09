@@ -1,7 +1,7 @@
 ---
 sidebar_position: 7
 title: Mobile cross-platform concerns
-description: Concerns Asterweave applies across React Native, Flutter, Android, and iOS.
+description: Concerns DeliveryIQ applies across React Native, Flutter, Android, and iOS.
 ---
 
 # Mobile cross-platform concerns
@@ -16,5 +16,5 @@ Applied together with the detected React Native/Expo, Flutter, Android, or iOS r
 - Validates upgrade/migration of local storage and compatibility with backend API versions.
 
 :::warning Platform verification claims
-Asterweave never claims iOS/Android verification from unit tests or a single platform alone — it states exactly which simulator, device, or build was exercised. See [Verification gate](/concepts/core-concepts#verification-gate-evidence).
+DeliveryIQ never claims iOS/Android verification from unit tests or a single platform alone — it states exactly which simulator, device, or build was exercised. See [Verification gate](/concepts/core-concepts#verification-gate-evidence).
 :::

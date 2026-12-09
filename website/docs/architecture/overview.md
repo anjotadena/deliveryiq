@@ -6,7 +6,7 @@ description: The delivery graph, its node contracts, typed edges, and evidence r
 
 # Architecture overview
 
-Asterweave wraps Claude's ordinary gather-act-verify loop in a **deterministic delivery graph**. The graph owns routing, attempt budgets, approvals, and evidence; Claude reasons and uses tools inside one node at a time. A narrative claim ("tests pass") never changes graph state by itself — only a recorded [evidence](#evidence) entry does.
+DeliveryIQ wraps Claude's ordinary gather-act-verify loop in a **deterministic delivery graph**. The graph owns routing, attempt budgets, approvals, and evidence; Claude reasons and uses tools inside one node at a time. A narrative claim ("tests pass") never changes graph state by itself — only a recorded [evidence](#evidence) entry does.
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
     M --> N[Report]
 ```
 
-The workflow pauses for explicit approval after `challenge`/`plan`, and confirms commit, push, and PR details unless invoked with an intentional `--auto-pr`. It never merges, self-approves, dismisses reviews, bypasses checks, force-pushes, or deletes branches. Once a PR is submitted, Asterweave also polls required CI checks, triages new PR review comments (routing actionable ones back through implementation), and updates the linked work item before reporting.
+The workflow pauses for explicit approval after `challenge`/`plan`, and confirms commit, push, and PR details unless invoked with an intentional `--auto-pr`. It never merges, self-approves, dismisses reviews, bypasses checks, force-pushes, or deletes branches. Once a PR is submitted, DeliveryIQ also polls required CI checks, triages new PR review comments (routing actionable ones back through implementation), and updates the linked work item before reporting.
 
 ## Node contracts
 
@@ -59,11 +59,11 @@ A required evidence category may be recorded `info` (non-applicable) only with a
 - **`fail-retryable`** — use a new hypothesis. Failures from `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` route back to `implement`, which invalidates and re-runs `test`, `verify`, `review`, `submit-pr`, and `monitor-pipeline` for the new change; other nodes retry locally.
 - **`fail-replan`** — route back to `plan` because repository facts or constraints invalidated the approved design.
 - **`blocked` / `needs-human`** — pause without consuming retries until the blocker is resolved.
-- **`policy-denied`** — pause; choose a safer design or request authorized human action. Asterweave never weakens policy to get past this.
+- **`policy-denied`** — pause; choose a safer design or request authorized human action. DeliveryIQ never weakens policy to get past this.
 - **`security-escalation`** — pause at review and require a remediation decision.
 - **`abort`** — terminate without claiming success.
 
-A stable failure signature (normalized error type, failing check, relevant component) prevents endless retries: if the same signature recurs with no meaningful state change, Asterweave stops retrying and escalates — usually to `asterweave:failure-analyst`. See [Pipeline failures](/usage/pipeline-failures).
+A stable failure signature (normalized error type, failing check, relevant component) prevents endless retries: if the same signature recurs with no meaningful state change, DeliveryIQ stops retrying and escalates — usually to `deliveryiq:failure-analyst`. See [Pipeline failures](/usage/pipeline-failures).
 
 ## Evidence
 
@@ -95,17 +95,17 @@ Evidence records never contain tokens, credentials, PII, production data, raw se
 | Review comments resolved | Each outstanding comment triaged, with its resolution |
 | Work item updated | Provider read-back showing the work item's final state and its link to the pull request |
 
-Evidence becomes **stale** when relevant code, dependencies, configuration, generated artifacts, environment, schema, or the base branch changes; Asterweave re-runs the narrowest sufficient checks and ties final evidence to the submitted head SHA. Failures are preserved, not overwritten — the newest evidence of each kind decides the node gate, but prior failures remain auditable.
+Evidence becomes **stale** when relevant code, dependencies, configuration, generated artifacts, environment, schema, or the base branch changes; DeliveryIQ re-runs the narrowest sufficient checks and ties final evidence to the submitted head SHA. Failures are preserved, not overwritten — the newest evidence of each kind decides the node gate, but prior failures remain auditable.
 
 ## Context manifest
 
-When `analyze` passes, Asterweave writes the bounded facts downstream nodes need to `.claude/asterweave/context-manifest.json` and references its path from the `repository` evidence entry. It holds only facts already gathered during `analyze`: the task/source reference, applicable `.claude/rules/*.md` and repository instructions, applicable spec files, representative implementation/test files, and affected paths.
+When `analyze` passes, DeliveryIQ writes the bounded facts downstream nodes need to `.claude/deliveryiq/context-manifest.json` and references its path from the `repository` evidence entry. It holds only facts already gathered during `analyze`: the task/source reference, applicable `.claude/rules/*.md` and repository instructions, applicable spec files, representative implementation/test files, and affected paths.
 
-`challenge`, `plan`, `implement`, `test`, `verify`, and `review` read this manifest first instead of re-scanning the whole repository, expanding beyond it only when it doesn't cover what the current node needs or looks stale against the current diff. The manifest is workflow state — it lives under the gitignorable `.claude/asterweave/` directory and is superseded by the next `analyze` pass.
+`challenge`, `plan`, `implement`, `test`, `verify`, and `review` read this manifest first instead of re-scanning the whole repository, expanding beyond it only when it doesn't cover what the current node needs or looks stale against the current diff. The manifest is workflow state — it lives under the gitignorable `.claude/deliveryiq/` directory and is superseded by the next `analyze` pass.
 
 ## Convergence and termination
 
-Asterweave does not treat "the model stopped calling tools" as success. A delivery finishes only when:
+DeliveryIQ does not treat "the model stopped calling tools" as success. A delivery finishes only when:
 
 - every node passed its evidence contract;
 - every acceptance criterion links to current passing evidence;
@@ -122,7 +122,7 @@ See [Traceability](/concepts/traceability) for the work-item-to-PR chain this gr
 
 ## Parallelism and delegation
 
-Asterweave parallelizes only independent read-only discovery, tests with isolated data, or independent reviews. It serializes changes that share files, schemas, migrations, APIs, generated output, or configuration.
+DeliveryIQ parallelizes only independent read-only discovery, tests with isolated data, or independent reviews. It serializes changes that share files, schemas, migrations, APIs, generated output, or configuration.
 
 Parallel writers require separate Git worktrees/branches, explicit file/interface ownership, an integration order, and a final combined test run. Subagents receive isolated contexts — every delegation contains the approved criteria, repository facts, the exact assignment, constraints, and the required output contract. Only summaries and evidence references return to the parent.
 

@@ -36,7 +36,7 @@ test("frame lays out header, body, footer within the width", () => {
 });
 
 test("header and footer strings match the spec", () => {
-  assert.equal(renderHeader({ version: "0.1.0", repo: "acme/app", branch: "main", width: 100 }), "Asterweave v0.1.0 | acme/app (main)   /help · Esc to close");
+  assert.equal(renderHeader({ version: "0.1.0", repo: "acme/app", branch: "main", width: 100 }), "DeliveryIQ v0.1.0 | acme/app (main)   /help · Esc to close");
   assert.equal(renderStrip({ items: [{ key: "/ @", label: "select" }, { key: "Enter", label: "confirm" }, { key: "Esc", label: "close" }] }), "/ @ select  Enter confirm  Esc close");
 });
 

@@ -4,15 +4,15 @@ title: pr-engineer
 description: Prepares and submits pull requests, monitors CI, and triages review comments.
 ---
 
-# `asterweave:pr-engineer`
+# `deliveryiq:pr-engineer`
 
 ## Role
 
-Prepares and submits a pull request after all Asterweave gates pass, monitors its required CI checks, triages its review comments, and updates the linked work item — using safe Git commands and the plugin-scoped GitHub or Azure DevOps MCP, without merging or bypassing protections.
+Prepares and submits a pull request after all DeliveryIQ gates pass, monitors its required CI checks, triages its review comments, and updates the linked work item — using safe Git commands and the plugin-scoped GitHub or Azure DevOps MCP, without merging or bypassing protections.
 
 ## Purpose
 
-Operates only after explicit submission confirmation and passing Asterweave gates, against whichever provider `.claude/asterweave.json`'s `provider.workItems` selects. Inspects branch, status, upstream, base, commits, complete diff, generated files, and secret risk. Never stashes, resets, cleans, bulk-restores, force-pushes, rewrites shared history, merges, approves its own PR, dismisses reviews, bypasses checks, or deletes branches. Refuses to work directly on a protected/default branch.
+Operates only after explicit submission confirmation and passing DeliveryIQ gates, against whichever provider `.claude/deliveryiq.json`'s `provider.workItems` selects. Inspects branch, status, upstream, base, commits, complete diff, generated files, and secret risk. Never stashes, resets, cleans, bulk-restores, force-pushes, rewrites shared history, merges, approves its own PR, dismisses reviews, bypasses checks, or deletes branches. Refuses to work directly on a protected/default branch.
 
 ## When invoked
 
@@ -28,7 +28,7 @@ A bounded assignment per node — for example a `monitor-pipeline` assignment ca
 
 ## Tools / permissions
 
-`Read, Grep, Glob, Bash, PowerShell, mcp__plugin_asterweave_github__*, mcp__plugin_asterweave_azuredevops__*`. Explicitly disallowed: `Write, Edit, Agent`.
+`Read, Grep, Glob, Bash, PowerShell, mcp__plugin_deliveryiq_github__*, mcp__plugin_deliveryiq_azuredevops__*`. Explicitly disallowed: `Write, Edit, Agent`.
 
 ## Writes allowed?
 
@@ -44,4 +44,4 @@ Gates pass → `pr-engineer` shows the commit/push/PR plan → confirmed → PR 
 
 ## Related skills
 
-[`/asterweave:submit-pr`](/commands/submit-pr), and the `monitor-pipeline`/`resolve-review-comments`/`update-work-item` nodes inside [`/asterweave:deliver`](/commands/deliver).
+[`/deliveryiq:submit-pr`](/commands/submit-pr), and the `monitor-pipeline`/`resolve-review-comments`/`update-work-item` nodes inside [`/deliveryiq:deliver`](/commands/deliver).

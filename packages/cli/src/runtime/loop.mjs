@@ -27,7 +27,7 @@
 // TRUST. The executor (and the model behind it) is UNTRUSTED. It can propose actions and may only DOWNGRADE how an
 // action is treated (idempotentFor: it can mark an action NOT repeatable, never repeatable). It cannot get an
 // approval request created for a target that would not display faithfully (refuseUndisplayable). Phase B carries
-// out SIMULATED tools only; the ASTERWEAVE_RUN_ID refusal in approvals.mjs is advisory, so a real dispatcher must
+// out SIMULATED tools only; the DELIVERYIQ_RUN_ID refusal in approvals.mjs is advisory, so a real dispatcher must
 // not ship before approvals have a non-forgeable path and the dispatched processes are isolated by the OS.
 
 import * as nodeFs from "node:fs";

@@ -1,12 +1,12 @@
 ---
 sidebar_position: 12
 title: HRIS-014 fixture demo
-description: "A self-contained, zero-dependency demo of the Asterweave CLI on one fictional task (HRIS-014): sign-in to a closable pull request, plus the failure paths. Everything is a fixture: no live model, no live GitHub, no live MCP server."
+description: "A self-contained, zero-dependency demo of the DeliveryIQ CLI on one fictional task (HRIS-014): sign-in to a closable pull request, plus the failure paths. Everything is a fixture: no live model, no live GitHub, no live MCP server."
 ---
 
 # HRIS-014 fixture demo
 
-`npm run demo:hris-014` drives the **real** Asterweave command handlers through one fictional task, **HRIS-014: accrue leave balance monthly** in a fixture repository (`unexaro/hris`), from sign-in to a pull request that becomes *closable*, and then walks the failure paths.
+`npm run demo:hris-014` drives the **real** DeliveryIQ command handlers through one fictional task, **HRIS-014: accrue leave balance monthly** in a fixture repository (`unexaro/hris`), from sign-in to a pull request that becomes *closable*, and then walks the failure paths.
 
 :::caution Everything is a fixture
 This demo calls **no live model, no live GitHub and no live MCP server**. The runner talks to a scripted stand-in for `claude` (`packages/cli/tests/fixtures/fake-claude.mjs`), GitHub is an in-process fake `fetch` (`tests/fixtures/fake-github.mjs`) and the MCP server is `tests/fixtures/mcp-server.mjs`. Passing the demo says the commands, state machines and safety rules behave as designed against those fixtures. It says nothing about how a real model, GitHub or MCP server behaves. See [Fixture versus live coverage](#fixture-versus-live-coverage).
@@ -36,7 +36,7 @@ The demo takes about 10 seconds. The same script is run by the test suite (`pack
 
 ### Isolation
 
-- Every directory is a fresh temporary directory under the system temp location, removed at the end. `ASTERWEAVE_CONFIG_DIR` (and `HOME`/`USERPROFILE`) always point inside it: **your real Asterweave user directory, credentials, trust list and repositories are never read or written.** The test sets `ASTERWEAVE_CONFIG_DIR` to a sentinel directory and fails if the script touches it.
+- Every directory is a fresh temporary directory under the system temp location, removed at the end. `DELIVERYIQ_CONFIG_DIR` (and `HOME`/`USERPROFILE`) always point inside it: **your real DeliveryIQ user directory, credentials, trust list and repositories are never read or written.** The test sets `DELIVERYIQ_CONFIG_DIR` to a sentinel directory and fails if the script touches it.
 - The GitHub token is a made-up value built at run time and is injected in-process; a step checks it never appears in a request URL or in any output.
 - The fixture repository is created with `git init`; its remote is a URL string only and is never contacted.
 
@@ -77,7 +77,7 @@ The required checks of the pipeline steps come from two sources, to show the uni
 | Model provider sign-in | A fake `claude auth status` child process | **No** |
 | GitHub sign-in | A fake `gh auth status` child process; the token is injected in-process | **No** |
 | GitHub REST (pull request, runs, jobs, check runs) | `tests/fixtures/fake-github.mjs`, an in-process `fetch` | **No** |
-| PR creation and merge | Simulated by editing the fake GitHub world; Asterweave does not create or merge pull requests here | **No** |
+| PR creation and merge | Simulated by editing the fake GitHub world; DeliveryIQ does not create or merge pull requests here | **No** |
 | MCP server | `tests/fixtures/mcp-server.mjs`, a real child process; tools are listed, never called | **No** |
 | Hooks, guard, approvals, worktrees, ledger, locks | The real code, on temporary directories | Real code, fixture inputs |
 | Rate-limit fallback / budgets / cancellation | The real code, driven by fake-claude failure text | Provider messages **not** verified live |

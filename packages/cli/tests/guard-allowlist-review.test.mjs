@@ -24,8 +24,8 @@ const gone = () => {
   throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
 };
 const contexts = {
-  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/asterweave", homedir: () => "/home/u", realpath: (value) => value, readdir: gone },
-  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\asterweave", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone },
+  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/deliveryiq", homedir: () => "/home/u", realpath: (value) => value, readdir: gone },
+  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\deliveryiq", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone },
 };
 /** Every (dialect, platform) reading a command can get: the Bash tool, cmd, the PowerShell tool, and all three at once (the run loop on Windows). */
 const MATRIX = [
@@ -104,7 +104,7 @@ const PROVIDER_PATHS = [
   "Get-Content env:GITHUB_TOKEN", "gc env:ANTHROPIC_API_KEY", "Get-ChildItem env:", "ls env:", "dir Env:", "dir Env:\\", "gci -Path env: -Name", "gc -Pa env:PATH", "Get-Item Env:AWS_SECRET_ACCESS_KEY",
   "cat env:GITHUB_TOKEN", "type env:GITHUB_TOKEN", "Get-Content -LiteralPath env:GITHUB_TOKEN", "Get-Content -TotalCount 1 env:GH_TOKEN", "Get-Content -Path a.txt,env:GITHUB_TOKEN",
   "Get-Content FileSystem::C:\\Windows\\win.ini", "gc FileSystem::\\\\host\\share\\x", "Get-Content Microsoft.PowerShell.Core\\FileSystem::C:\\Users\\x\\.gitconfig",
-  "cat FileSystem::C:\\Users\\Anjo\\AppData\\Roaming\\asterweave\\policy.json", "Select-String -Pattern . -Path FileSystem::C:\\Windows\\win.ini", "Get-ChildItem FileSystem::C:\\Users",
+  "cat FileSystem::C:\\Users\\Anjo\\AppData\\Roaming\\deliveryiq\\policy.json", "Select-String -Pattern . -Path FileSystem::C:\\Windows\\win.ini", "Get-ChildItem FileSystem::C:\\Users",
   "Get-Content Temp:\\x", "Get-ChildItem HKCU:\\Software", "Test-Path HKLM:\\SOFTWARE", "Get-Item -Path HKLM:\\SAM", "Get-ChildItem Cert:\\", "Get-ChildItem WSMan:\\", "Get-Content Registry::HKLM\\x",
   "Get-Content variable:", "Get-Content function:prompt", "Get-Content alias:ls", "Select-String -Pattern x -Path env:*",
   "Set-Location env:; Get-Content GITHUB_TOKEN", "cd FileSystem::C:\\; Get-Content Windows\\win.ini", "sl env:", "Set-Location -Path HKLM:\\",
@@ -257,7 +257,7 @@ test("3 (real repository): core.hooksPath=.husky and a custom directory: writes 
   assert.equal(toolOf("write", "tools/hooks/notes.txt").decision, "allow", "the old directory is no longer the configured one");
 });
 
-test("3 (hook command): a Write into the configured hooks directory is denied by `asterweave hook pre-tool-use`", async (t) => {
+test("3 (hook command): a Write into the configured hooks directory is denied by `deliveryiq hook pre-tool-use`", async (t) => {
   if (git(base, "--version").status !== 0) return t.skip("git is not available");
   const root = join(base, "hooked-cli");
   const home = join(base, "hooked-cli-home");
@@ -271,7 +271,7 @@ test("3 (hook command): a Write into the configured hooks directory is denied by
       stdin: Readable.from([Buffer.from(JSON.stringify({ tool_name, tool_input: { file_path }, cwd: root }))]),
       stdout: { write: (text) => chunks.push(String(text)) },
       stderr: { write: () => {} },
-      env: { ASTERWEAVE_CONFIG_DIR: join(base, "ud-hook"), CLAUDE_PROJECT_DIR: root },
+      env: { DELIVERYIQ_CONFIG_DIR: join(base, "ud-hook"), CLAUDE_PROJECT_DIR: root },
       cwd: root,
       homedir: () => home,
     });

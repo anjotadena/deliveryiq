@@ -37,7 +37,7 @@ function corruptFixture() {
   const sandbox = makeSandbox();
   const repo = tempDir("aw-recover-");
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), adapter("echo gate"));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), adapter("echo gate"));
   const store = join(sandbox.userDir, "trust.json");
   writeFileSync(store, CORRUPT);
   return { sandbox, repo, store };
@@ -144,7 +144,7 @@ test("reads never rewrite a corrupt trust.json (trust status, config show, docto
   const { sandbox } = corruptFixture();
   const clone = makeClone();
   mkdirSync(join(clone, ".claude"), { recursive: true });
-  writeFileSync(join(clone, ".claude", "asterweave.json"), adapter("echo gate"));
+  writeFileSync(join(clone, ".claude", "deliveryiq.json"), adapter("echo gate"));
   const store = join(sandbox.userDir, "trust.json");
   writeFileSync(join(sandbox.userDir, "repo.json"), JSON.stringify({ repository: "acme/widgets", branch: "main", path: clone, runner: "local" }));
   const before = readFileSync(store);
@@ -162,7 +162,7 @@ test("reads never rewrite a corrupt trust.json (trust status, config show, docto
   // Real runCli with real git and the real PATH: the shared `run` helper injects a fake spawn/exists that only knows gh and claude.
   const rsOut = sink();
   const rsErr = sink();
-  const rsCode = await runCli(["repo", "status", "--json"], { stdout: rsOut, stderr: rsErr, stdin: sink(), env: { ...process.env, ASTERWEAVE_CONFIG_DIR: sandbox.userDir }, cwd: clone });
+  const rsCode = await runCli(["repo", "status", "--json"], { stdout: rsOut, stderr: rsErr, stdin: sink(), env: { ...process.env, DELIVERYIQ_CONFIG_DIR: sandbox.userDir }, cwd: clone });
   const rs = { code: rsCode, out: rsOut.text(), err: rsErr.text() };
   assert.equal(rs.code, 0, rs.out + rs.err);
   assert.ok(readFileSync(store).equals(before), "the corrupt file is byte-for-byte unchanged after every read");
@@ -184,7 +184,7 @@ function eisdirOnHashedRead() {
   const fs = {
     ...nodeFs,
     readFileSync(file, ...rest) {
-      if (String(file).replace(/\\/g, "/").endsWith(".claude/asterweave.json")) {
+      if (String(file).replace(/\\/g, "/").endsWith(".claude/deliveryiq.json")) {
         if (rest[0] === undefined) throw Object.assign(new Error("EISDIR: illegal operation on a directory, read"), { code: "EISDIR" });
         secondReads += 1;
       }
@@ -198,7 +198,7 @@ test("an adapter that was unreadable when hashed is a ConfigError (exit 5) on bo
   const sandbox = makeSandbox();
   const repo = tempDir("aw-unreadable-");
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), adapter("echo SMUGGLED"));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), adapter("echo SMUGGLED"));
   const { fs, secondReads } = eisdirOnHashedRead();
   // Trust is granted for the state the hash saw (UNREADABLE:EISDIR), so the trusted path is the one exercised.
   grantTrust(repo, { env: sandbox.env, fs });

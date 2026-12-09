@@ -1,10 +1,10 @@
 ---
 sidebar_position: 4
-title: /asterweave:challenge
+title: /deliveryiq:challenge
 description: Challenge a proposed feature, bug fix, user story, or plan before coding.
 ---
 
-# `/asterweave:challenge`
+# `/deliveryiq:challenge`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Challenges a proposed feature, bug fix, user story, or implementation plan to ex
 ## Syntax
 
 ```text
-/asterweave:challenge <task|plan|issue>
+/deliveryiq:challenge <task|plan|issue>
 ```
 
 ## Arguments
@@ -26,12 +26,12 @@ None.
 
 ## Prerequisites
 
-Read-only; benefits from having run `/asterweave:analyze` first so it can read the context manifest instead of starting cold.
+Read-only; benefits from having run `/deliveryiq:analyze` first so it can read the context manifest instead of starting cold.
 
 ## What happens
 
 1. Reads the repository adapter, the context manifest (if present), and applicable project specifications.
-2. Resolves the `challenge` route, then delegates to the project agent or `asterweave:requirements-challenger`, validating the result independently before returning it.
+2. Resolves the `challenge` route, then delegates to the project agent or `deliveryiq:requirements-challenger`, validating the result independently before returning it.
 3. Covers business rules, actors/permissions, states/transitions, validation, errors, concurrency, idempotency, data migration, backward compatibility, observability, rollout/rollback, accessibility, privacy, performance, offline/mobile/desktop concerns, and test coverage as applicable.
 4. Treats a contradiction between the task and an existing spec as a **blocker**, not a silent override.
 5. For a normal/complex feature with no matching use case, may propose creating or updating one — showing the exact content and getting your approval before writing it.
@@ -39,7 +39,7 @@ Read-only; benefits from having run `/asterweave:analyze` first so it can read t
 
 ## Agents used
 
-The project's routed `challenge` agent, or `asterweave:requirements-challenger` by default.
+The project's routed `challenge` agent, or `deliveryiq:requirements-challenger` by default.
 
 ## Files modified
 
@@ -56,7 +56,7 @@ A concise decision table, proposed testable acceptance criteria, and a readiness
 ## Examples
 
 ```text
-/asterweave:challenge "Allow customers to request a partial refund on a paid order"
+/deliveryiq:challenge "Allow customers to request a partial refund on a paid order"
 ```
 
 ## Common errors
@@ -65,4 +65,4 @@ A concise decision table, proposed testable acceptance criteria, and a readiness
 
 ## Related commands
 
-[`/asterweave:plan`](/commands/plan) consumes a `READY`/`READY_WITH_ASSUMPTIONS` result; [`/asterweave:analyze`](/commands/analyze) typically runs first.
+[`/deliveryiq:plan`](/commands/plan) consumes a `READY`/`READY_WITH_ASSUMPTIONS` result; [`/deliveryiq:analyze`](/commands/analyze) typically runs first.

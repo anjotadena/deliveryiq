@@ -1,29 +1,9 @@
 #!/usr/bin/env node
 
-import { realpathSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { spawn } from "node:child_process";
-import { runCli } from "../src/cli.mjs";
+// Deprecated alias: `asterweave` is now `deliveryiq`. Prints one line to stderr, then runs the same entrypoint
+// (arguments, stdout and the exit code are untouched).
 
-async function main() {
-  process.exitCode = await runCli(process.argv.slice(2), {
-    stdin: process.stdin,
-    stdout: process.stdout,
-    stderr: process.stderr,
-    env: process.env,
-    cwd: process.cwd(),
-    spawn,
-  });
-}
+import { main } from "./deliveryiq.mjs";
 
-// Entry guard: run only when executed directly (also through npm's bin symlink), not when imported.
-function isEntry() {
-  if (!process.argv[1]) return false;
-  try {
-    return pathToFileURL(realpathSync(process.argv[1])).href === pathToFileURL(realpathSync(fileURLToPath(import.meta.url))).href;
-  } catch {
-    return false;
-  }
-}
-
-if (isEntry()) await main();
+process.stderr.write("`asterweave` is now `deliveryiq`; this alias will be removed in a future release.\n");
+await main();

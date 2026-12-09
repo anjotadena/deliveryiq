@@ -21,7 +21,7 @@ export class SettingsError extends Error {
 }
 
 /** Absolute path of this CLI's executable entry, derived from this file's location (never from PATH). */
-export const DEFAULT_BIN_PATH = fileURLToPath(new URL("../../../bin/asterweave.mjs", import.meta.url));
+export const DEFAULT_BIN_PATH = fileURLToPath(new URL("../../../bin/deliveryiq.mjs", import.meta.url));
 
 // eslint-disable-next-line no-control-regex
 const UNQUOTABLE_WIN = /[$`%!"\u0000-\u001f\u007f-\u009f]/;

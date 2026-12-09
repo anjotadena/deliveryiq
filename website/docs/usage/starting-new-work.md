@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Starting new work
-description: What to expect between assigning a ticket and Asterweave being READY to implement it.
+description: What to expect between assigning a ticket and DeliveryIQ being READY to implement it.
 ---
 
 # Starting new work
@@ -14,10 +14,10 @@ description: What to expect between assigning a ticket and Asterweave being READ
 4. Run:
 
 ```text
-/asterweave:deliver <id>
+/deliveryiq:deliver <id>
 ```
 
-Asterweave determines, on its own, whether an existing specification is sufficient, whether story analysis is needed, whether blocking ambiguity exists, whether additional human input is required, and whether a repository-specific agent should handle a stage.
+DeliveryIQ determines, on its own, whether an existing specification is sufficient, whether story analysis is needed, whether blocking ambiguity exists, whether additional human input is required, and whether a repository-specific agent should handle a stage.
 
 ## Possible outcomes
 
@@ -32,7 +32,7 @@ Asterweave determines, on its own, whether an existing specification is sufficie
 ## Example: a `BLOCKED` outcome
 
 ```text
-/asterweave:deliver 4821
+/deliveryiq:deliver 4821
 ```
 
 might report something like:
@@ -44,15 +44,15 @@ might report something like:
 > 1. Should multiple partial refunds be allowed against the same payment?
 > 2. What happens when total refunds equal the original payment amount?
 
-Answer the questions in your reply. Re-invoking `/asterweave:deliver 4821` picks the workflow back up from its recorded state rather than starting over — see [Continuing interrupted work](/usage/continuing-work).
+Answer the questions in your reply. Re-invoking `/deliveryiq:deliver 4821` picks the workflow back up from its recorded state rather than starting over — see [Continuing interrupted work](/usage/continuing-work).
 
 ## Manual vs. autonomous responsibility
 
-**Asterweave handles automatically:** repository discovery, reading the work item, relevant source/test discovery, implementation planning mechanics, branch preparation, implementation, verification, agent routing, security/code review, PR creation, pipeline monitoring, retryable fixes within budget, and reporting back.
+**DeliveryIQ handles automatically:** repository discovery, reading the work item, relevant source/test discovery, implementation planning mechanics, branch preparation, implementation, verification, agent routing, security/code review, PR creation, pipeline monitoring, retryable fixes within budget, and reporting back.
 
-**Stays yours, and Asterweave will pause for it:** ambiguous product intent, high-risk or destructive actions, major architectural change, breaking API behavior without your approval, business-rule decisions not present in any source of truth, and accepting risk exceptions.
+**Stays yours, and DeliveryIQ will pause for it:** ambiguous product intent, high-risk or destructive actions, major architectural change, breaking API behavior without your approval, business-rule decisions not present in any source of truth, and accepting risk exceptions.
 
-Asterweave is built to reduce routine interaction, not to remove your ownership of intent.
+DeliveryIQ is built to reduce routine interaction, not to remove your ownership of intent.
 
 ## Related
 

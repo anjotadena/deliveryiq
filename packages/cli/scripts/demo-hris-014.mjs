@@ -5,7 +5,7 @@
 //
 // EVERYTHING HERE IS A FIXTURE. No live model (the runner talks to tests/fixtures/fake-claude.mjs), no live GitHub (an in-process fake
 // `fetch`, tests/fixtures/fake-github.mjs) and no live MCP server (tests/fixtures/mcp-server.mjs). Every directory is a fresh temp
-// directory; ASTERWEAVE_CONFIG_DIR is always one of them and the real user directory is never read or written.
+// directory; DELIVERYIQ_CONFIG_DIR is always one of them and the real user directory is never read or written.
 //
 //   node packages/cli/scripts/demo-hris-014.mjs          (or: npm run demo:hris-014)
 //
@@ -71,7 +71,7 @@ function makeHrisRepo(name) {
   write("src/hris/leave.js", "export const balance = (employee) => employee.leaveDays;\n");
   write("tests/leave.test.js", "// placeholder\n");
   write(".mcp.json", `${JSON.stringify({ mcpServers: { "hris-files": { command: process.execPath, args: [MCP_SERVER, mcpScenario] } } }, null, 2)}\n`);
-  write(".claude/asterweave.json", `${JSON.stringify({ version: 1, completion: { requiredChecks: ["e2e"] } }, null, 2)}\n`);
+  write(".claude/deliveryiq.json", `${JSON.stringify({ version: 1, completion: { requiredChecks: ["e2e"] } }, null, 2)}\n`);
   git(repo, "init", "-b", "main");
   git(repo, "add", "-A");
   git(repo, "commit", "-m", "initial");
@@ -86,7 +86,7 @@ function makeWorld(name, { repo = null, scenario = { protocol: true }, config, p
   const userDir = join(root, "user");
   mkdirSync(home, { recursive: true });
   mkdirSync(userDir, { recursive: true });
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), LOCALAPPDATA: join(home, "AppData") };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), LOCALAPPDATA: join(home, "AppData") };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   Object.assign(env, envExtra);
   if (config) writeFileSync(join(userDir, "config.json"), JSON.stringify(config));
@@ -224,7 +224,7 @@ export function buildSteps() {
     const validated = await cli(main, ["mcp", "validate", "--json"], { io: { spawn: NO_SPAWN } });
     assert.equal(validated.code, 0, validated.err + validated.out);
     assert.deepEqual(validated.json().problems, []);
-    main.trust(); // the user's `asterweave trust grant` (library call, the stand-in for the human)
+    main.trust(); // the user's `deliveryiq trust grant` (library call, the stand-in for the human)
     const approved = await ttyCli(main, ["mcp", "test", "hris-files"]);
     assert.equal(approved.code, 0, approved.err || approved.out);
     assert.ok(approved.prompted, "the approval was asked on a terminal");
@@ -518,8 +518,8 @@ export function buildSteps() {
     return [`problems: ${[...codes].sort().join(", ")}`];
   });
 
-  step("18", "provider throttling falls back to the next model", "fake claude fails the first turn with a 429 rate-limit text, then succeeds; fallback model from ASTERWEAVE_MODEL_FALLBACK", async () => {
-    const world = makeWorld("throttle", { repo: scratch(), scenario: { protocol: true, sequence: [{ mode: "fail", stderr: "API Error: 429 rate limit exceeded\n" }, { mode: "success" }] }, envExtra: { ASTERWEAVE_MODEL: "claude-sonnet-5-5", ASTERWEAVE_MODEL_FALLBACK: "claude-haiku-5-5" } });
+  step("18", "provider throttling falls back to the next model", "fake claude fails the first turn with a 429 rate-limit text, then succeeds; fallback model from DELIVERYIQ_MODEL_FALLBACK", async () => {
+    const world = makeWorld("throttle", { repo: scratch(), scenario: { protocol: true, sequence: [{ mode: "fail", stderr: "API Error: 429 rate limit exceeded\n" }, { mode: "success" }] }, envExtra: { DELIVERYIQ_MODEL: "claude-sonnet-5-5", DELIVERYIQ_MODEL_FALLBACK: "claude-haiku-5-5" } });
     world.trust();
     const result = await cli(world, ["run", "start", "ship it", "--run-id", "thr-1", "--json"]);
     assert.equal(result.code, 6, result.err + result.out);
@@ -608,7 +608,7 @@ export const COVERAGE = [
   ["Model provider sign-in", "fake `claude auth status` child process", "NOT verified live"],
   ["GitHub sign-in", "fake `gh auth status` child process; token injected in-process", "NOT verified live"],
   ["GitHub REST (PR, runs, jobs, checks)", "tests/fixtures/fake-github.mjs (in-process fetch)", "NOT verified live"],
-  ["PR creation and merge", "simulated in the fake GitHub world (Asterweave never creates a PR here)", "NOT verified live"],
+  ["PR creation and merge", "simulated in the fake GitHub world (DeliveryIQ never creates a PR here)", "NOT verified live"],
   ["MCP server", "tests/fixtures/mcp-server.mjs (real child process, tools listed only)", "NOT verified live"],
   ["Hooks, guard, approvals, worktrees, ledger, locks", "REAL code, temp directories only", "real code, fixture inputs"],
   ["Rate-limit fallback / budgets / cancellation", "REAL code driven by fake-claude failure text", "provider messages NOT verified live"],
@@ -628,7 +628,7 @@ function printCoverage(log) {
 
 /** Runs the whole demo. Returns the exit code (0 only when every step passed within the time limit). */
 export async function main({ log = console.log, steps = null, limitMs = TIME_LIMIT_MS } = {}) {
-  log("Asterweave HRIS-014 fixture demo (all paths are fixtures: fake claude, fake GitHub, fixture MCP server; temp directories only)");
+  log("DeliveryIQ HRIS-014 fixture demo (all paths are fixtures: fake claude, fake GitHub, fixture MCP server; temp directories only)");
   log("");
   let summary;
   try {

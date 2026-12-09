@@ -4,7 +4,7 @@ title: scaffold-auditor
 description: Independently audits a proposed repository scaffold before approval.
 ---
 
-# `asterweave:scaffold-auditor`
+# `deliveryiq:scaffold-auditor`
 
 ## Role
 
@@ -16,7 +16,7 @@ Verifies that every instruction, path glob, command, framework/version claim, ar
 
 ## When invoked
 
-During `/asterweave:scaffold`'s "validate, audit, and approve" phase, always independently from `scaffold-architect`.
+During `/deliveryiq:init`'s "validate, audit, and approve" phase, always independently from `scaffold-architect`.
 
 ## Inputs
 
@@ -36,7 +36,7 @@ No.
 
 ## Output format
 
-An audit verdict covering: whether each always-loaded `CLAUDE.md` line belongs there, whether each rule needs its declared path scope, whether each skill is genuinely reusable, whether each reference is linked, whether each agent justifies isolated context and its tool permissions, whether project task skills replace legacy command duplication, and whether repository policy tightens (never bypasses) Asterweave's mandatory gates.
+An audit verdict covering: whether each always-loaded `CLAUDE.md` line belongs there, whether each rule needs its declared path scope, whether each skill is genuinely reusable, whether each reference is linked, whether each agent justifies isolated context and its tool permissions, whether project task skills replace legacy command duplication, and whether repository policy tightens (never bypasses) DeliveryIQ's mandatory gates.
 
 ## Typical workflow
 
@@ -44,4 +44,4 @@ Runs after `scaffold-architect` proposes a scaffold and before a human ever sees
 
 ## Related skills
 
-[`/asterweave:scaffold`](/commands/scaffold)
+[`/deliveryiq:init`](/commands/init)

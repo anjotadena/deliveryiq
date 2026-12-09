@@ -118,7 +118,7 @@ test("staff-M2: 'no origin' and 'git failed' are told apart; a failed read skips
 
   const w = world({ cloneKey: "/clone/x" });
   const stderr = sink();
-  const ctx = { env: { ...process.env, ASTERWEAVE_CONFIG_DIR: w.userDir }, userDir: w.userDir, now: w.now, options: {}, stderr };
+  const ctx = { env: { ...process.env, DELIVERYIQ_CONFIG_DIR: w.userDir }, userDir: w.userDir, now: w.now, options: {}, stderr };
   const memory = await startMemory(ctx, { readOriginStatus: async () => ({ state: "failed", reason: "index.lock exists" }) }, {
     repo: { key: "/clone/x", git: true, workspace: dir }, run: { ...bareRun("r-fail"), goal: "do it" }, workspace: dir, branch: "main", externalSessionId: null, providerContextLost: true,
   });
@@ -247,7 +247,7 @@ test("staff-L1: missing node:sqlite says how to fix it, once", async () => {
   assert.equal(lines.length, 1);
   assert.match(lines[0], /degraded persistence/);
   assert.match(lines[0], /22\.13 or newer/);
-  assert.match(lines[0], /asterweave memory capture off/);
+  assert.match(lines[0], /deliveryiq memory capture off/);
 });
 
 test("staff-L3: a run whose memory session was forgotten goes inert quietly", async () => {

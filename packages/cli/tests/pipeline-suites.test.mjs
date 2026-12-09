@@ -75,7 +75,7 @@ test("P2b/P2c: a check observed before its run is listed is invalidated by the l
 test("P8: a checkpoint of 500 maxed multibyte slots is written (exempt from the per-event cap, below the read cap) and reloads", (t) => {
   const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "aw-cp-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const dir = pipelineDir("github.com", "o/r", 7, { env: { ASTERWEAVE_CONFIG_DIR: root } });
+  const dir = pipelineDir("github.com", "o/r", 7, { env: { DELIVERYIQ_CONFIG_DIR: root } });
   const session = openPipelineSession(dir, { repo: "o/r", host: "github.com", prNumber: 7 });
   const big = (n, c) => c.repeat(n);
   const observations = Array.from({ length: 500 }, (_, i) => normalizeCheck({ id: 1000 + i, name: `${big(190, "é")}${i}`, head_sha: M, status: "completed", conclusion: "success", started_at: now, completed_at: now, app: { id: 1 + i }, html_url: `https://github.com/${big(280, "é")}` }));
@@ -182,7 +182,7 @@ test("N1(b): a trimmed poll never records its listing complete; the replayed eve
 
   const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "aw-n1-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const dir = pipelineDir("github.com", "o/r", 7, { env: { ASTERWEAVE_CONFIG_DIR: root } });
+  const dir = pipelineDir("github.com", "o/r", 7, { env: { DELIVERYIQ_CONFIG_DIR: root } });
   const session = openPipelineSession(dir, { repo: "o/r", host: "github.com", prNumber: 7 });
   session.append(plan.event);
   session.close();
@@ -283,7 +283,7 @@ test("R2: identities lost to a trim stay blocking until a later poll records the
   assert.equal(evaluate(foldEvents(initialState({ repo: "o/r", prNumber: 7, now }), [first.event, second.event]), buildPolicy, nowMs).closable, false);
   const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "aw-r2-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const dir = pipelineDir("github.com", "o/r", 7, { env: { ASTERWEAVE_CONFIG_DIR: root } });
+  const dir = pipelineDir("github.com", "o/r", 7, { env: { DELIVERYIQ_CONFIG_DIR: root } });
   const session = openPipelineSession(dir, { repo: "o/r", host: "github.com", prNumber: 7 });
   session.append(first.event);
   session.append(second.event);

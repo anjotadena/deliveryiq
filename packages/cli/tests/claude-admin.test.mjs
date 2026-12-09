@@ -38,7 +38,7 @@ test("the allow-list refuses everything else BEFORE a process exists", async () 
     [["config", "set", "x", "y"], "repo"], [["--help"], "repo"], [["mcp"], "repo"], [[], "repo"],
     [["mcp", "remove", "files", "-s", "local"], "repo"], [["mcp", "remove", "files", "--scope", "local"], "repo"], [["mcp", "remove", "files", "-s", "LOCAL"], "repo"],
     [["mcp", "remove", "files"], "repo"], // no scope: claude's default (local) is never used
-    [["mcp", "remove", "files", "-s", "user"], "repo"], [["mcp", "remove", "files", "-s", "project"], "global"], // mismatch with the Asterweave scope
+    [["mcp", "remove", "files", "-s", "user"], "repo"], [["mcp", "remove", "files", "-s", "project"], "global"], // mismatch with the DeliveryIQ scope
     [["mcp", "remove", "files", "-s", "project", "--debug"], "repo"], [["mcp", "remove", "files", "-s", "project", "-s", "project"], "repo"],
     [["mcp", "remove", "-x", "-s", "project"], "repo"], [["mcp", "remove", "--", "-s", "project"], "repo"], [["mcp", "remove", "files", "extra", "-s", "project"], "repo"],
     [["mcp", "remove", "../x", "-s", "project"], "repo"], [["mcp", "remove", "..", "-s", "project"], "repo"], [["mcp", "remove", "a b", "-s", "project"], "repo"],
@@ -69,7 +69,7 @@ test("global scope runs in a fresh private temp dir (not the repository) that is
   const w = world();
   const result = await runClaudeAdmin({
     args: buildMcpAddArgs({ scope: "global", name: "g", command: "node", args: ["s.js"] }), scope: "global", cwd: w.repo,
-    env: { ...w.env, GITHUB_TOKEN: "x".repeat(20), NPM_TOKEN: "y".repeat(20), ASTERWEAVE_CONFIG_DIR: w.userDir, ANTHROPIC_API_KEY: "z" }, ...w.claude,
+    env: { ...w.env, GITHUB_TOKEN: "x".repeat(20), NPM_TOKEN: "y".repeat(20), DELIVERYIQ_CONFIG_DIR: w.userDir, ANTHROPIC_API_KEY: "z" }, ...w.claude,
   });
   assert.equal(result.ok, true);
   assert.equal(result.cwd, "neutral");

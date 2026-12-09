@@ -1,4 +1,4 @@
-// `asterweave pipeline status|watch|diagnose`: handler called directly with injected fetch / clock / sleep (the lead registers it).
+// `deliveryiq pipeline status|watch|diagnose`: handler called directly with injected fetch / clock / sleep (the lead registers it).
 // Real git repo and real stores in temp dirs; the GitHub side is the fake. Includes the zero-model-call checks.
 
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ const sink = () => {
   return { write: (text) => chunks.push(String(text)), text: () => chunks.join("") };
 };
 const envFor = (userDir) => {
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   return env;
 };
@@ -88,10 +88,10 @@ test("an unknown flag is exit 2 through the real parser, a JSON error envelope o
   const commands = new Map([["pipeline", { handler: pipelineCommand, summary: pipelineCommandMeta.summary, boolean: [...pipelineCommandMeta.boolean], options: [...pipelineCommandMeta.options], hidden: false }]]);
   const out = sink();
   const err = sink();
-  const code = await runCli(["pipeline", "status", "5", "--jsno"], { stdout: out, stderr: err, env: { ASTERWEAVE_CONFIG_DIR: tempDir() } }, { commands });
+  const code = await runCli(["pipeline", "status", "5", "--jsno"], { stdout: out, stderr: err, env: { DELIVERYIQ_CONFIG_DIR: tempDir() } }, { commands });
   assert.equal(code, 2);
   const outJson = sink();
-  assert.equal(await runCli(["pipeline", "bogus", "--json"], { stdout: outJson, stderr: sink(), env: { ASTERWEAVE_CONFIG_DIR: tempDir() } }, { commands }), 2);
+  assert.equal(await runCli(["pipeline", "bogus", "--json"], { stdout: outJson, stderr: sink(), env: { DELIVERYIQ_CONFIG_DIR: tempDir() } }, { commands }), 2);
   assert.equal(JSON.parse(outJson.text()).ok, false);
 });
 
@@ -321,7 +321,7 @@ test("diagnose: a bounded, sanitized packet for failing checks; read-only; nothi
   const only = await w.call(["diagnose", "5"], { options: { json: true, check: "e2e" } });
   assert.deepEqual(only.json().failing.map((f) => f.key), ["e2e"]);
   const text = await w.call(["diagnose", "5"]);
-  assert.match(text.out, /To start a run yourself: asterweave run start --workflow bugfix/);
+  assert.match(text.out, /To start a run yourself: deliveryiq run start --workflow bugfix/);
   assert.ok(!/\u001b/.test(text.out));
 });
 

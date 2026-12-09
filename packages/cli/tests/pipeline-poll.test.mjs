@@ -37,7 +37,7 @@ function harness(t, { policy = {}, pageSize } = {}) {
     for (const hook of hooks) hook(clock.ms, sleeps.length);
     if (signal?.aborted) return;
   };
-  const dir = pipelineDir("github.com", "o/r", 5, { env: { ASTERWEAVE_CONFIG_DIR: root } });
+  const dir = pipelineDir("github.com", "o/r", 5, { env: { DELIVERYIQ_CONFIG_DIR: root } });
   const sessions = [];
   const open = () => {
     const session = openPipelineSession(dir, { repo: "o/r", host: "github.com", prNumber: 5 }, { now: () => new Date(nowMs()).toISOString() });
@@ -306,8 +306,8 @@ function sandbox(t) {
   const repo = path.join(root, "repo");
   mkdirSync(userDir, { recursive: true });
   mkdirSync(path.join(repo, ".claude"), { recursive: true });
-  const options = { env: { ASTERWEAVE_CONFIG_DIR: userDir }, trust: { trustFile: path.join(userDir, "trust.json") } };
-  const adapter = (value) => writeFileSync(path.join(repo, ".claude", "asterweave.json"), JSON.stringify(value));
+  const options = { env: { DELIVERYIQ_CONFIG_DIR: userDir }, trust: { trustFile: path.join(userDir, "trust.json") } };
+  const adapter = (value) => writeFileSync(path.join(repo, ".claude", "deliveryiq.json"), JSON.stringify(value));
   const policy = (value) => writeFileSync(pipelineConfigPath(options), JSON.stringify(value));
   return { root, repo, options, adapter, policy };
 }

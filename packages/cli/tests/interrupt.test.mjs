@@ -74,7 +74,7 @@ test("SIGINT at the `auth login` picker resolves 130, spawns nothing and writes 
   const term = fakeTerminal();
   const proc = Object.assign(new EventEmitter(), { exitCode: undefined });
   const running = runCli(["auth", "login"], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env, cwd: clone, spawn: world.spawn, exists: world.exists, proc });
-  await waitFor(() => term.text().includes("Sign in to Asterweave"), { label: "the login picker" });
+  await waitFor(() => term.text().includes("Sign in to DeliveryIQ"), { label: "the login picker" });
   proc.emit("SIGINT");
   assert.equal(await running, EXIT.INTERRUPTED);
   await assertDead({ term, proc, world, files });

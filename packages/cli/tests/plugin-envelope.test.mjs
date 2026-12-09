@@ -1,4 +1,4 @@
-// `asterweave plugin ...` through the REAL admin runner and mutation envelope (Track A) against the scripted fake claude (admin mode).
+// `deliveryiq plugin ...` through the REAL admin runner and mutation envelope (Track A) against the scripted fake claude (admin mode).
 // Isolated HOME/USERPROFILE/APPDATA/config dirs; no real claude, no real ~/.claude.
 
 import assert from "node:assert/strict";
@@ -67,7 +67,7 @@ test("an unexpected claude change is UNEXPECTED_CHANGE (exit 1) and never re-tru
 
 test("agent environment markers refuse the real envelope too (exit 7) before any claude call", async () => {
   const w = envelopeWorld();
-  w.env.ASTERWEAVE_SESSION_ID = "s1";
+  w.env.DELIVERYIQ_SESSION_ID = "s1";
   const r = await w.run(["install", "p@market", "--scope", "global", "--yes"]);
   assert.equal(r.code, 7);
   assert.deepEqual(w.calls(), []);

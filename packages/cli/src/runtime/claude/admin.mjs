@@ -1,13 +1,13 @@
-// The ONE door through which Asterweave asks `claude` to change MCP or plugin configuration.
+// The ONE door through which DeliveryIQ asks `claude` to change MCP or plugin configuration.
 //
-// Hybrid design: Asterweave owns trust, policy, approval and the effective view; the WRITES are delegated to
+// Hybrid design: DeliveryIQ owns trust, policy, approval and the effective view; the WRITES are delegated to
 //   claude mcp add | remove                          claude plugin install | uninstall | enable | disable
 // This module is a strict allow-list of argv shapes in front of a supervised spawn. Anything else is refused BEFORE a process
 // exists: any other subcommand (`mcp list|get|serve|add-json|add-from-claude-desktop|reset-project-choices` spawn servers or
 // import foreign state, `plugin marketplace|update|prune` fetch code), Claude's `local` scope (never used), a missing scope, an
 // unknown flag, a value that starts with '-' where a name is expected, a secret-looking argument.
 //
-// Scope mapping (one function, `toClaudeScope`): Asterweave `global` = Claude `user`, Asterweave `repo` = Claude `project`
+// Scope mapping (one function, `toClaudeScope`): DeliveryIQ `global` = Claude `user`, DeliveryIQ `repo` = Claude `project`
 // (the repository's own `.mcp.json` / `.claude/settings.json`, the shareable declaration: no new repo file). `local` is impossible.
 //
 // Argument order produced by the builders (UNVERIFIED against a real claude): positionals first, then options, then (stdio)
@@ -42,7 +42,7 @@ const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const HEADER_NAME = /^[A-Za-z0-9-]{1,64}$/;
 const CONFIG_KEY = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
 const CONFIG_REFERENCE = /^\$\{[A-Za-z_][A-Za-z0-9_]{0,63}\}$/;
-/** `${NAME}` (NAME upper case: the form Claude Code expands) or Asterweave's `${cred:NAME}`. Never a default (`${NAME:-x}`). */
+/** `${NAME}` (NAME upper case: the form Claude Code expands) or DeliveryIQ's `${cred:NAME}`. Never a default (`${NAME:-x}`). */
 const REFERENCE = "\\$\\{(?:cred:[A-Za-z_][A-Za-z0-9_]{0,63}|[A-Z_][A-Z0-9_]{0,63})\\}";
 const ENV_VALUE = new RegExp(`^${REFERENCE}$`);
 const HEADER_VALUE = new RegExp(`^(?:(?:Bearer|Basic|Token) )?${REFERENCE}$`);
@@ -57,22 +57,22 @@ export class AdminError extends UsageError {
 const refuse = (message, remediation) => { throw new AdminError(message, { remediation }); };
 const shown = (value) => redactText(sanitizeForTerminal(String(value ?? ""))).text.slice(0, 60);
 
-/** Asterweave scope to Claude scope. `local` (and anything else) is impossible. @param {"global"|"repo"} scope @param {"mcp"|"plugin"} kind */
+/** DeliveryIQ scope to Claude scope. `local` (and anything else) is impossible. @param {"global"|"repo"} scope @param {"mcp"|"plugin"} kind */
 export function toClaudeScope(scope, kind) {
   if (kind !== "mcp" && kind !== "plugin") refuse("The kind must be mcp or plugin.");
   if (scope === "global") return "user";
   if (scope === "repo") return "project";
-  return refuse(`Unknown scope '${shown(scope)}': use global or repo.`, "Asterweave maps global to Claude's user scope and repo to its project scope; Claude's local scope is never used.");
+  return refuse(`Unknown scope '${shown(scope)}': use global or repo.`, "DeliveryIQ maps global to Claude's user scope and repo to its project scope; Claude's local scope is never used.");
 }
 
 /**
- * CLAUDE_CONFIG_DIR moves Claude's user-level files; Asterweave verifies `~/.claude.json` and `~/.claude/`, so ANY change while it is present
- * (even a repo-scope plugin install writes the user-level installed_plugins.json) could write somewhere Asterweave does not look. It is refused,
+ * CLAUDE_CONFIG_DIR moves Claude's user-level files; DeliveryIQ verifies `~/.claude.json` and `~/.claude/`, so ANY change while it is present
+ * (even a repo-scope plugin install writes the user-level installed_plugins.json) could write somewhere DeliveryIQ does not look. It is refused,
  * not passed on silently; an empty value counts as present (its meaning for claude is not known), so it is refused too.
  */
 export function assertSupportedEnvironment(scope, env, platform = process.platform) {
   const name = Object.keys(env ?? {}).find((key) => (platform === "win32" ? key.toUpperCase() : key) === "CLAUDE_CONFIG_DIR" && typeof env[key] === "string");
-  if (name !== undefined) refuse("CLAUDE_CONFIG_DIR is set: Claude Code would write its user-level files somewhere Asterweave does not verify, so the change is refused.", "Unset CLAUDE_CONFIG_DIR for this command, or run the claude command yourself. Nothing was changed.");
+  if (name !== undefined) refuse("CLAUDE_CONFIG_DIR is set: Claude Code would write its user-level files somewhere DeliveryIQ does not verify, so the change is refused.", "Unset CLAUDE_CONFIG_DIR for this command, or run the claude command yourself. Nothing was changed.");
 }
 
 /** Whether `value` is an environment reference accepted for a NEW definition: `${NAME}` (upper case) or `${cred:NAME}`. */
@@ -128,7 +128,7 @@ export function parseAdminArgs(args, scope) {
   if (!Array.isArray(args) || args.length < 3 || args.length > ADMIN_LIMITS.maxArgs || args.some((arg) => typeof arg !== "string" || arg.length > ADMIN_LIMITS.maxArgChars || arg.includes("\u0000"))) refuse("The claude arguments are not a bounded list of strings.");
   const [kind, action, ...tail] = args;
   const shape = SHAPES[`${kind} ${action}`];
-  if (shape === undefined) refuse(`'claude ${shown(kind)} ${shown(action)}' is not an operation Asterweave delegates.`, "Only: mcp add|remove and plugin install|uninstall|enable|disable. Asterweave never runs list, get, serve, add-json, marketplace, update or prune.");
+  if (shape === undefined) refuse(`'claude ${shown(kind)} ${shown(action)}' is not an operation DeliveryIQ delegates.`, "Only: mcp add|remove and plugin install|uninstall|enable|disable. DeliveryIQ never runs list, get, serve, add-json, marketplace, update or prune.");
   const claudeScope = toClaudeScope(scope, kind);
   const dashdash = tail.indexOf("--");
   const head = dashdash === -1 ? tail : tail.slice(0, dashdash);
@@ -146,7 +146,7 @@ export function parseAdminArgs(args, scope) {
       if (value === undefined || value === "--") refuse(`${shown(token)} needs a value.`);
       if (name === "scope") {
         if (/^(?:local)$/i.test(value)) refuse("Claude's local scope is never used.", "Use --scope global (user) or --scope repo (project).");
-        if (value !== claudeScope) refuse(`The claude scope '${shown(value)}' does not match the Asterweave scope '${shown(scope)}' (expected ${claudeScope}).`);
+        if (value !== claudeScope) refuse(`The claude scope '${shown(value)}' does not match the DeliveryIQ scope '${shown(scope)}' (expected ${claudeScope}).`);
       } else checkValue(name, value);
       if (shape.repeat.includes(name)) { (values[name] ??= []).push(value); variadicSeen = true; }
       else if (Object.hasOwn(values, name)) refuse(`${shown(token)} was given more than once.`);
@@ -265,7 +265,7 @@ export async function runClaudeAdmin(options = {}) {
   if (repoScope && (typeof options.cwd !== "string" || !isAbsolutePath(options.cwd, platform))) refuse("A repo-scope call needs the absolute repository root as cwd.");
   const command = displayCommand(options.args);
   const base = { ok: false, exitCode: null, stdout: "", stderr: "", killed: false, timedOut: false, truncated: false, command, cwd: repoScope ? "repo" : "neutral" };
-  const neutral = repoScope ? null : mkdtempSync(path.join(tmpdir(), "asterweave-claude-admin-"));
+  const neutral = repoScope ? null : mkdtempSync(path.join(tmpdir(), "deliveryiq-claude-admin-"));
   const cwd = neutral ?? options.cwd;
   const killTree = options.killTree ?? ((child) => killProcessTree(child, { platform, env: hostEnv }));
   try {

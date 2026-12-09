@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Runs
-description: "Asterweave CLI runs (Phase B): run show, approve and abort, the delivery and bugfix graphs, budgets, approvals, crash recovery and the run lock. run start and run resume drive Claude Code; the development-only fake executor simulates everything."
+description: "DeliveryIQ CLI runs (Phase B): run show, approve and abort, the delivery and bugfix graphs, budgets, approvals, crash recovery and the run lock. run start and run resume drive Claude Code; the development-only fake executor simulates everything."
 ---
 
 # Runs
@@ -20,11 +20,11 @@ These commands work on the runs of the repository you are in (run them inside th
 
 | Command | What it does | Flags |
 | --- | --- | --- |
-| `asterweave run start <goal>` | Create a run and drive it with the Claude runner: [The Claude runner](/cli/runner) | `--workflow`, `--session`, `--worktree`, `--runner`, `--json` |
-| `asterweave run resume <runId>` | Continue a paused, blocked or approved run with the same runner | `--json` |
-| `asterweave run show [runId]` | Graph, status, per-node attempts, approvals (with the subject hash prefix), budgets, the run lock and the policy. Without a run id: the newest run of this repository | `--json` |
-| `asterweave run approve <runId>` | Record an approval for a waiting run. **Terminal only** (see below) | `--approval id`, `--subject hash`, `--nonce code`, `--json` |
-| `asterweave run abort <runId>` | Stop a run for good. Already aborted: nothing happens (idempotent) | `--yes`, `--json` |
+| `deliveryiq run start <goal>` | Create a run and drive it with the Claude runner: [The Claude runner](/cli/runner) | `--workflow`, `--session`, `--worktree`, `--runner`, `--json` |
+| `deliveryiq run resume <runId>` | Continue a paused, blocked or approved run with the same runner | `--json` |
+| `deliveryiq run show [runId]` | Graph, status, per-node attempts, approvals (with the subject hash prefix), budgets, the run lock and the policy. Without a run id: the newest run of this repository | `--json` |
+| `deliveryiq run approve <runId>` | Record an approval for a waiting run. **Terminal only** (see below) | `--approval id`, `--subject hash`, `--nonce code`, `--json` |
+| `deliveryiq run abort <runId>` | Stop a run for good. Already aborted: nothing happens (idempotent) | `--yes`, `--json` |
 
 `run show` reads without taking the lock, so it works while a run is being driven. Tokens are shown as `unavailable` when the executor did not report usage; they are never shown as 0.
 
@@ -43,9 +43,9 @@ Approvals
   ap-1  pending  plan plan -> approve
       subject 7b3e91c0d2a4  target 7 chars  requested by guard
 Approve in a terminal (answer the prompt):
-  asterweave run approve demo-1
+  deliveryiq run approve demo-1
 Or with flags, quoting the one-time nonce the supervising terminal printed:
-  asterweave run approve demo-1 --approval ap-1 --subject 7b3e91c0d2a4 --nonce <nonce>
+  deliveryiq run approve demo-1 --approval ap-1 --subject 7b3e91c0d2a4 --nonce <nonce>
 ```
 
 ### `run show --json`
@@ -63,8 +63,8 @@ An approval is the only way a run gets past a plan checkpoint, a merge, a deploy
 - **In a terminal**, `run approve <runId>` shows each waiting approval (kind, **who requested it** - `executor`, `guard` or `hook` -, scope, the **whole target** with its length, and the subject hash prefix) and asks `y/N`. The default is No. Newline, tab and backslash in a target are shown as the escapes `\n`, `\t` and `\\` so two different targets never look alike. The answers are applied **all or nothing**: every approval is validated first, and if any of them changed while you were deciding, nothing is granted.
 - **With flags**: `run approve <runId> --approval <id> --subject <hash prefix> --nonce <code>`. The subject must be the hash prefix that `run show` prints (at least 6 hex characters); a different prefix is a usage error (exit 2). The **nonce** is a one-time 128-bit code that the process driving the run (`run start` or `run resume`) prints **only on its own terminal's stderr, and only when that stderr is a terminal**. Only the nonce's SHA-256 is stored (in `run.json` and the ledger); the plaintext is never written to disk, to an event, to a hook payload, to JSON output or to the environment or stdio of any child process. A headless driver (output piped or redirected, for example under CI or a launcher) prints no nonce at all: such requests can only be approved at the terminal prompt. If the driver was restarted it issues a fresh nonce (hash only) for requests it did not announce itself.
 - **Flags alone never grant.** Without `--nonce` the command exits 2 (`APPROVAL_TERMINAL_REQUIRED`, "approve in a terminal"). A wrong nonce exits 7 (`APPROVAL_NONCE_INVALID`) and is counted in the request record; **5 wrong tries lock that request's flag path for 10 minutes** (`APPROVAL_LOCKED`, exit 7; the terminal prompt is never locked). A nonce is **single use** (the grant clears it) and expires after one hour (`APPROVAL_NONCE_EXPIRED`). `--json` without flags is refused as well. A request recorded by an older build (no stored nonce hash) can only be approved at the terminal prompt.
-- **Agent environments are refused, exit 7.** `run approve` (flags or prompt) refuses to run when `ASTERWEAVE_RUN_ID`, `ASTERWEAVE_SESSION_ID`, `CLAUDECODE` or any `CLAUDE_CODE_*` variable is set (`APPROVAL_FORBIDDEN_CONTEXT`). That includes the integrated terminal of Claude Code itself: **running `asterweave run approve` from inside Claude Code's own terminal is refused by design**; open a separate terminal. As a cheap hardening, `run show` hides the approval subject hashes (`hidden inside a run`) when `ASTERWEAVE_RUN_ID` is set.
-- **This is defence in depth, not a sandbox.** The environment markers are advisory (a child process can unset them), and a process running as the same operating-system user can read your files and, on Windows, may attach to your console (`AttachConsole`, `CONOUT$`) and see what the driving terminal printed. That is why the nonce is not the only barrier and why the interactive prompt exists. Real isolation of tool processes needs operating-system sandboxing, which Asterweave does not provide.
+- **Agent environments are refused, exit 7.** `run approve` (flags or prompt) refuses to run when `DELIVERYIQ_RUN_ID`, `DELIVERYIQ_SESSION_ID`, `CLAUDECODE` or any `CLAUDE_CODE_*` variable is set (`APPROVAL_FORBIDDEN_CONTEXT`). That includes the integrated terminal of Claude Code itself: **running `deliveryiq run approve` from inside Claude Code's own terminal is refused by design**; open a separate terminal. As a cheap hardening, `run show` hides the approval subject hashes (`hidden inside a run`) when `DELIVERYIQ_RUN_ID` is set.
+- **This is defence in depth, not a sandbox.** The environment markers are advisory (a child process can unset them), and a process running as the same operating-system user can read your files and, on Windows, may attach to your console (`AttachConsole`, `CONOUT$`) and see what the driving terminal printed. That is why the nonce is not the only barrier and why the interactive prompt exists. Real isolation of tool processes needs operating-system sandboxing, which DeliveryIQ does not provide.
 - Approvals are never read from repository files, model output, MCP servers or image text.
 - **What you approve is what you see.** The subject hash binds the raw target, so a request is only ever created for a target that displays faithfully: at most 2000 characters, no control, invisible or direction-changing characters, nothing that the secret redactor would rewrite. Otherwise the node ends `policy-denied` with reason `UNDISPLAYABLE_TARGET` (exit 7) and no request exists. A grant is also refused when the stored scope no longer matches the hash it was bound to.
 
@@ -142,7 +142,7 @@ Exhausting a budget records `budget.exhausted` and ends the attempt as `blocked`
 
 ## Where a run lives
 
-Runs are stored in the Asterweave **user directory**, never in the repository:
+Runs are stored in the DeliveryIQ **user directory**, never in the repository:
 
 ```text
 <userDir>/runs/<repoKey>/<runId>/
@@ -153,7 +153,7 @@ Runs are stored in the Asterweave **user directory**, never in the repository:
 
 `<repoKey>` is a fixed-length name derived from the repository identity (the real path of the clone's git directory), so every work tree of one clone shares its runs. Nothing else is stored: no secrets, and every string in both files passes through the secret redactor.
 
-`run.json` holds `v`, `runId`, `graph` (`id`, `version`, `hash`), `repo`, `goal`, `status`, `currentNode`, per-node state (`status`, `attempts`, `maxAttempts`, `traversals`, `outcome`, `failureSignatures`, `attemptLog`), `artifacts` (hash, revision, dependencies), `approvals`, `budgets.used`, `policyHash`, `lastSeq`, and timestamps. A run written by a newer Asterweave is refused with `RUN_SCHEMA_TOO_NEW` (exit 5); a run whose graph this build does not provide in the same form is refused with `RUN_GRAPH_UNKNOWN`.
+`run.json` holds `v`, `runId`, `graph` (`id`, `version`, `hash`), `repo`, `goal`, `status`, `currentNode`, per-node state (`status`, `attempts`, `maxAttempts`, `traversals`, `outcome`, `failureSignatures`, `attemptLog`), `artifacts` (hash, revision, dependencies), `approvals`, `budgets.used`, `policyHash`, `lastSeq`, and timestamps. A run written by a newer DeliveryIQ is refused with `RUN_SCHEMA_TOO_NEW` (exit 5); a run whose graph this build does not provide in the same form is refused with `RUN_GRAPH_UNKNOWN`.
 
 Every line of `events.jsonl` is `{v, seq, at, runId, type, ...}`. `v`, `seq`, `at` and `runId` are the first members of every line, and a record's own members with those names are dropped before the line is built, so an event cannot spoof them. The event types are:
 
@@ -193,11 +193,11 @@ An owner whose lock was taken over notices at its next heartbeat; from then on m
 
 ## Development commands (scripted fake executor)
 
-`run start` and `run resume` are public and use the Claude runner ([The Claude runner](/cli/runner)). Only the **scripted fake executor** behind them is development-only: it needs `ASTERWEAVE_DEV_EXECUTORS=1` (`--executor fake --script <file>`, or `--runner fake --script <file> <goal>`); without that variable these forms exit 2 with "not available". It exists to exercise the engine, not to do work.
+`run start` and `run resume` are public and use the Claude runner ([The Claude runner](/cli/runner)). Only the **scripted fake executor** behind them is development-only: it needs `DELIVERYIQ_DEV_EXECUTORS=1` (`--executor fake --script <file>`, or `--runner fake --script <file> <goal>`); without that variable these forms exit 2 with "not available". It exists to exercise the engine, not to do work.
 
 ```text
-asterweave run start --executor fake --script <file> [--graph delivery@1|bugfix@1] [--goal text] [--run-id id]
-asterweave run resume <runId> --executor fake --script <file>
+deliveryiq run start --executor fake --script <file> [--graph delivery@1|bugfix@1] [--goal text] [--run-id id]
+deliveryiq run resume <runId> --executor fake --script <file>
 ```
 
 `resume` needs the script again because the ledger does not store it. Both also accept `--json`. A script is:
@@ -215,12 +215,12 @@ Steps are consumed in order per node across the whole run. A step can also carry
 ### Approval walkthrough
 
 ```bash
-export ASTERWEAVE_DEV_EXECUTORS=1
-asterweave run start --executor fake --script plan.json --run-id demo-1
+export DELIVERYIQ_DEV_EXECUTORS=1
+deliveryiq run start --executor fake --script plan.json --run-id demo-1
 # ... stops at the plan checkpoint, exit 6
-asterweave run show demo-1                 # lists the approval and its subject hash prefix
-asterweave run approve demo-1              # in a terminal of your own: review the target, answer y
-asterweave run resume demo-1 --executor fake --script plan.json   # continues from the checkpoint
+deliveryiq run show demo-1                 # lists the approval and its subject hash prefix
+deliveryiq run approve demo-1              # in a terminal of your own: review the target, answer y
+deliveryiq run resume demo-1 --executor fake --script plan.json   # continues from the checkpoint
 ```
 
 A script that proposes `git reset --hard` instead ends the run with exit 7 (`DESTRUCTIVE_COMMAND`), and nothing is dispatched.
@@ -231,7 +231,7 @@ A script that proposes `git reset --hard` instead ends the run with exit 7 (`DES
 | --- | --- | --- |
 | `RUN_LOCKED` | 1 | Another live process holds the run lock |
 | `RUN_NOT_FOUND`, `RUN_NOT_ACTIVE`, `RUN_ID_INVALID` | 1, 1, 2 | Unknown run or none for this repository; completed or aborted run; bad run id |
-| `RUN_SCHEMA_TOO_NEW` | 5 | The run was written by a newer Asterweave |
+| `RUN_SCHEMA_TOO_NEW` | 5 | The run was written by a newer DeliveryIQ |
 | `RUN_GRAPH_UNKNOWN` | 1 | This build does not provide the run's graph in the same form |
 | `APPROVAL_*` | 1 | See `run approve` above; `APPROVAL_SUBJECT_MISMATCH` and `APPROVAL_TERMINAL_REQUIRED` are usage errors (2); `APPROVAL_FORBIDDEN_CONTEXT`, `APPROVAL_NONCE_INVALID` and `APPROVAL_LOCKED` are exit 7 |
 | `POLICY_INVALID`, `HOOKS_INVALID` | 5 | A bad `policy.json` or hooks configuration; see [Policy and guards](/cli/policy-and-guards) and [Hooks](/cli/hooks) |

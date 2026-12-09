@@ -1,5 +1,5 @@
 // End to end through the real bin: a session with a real git worktree, resume, fork, archive, clean.
-// Everything lives under an isolated ASTERWEAVE_CONFIG_DIR.
+// Everything lives under an isolated DELIVERYIQ_CONFIG_DIR.
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const BIN = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 const root = realpathSync.native(mkdtempSync(join(tmpdir(), "aw-sess-e2e-")));
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -24,7 +24,7 @@ const configDir = join(root, "cfg");
 mkdirSync(configDir);
 
 const aw = (...args) => {
-  const r = spawnSync(process.execPath, [BIN, ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, ASTERWEAVE_CONFIG_DIR: configDir, NO_COLOR: "1" } });
+  const r = spawnSync(process.execPath, [BIN, ...args], { cwd: repo, encoding: "utf8", env: { ...process.env, DELIVERYIQ_CONFIG_DIR: configDir, NO_COLOR: "1" } });
   return { code: r.status, out: r.stdout, err: r.stderr };
 };
 

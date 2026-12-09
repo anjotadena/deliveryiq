@@ -74,10 +74,10 @@ test("a real doctor run with a hostile config.valid reason prints no control byt
   const configDir = tempDir("aw-cfg-");
   const clone = makeClone();
   mkdirSync(join(clone, ".claude"), { recursive: true });
-  writeFileSync(join(clone, ".claude", "asterweave.json"), JSON.stringify({ version: 1, [HOSTILE]: true }));
+  writeFileSync(join(clone, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, [HOSTILE]: true }));
   writeFileSync(join(configDir, "repo.json"), JSON.stringify({ repository: "acme/widgets", branch: "main", path: clone }));
   const noProviders = (file) => (/(^|[\\/])(gh|claude)(\.exe|\.com|\.cmd|\.bat)?$/i.test(file) ? false : isExecutableFile(file));
-  const report = await runDoctor({ env: { ...process.env, ASTERWEAVE_CONFIG_DIR: configDir }, exists: noProviders, cwd: clone });
+  const report = await runDoctor({ env: { ...process.env, DELIVERYIQ_CONFIG_DIR: configDir }, exists: noProviders, cwd: clone });
   const config = report.checks.find((check) => check.id === "config.valid");
   assert.equal(config.status, "FAIL");
   assert.equal(BAD.test(formatDoctorReport(report).replaceAll("\n", "")), false);
@@ -85,7 +85,7 @@ test("a real doctor run with a hostile config.valid reason prints no control byt
 
 // --- real subprocess ------------------------------------------------------------------------------
 
-const binPath = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const binPath = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 const root = realpathSync.native(mkdtempSync(join(tmpdir(), "aw-sanitize-")));
 after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
 let nextId = 0;
@@ -98,7 +98,7 @@ function box() {
 }
 
 function bin(args, sandbox, cwd = sandbox.cwd) {
-  const env = { ...process.env, ASTERWEAVE_CONFIG_DIR: sandbox.userDir, HOME: sandbox.home, USERPROFILE: sandbox.home };
+  const env = { ...process.env, DELIVERYIQ_CONFIG_DIR: sandbox.userDir, HOME: sandbox.home, USERPROFILE: sandbox.home };
   const result = spawnSync(process.execPath, [binPath, ...args], { cwd, env, input: "", encoding: "utf8", timeout: 60_000 });
   assert.equal(result.error, undefined);
   return { code: result.status, out: result.stdout, err: result.stderr };
@@ -111,7 +111,7 @@ const assertClean = (...streams) => {
 test("subprocess: an untrusted repo whose adapter has a hostile key -> config show exits 5 with no control bytes", () => {
   const sandbox = box();
   mkdirSync(join(sandbox.cwd, ".claude"), { recursive: true });
-  writeFileSync(join(sandbox.cwd, ".claude", "asterweave.json"), JSON.stringify({ version: 1, [`${ESC}]0;PWNED${BEL}${ESC}]52;c;QUJD${BEL}${ESC}[2J\x9b31m`]: true }));
+  writeFileSync(join(sandbox.cwd, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, [`${ESC}]0;PWNED${BEL}${ESC}]52;c;QUJD${BEL}${ESC}[2J\x9b31m`]: true }));
   const result = bin(["config", "show"], sandbox);
   assert.equal(result.code, 5);
   assert.match(result.err, /unknown top-level property/);

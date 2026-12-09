@@ -10,6 +10,7 @@
 // An empty union is `missing-configuration` (state.mjs evaluate): never closable, with a remediation.
 
 import { CliError, EXIT } from "../../exit-codes.mjs";
+import { ADAPTER_FILE } from "../../legacy.mjs";
 import { resolveUserDir } from "../../paths.mjs";
 import { parseJsonText, readJson, StoreError } from "../../store.mjs";
 import { safeTrustStatus } from "../../trust.mjs";
@@ -48,18 +49,19 @@ export function readAdapterChecks(repoPath, options = {}) {
   const status = safeTrustStatus(repoPath, { env: options.env, platform: options.platform, homedir: options.homedir, fs: options.fs, ...options.trust });
   const bytes = status.adapter?.state === "present" ? status.adapter.bytes : null;
   if (bytes === null) return { source: "adapter", used: false, checks: [], note: "no-adapter" };
+  const adapterName = status.adapter?.file ?? ADAPTER_FILE;
   let data;
   try {
-    data = parseJsonText(bytes.toString("utf8"), ".claude/asterweave.json", null);
+    data = parseJsonText(bytes.toString("utf8"), adapterName, null);
   } catch {
-    if (status.trusted) throw configError(".claude/asterweave.json is not valid JSON.", "Fix the repository adapter.");
+    if (status.trusted) throw configError(`${adapterName} is not valid JSON.`, "Fix the repository adapter.");
     return { source: "adapter", used: false, checks: [], note: "unreadable" };
   }
   const value = isObject(data) && isObject(data.completion) ? data.completion.requiredChecks : undefined;
   if (value === undefined) return { source: "adapter", used: false, checks: [], note: "not-declared" };
-  if (!status.trusted) return { source: "adapter", used: false, checks: [], note: "repository-not-trusted", remediation: "Review the repository, then run: asterweave trust grant" };
+  if (!status.trusted) return { source: "adapter", used: false, checks: [], note: "repository-not-trusted", remediation: "Review the repository, then run: deliveryiq trust grant" };
   const problems = validateRequiredChecks(value);
-  if (problems.length > 0) throw configError(`.claude/asterweave.json: ${problems.slice(0, 3).join("; ")}.`, "Fix completion.requiredChecks in the repository adapter.");
+  if (problems.length > 0) throw configError(`${adapterName}: ${problems.slice(0, 3).join("; ")}.`, "Fix completion.requiredChecks in the repository adapter.");
   return { source: "adapter", used: true, checks: value.map((item) => safeText(item.trim(), 200)) };
 }
 

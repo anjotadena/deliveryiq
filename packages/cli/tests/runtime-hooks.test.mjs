@@ -67,12 +67,12 @@ function sandbox() {
   const userDir = join(base, `user${seq++}`);
   mkdirSync(userDir, { recursive: true });
   const trustFile = join(userDir, "trust.json");
-  return { userDir, trustFile, env: { ASTERWEAVE_CONFIG_DIR: userDir }, trust: { trustFile } };
+  return { userDir, trustFile, env: { DELIVERYIQ_CONFIG_DIR: userDir }, trust: { trustFile } };
 }
 function repoWith(adapter) {
   const dir = join(base, `repo${seq++}`);
   mkdirSync(join(dir, ".claude"), { recursive: true });
-  writeFileSync(join(dir, ".claude", "asterweave.json"), JSON.stringify(adapter));
+  writeFileSync(join(dir, ".claude", "deliveryiq.json"), JSON.stringify(adapter));
   return realpathSync.native(dir);
 }
 const entry = (id, event = "tool.after", extra = {}) => ({ id, event, kind: "log", argv: ["git", "status"], ...extra });
@@ -135,7 +135,7 @@ test("untrusted repository hooks are not loaded and are reported; trust is bound
   assert.deepEqual(result.skipped, []);
 
   // Any change to the governing bytes revokes the grant again.
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, hooks: [entry("repo-a"), entry("repo-evil")] }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, hooks: [entry("repo-a"), entry("repo-evil")] }));
   result = loadHooks({ env: box.env, repoPath: repo, trust: box.trust });
   assert.deepEqual(result.hooks, []);
   assert.equal(result.skipped[0].reason, "UNTRUSTED");
@@ -218,8 +218,8 @@ test("the payload is {v:1,event,runId,seq,...} on stdin, redacted; the environme
   assert.match(payload.message, /ghp_…/);
   // Minimal environment: nothing credential-shaped from the parent, plus the hook markers.
   for (const key of ["GH_TOKEN", "GITHUB_TOKEN", "MY_SECRET"]) assert.equal(seen.env.includes(key), false, key);
-  assert.ok(seen.env.includes("ASTERWEAVE_HOOK_EVENT"));
-  assert.ok(seen.env.includes("ASTERWEAVE_RUN_ID"));
+  assert.ok(seen.env.includes("DELIVERYIQ_HOOK_EVENT"));
+  assert.ok(seen.env.includes("DELIVERYIQ_RUN_ID"));
   assert.deepEqual(Object.keys(minimalHookEnv({ PATH: "/x", GH_TOKEN: "t", HOME: "/h" }, "linux")).sort(), ["HOME", "PATH"]);
   assert.equal(minimalHookEnv({ path: "C:\\x", SYSTEMROOT: "C:\\Windows", TOKEN: "t" }, "win32").path, "C:\\x", "win32 keeps the original key case");
 });

@@ -6,7 +6,7 @@ description: The thirteen specialist agents, their tool permissions, and the exe
 
 # Agent overview
 
-Asterweave ships **thirteen specialist agents** — Markdown files under `plugins/asterweave/agents/` with a frontmatter tool allowlist and a scoped system prompt. Each graph node delegates to one, either a plugin agent by default or a project-specific agent configured through [agent routing](/architecture/agent-routing).
+DeliveryIQ ships **thirteen specialist agents** — Markdown files under `plugins/deliveryiq/agents/` with a frontmatter tool allowlist and a scoped system prompt. Each graph node delegates to one, either a plugin agent by default or a project-specific agent configured through [agent routing](/architecture/agent-routing).
 
 ## Executor / evaluator separation
 
@@ -42,7 +42,7 @@ A finding never gets fixed by the agent that raised it — it routes back throug
 
 ## Repository-specific agents
 
-A repository can define its own agents under `.claude/agents/*.md` and route a graph stage to one through `.claude/asterweave.json`. Create one only for genuinely bounded, recurring **domain** expertise a generic Asterweave agent cannot reasonably provide — for example `finance-domain-reviewer` for regulated settlement logic. Do not create one for generic code review, generic security review, or generic implementation; Asterweave already provides those. See [Repository-specific agents](/repositories/scaffolding#repository-specific-agents) and [Asterweave vs. the repository](/concepts/plugin-vs-repository).
+A repository can define its own agents under `.claude/agents/*.md` and route a graph stage to one through `.claude/deliveryiq.json`. Create one only for genuinely bounded, recurring **domain** expertise a generic DeliveryIQ agent cannot reasonably provide — for example `finance-domain-reviewer` for regulated settlement logic. Do not create one for generic code review, generic security review, or generic implementation; DeliveryIQ already provides those. See [Repository-specific agents](/repositories/scaffolding#repository-specific-agents) and [DeliveryIQ vs. the repository](/concepts/plugin-vs-repository).
 
 ## Related
 

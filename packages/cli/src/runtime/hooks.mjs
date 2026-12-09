@@ -1,7 +1,7 @@
 // User and repository hooks.
 //
 // Sources, in order: the user's `<userDir>/hooks.json` (`{ "v": 1, "hooks": [entry, ...] }`), then the
-// `hooks` array of the repository's `.claude/asterweave.json` -- but only when the repository is TRUSTED
+// `hooks` array of the repository's `.claude/deliveryiq.json` -- but only when the repository is TRUSTED
 // (trust.mjs). Untrusted repository hooks are not loaded and are reported in `skipped`. The repository hooks are
 // parsed from the very bytes the trust hash covers (no second read). Entries are deduplicated by id+event
 // (the first one wins, so a repository can never override a user hook).
@@ -27,6 +27,7 @@ import * as nodeFs from "node:fs";
 import path from "node:path";
 import { CliError, EXIT } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { ADAPTER_FILE, withLegacyEnvTwins } from "../legacy.mjs";
 import { resolveUserDir } from "../paths.mjs";
 import { resolveBinary, run as runProcess } from "../proc.mjs";
 import { isSecretKeyName, redactDeep, redactText } from "../redact.mjs";
@@ -66,7 +67,7 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
 /**
- * Validate hook entries. Pure; used by the loader and by config.mjs for `.claude/asterweave.json`.
+ * Validate hook entries. Pure; used by the loader and by config.mjs for `.claude/deliveryiq.json`.
  * @param {unknown} entries
  * @param {string} [where]
  * @returns {string[]} problems
@@ -174,7 +175,7 @@ export function loadHooks(options = {}) {
       status = null;
     }
     if (status !== null) {
-      const adapterFile = path.join(status.realpath, ".claude", "asterweave.json");
+      const adapterFile = path.join(status.realpath, ...(status.adapter?.file ?? ADAPTER_FILE).split("/"));
       const bytes = status.adapter?.state === "present" ? status.adapter.bytes : null;
       if (!status.trusted) {
         let declared = null;
@@ -337,7 +338,7 @@ export async function runHooks(event, payload, options = {}) {
     const started = Date.now();
     const result = await run(target.exe, hook.argv.slice(1), {
       cwd,
-      env: minimalHookEnv(env, platform, { ASTERWEAVE_HOOK_EVENT: event, ASTERWEAVE_HOOK_ID: hook.id, ...(runId ? { ASTERWEAVE_RUN_ID: String(runId) } : {}) }),
+      env: minimalHookEnv(env, platform, withLegacyEnvTwins({ DELIVERYIQ_HOOK_EVENT: event, DELIVERYIQ_HOOK_ID: hook.id, ...(runId ? { DELIVERYIQ_RUN_ID: String(runId) } : {}) })),
       timeoutMs: hook.timeoutMs,
       input,
       maxOutputBytes: OUTPUT_CAP_BYTES,

@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Installation
-description: Install and enable the Asterweave plugin.
+description: Install and enable the DeliveryIQ plugin.
 ---
 
 # Installation
@@ -11,11 +11,11 @@ description: Install and enable the Asterweave plugin.
 Run inside any Claude Code session:
 
 ```text
-/plugin marketplace add anjotadena/asterweave-marketplace
-/plugin install asterweave@at-digital-labs
-/plugin enable asterweave@at-digital-labs
+/plugin marketplace add anjotadena/deliveryiq
+/plugin install deliveryiq@at-digital-labs
+/plugin enable deliveryiq@at-digital-labs
 /reload-plugins
-/asterweave:doctor
+/deliveryiq:doctor
 ```
 
 Claude Code prompts for the GitHub token on enable and stores it as sensitive plugin configuration.
@@ -23,28 +23,28 @@ Claude Code prompts for the GitHub token on enable and stores it as sensitive pl
 ## From a local clone
 
 ```bash
-git clone https://github.com/anjotadena/asterweave-marketplace
+git clone https://github.com/anjotadena/deliveryiq
 ```
 
 Start Claude Code from the directory *containing* the clone, then:
 
 ```text
-/plugin marketplace add ./asterweave-marketplace
-/plugin install asterweave@at-digital-labs
-/plugin enable asterweave@at-digital-labs
+/plugin marketplace add ./deliveryiq
+/plugin install deliveryiq@at-digital-labs
+/plugin enable deliveryiq@at-digital-labs
 ```
 
 ## For plugin development
 
 ```bash
-claude --plugin-dir ./asterweave-marketplace/plugins/asterweave
+claude --plugin-dir ./deliveryiq/plugins/deliveryiq
 ```
 
 ## Verify a release before installing
 
 ```bash
 npm run check                              # offline structural + behavioral validation
-claude plugin validate ./plugins/asterweave
+claude plugin validate ./plugins/deliveryiq
 ```
 
 `npm run check` runs the manifest validator and the full unit test suite; it needs no network access. `claude plugin validate` requires Claude Code on the machine.
@@ -59,12 +59,12 @@ Host the repository under organization control, review releases, and pin approve
     "at-digital-labs": {
       "source": {
         "source": "github",
-        "repo": "anjotadena/asterweave-marketplace"
+        "repo": "anjotadena/deliveryiq"
       }
     }
   },
   "enabledPlugins": {
-    "asterweave@at-digital-labs": true
+    "deliveryiq@at-digital-labs": true
   }
 }
 ```

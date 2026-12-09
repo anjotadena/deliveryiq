@@ -29,7 +29,7 @@ async function waitFor(file, ms = 10_000) {
   while (Date.now() < end) { if (existsSync(file)) { const text = readFileSync(file, "utf8"); if (text.length > 0) return text; } await sleep(25); }
   throw new Error(`timed out waiting for ${file}`);
 }
-const hostEnv = { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "", GITHUB_TOKEN: ["ghp", "notreal"].join("_"), NPM_TOKEN: ["npm", "notreal"].join("_"), SSH_AUTH_SOCK: "/s", ASTERWEAVE_RUN_ID: "forged", ANTHROPIC_API_KEY: "key-placeholder" };
+const hostEnv = { PATH: process.env.PATH ?? "", SystemRoot: process.env.SystemRoot ?? "", GITHUB_TOKEN: ["ghp", "notreal"].join("_"), NPM_TOKEN: ["npm", "notreal"].join("_"), SSH_AUTH_SOCK: "/s", DELIVERYIQ_RUN_ID: "forged", ANTHROPIC_API_KEY: "key-placeholder" };
 
 /** Run one turn against the fake. Returns {result, dir, record()}. */
 async function turn(scenario = {}, options = {}) {
@@ -80,12 +80,12 @@ test("stdin: a large multi-byte prompt arrives intact and is never in argv", asy
 });
 
 test("env: secrets never reach the child; correlation variables do", async () => {
-  const { result, record } = await turn({}, { extraEnv: { ASTERWEAVE_RUN_ID: "run-9", ASTERWEAVE_SESSION_ID: "sess-9", ASTERWEAVE_CONFIG_DIR: "/cfg" } });
+  const { result, record } = await turn({}, { extraEnv: { DELIVERYIQ_RUN_ID: "run-9", DELIVERYIQ_SESSION_ID: "sess-9", DELIVERYIQ_CONFIG_DIR: "/cfg" } });
   assert.equal(result.ok, true);
   const { env, envKeys } = record();
-  assert.equal(env.ASTERWEAVE_RUN_ID, "run-9");
-  assert.equal(env.ASTERWEAVE_SESSION_ID, "sess-9");
-  assert.equal(env.ASTERWEAVE_CONFIG_DIR, "/cfg");
+  assert.equal(env.DELIVERYIQ_RUN_ID, "run-9");
+  assert.equal(env.DELIVERYIQ_SESSION_ID, "sess-9");
+  assert.equal(env.DELIVERYIQ_CONFIG_DIR, "/cfg");
   assert.equal(env.ANTHROPIC_API_KEY, "key-placeholder");
   for (const secret of ["GITHUB_TOKEN", "NPM_TOKEN", "SSH_AUTH_SOCK"]) assert.ok(!envKeys.includes(secret), secret);
 });
@@ -308,7 +308,7 @@ test("spawn contract: no shell, hidden window, allow-listed env, prompt only on 
   assert.deepEqual(call.options.stdio, ["pipe", "pipe", "pipe"]);
   assert.ok(!call.args.join(" ").includes("TOP-SECRET-PROMPT"));
   assert.equal(call.stdin(), "TOP-SECRET-PROMPT");
-  assert.ok(!("GITHUB_TOKEN" in call.options.env) && !("ASTERWEAVE_RUN_ID" in call.options.env));
+  assert.ok(!("GITHUB_TOKEN" in call.options.env) && !("DELIVERYIQ_RUN_ID" in call.options.env));
   assert.deepEqual(killed, [4242]); // POSIX: the process group is reaped after a normal exit
 });
 

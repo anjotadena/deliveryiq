@@ -45,7 +45,7 @@ async function fixture(scenario = {}, { envExtra = {}, trust = true } = {}) {
   writeFileSync(scenarioFile, JSON.stringify({ protocol: true, sessionId: SID, recordLog: logFile, ...scenario }));
   const env = {};
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
-  Object.assign(env, { ASTERWEAVE_CONFIG_DIR: userDir }, envExtra);
+  Object.assign(env, { DELIVERYIQ_CONFIG_DIR: userDir }, envExtra);
   if (trust) grantTrust(repoDir(), { env });
   const identity = await resolveRepo({ cwd: repoDir(), env });
   const files = tempDir("aw-ci-img-");
@@ -155,7 +155,7 @@ test("a session's staged images go with the run's first turn, once; a second run
 
 test("a model without image input is refused with exit 2 and a remediation, before anything is created", async () => {
   const noImages = { ...CATALOG, "claude-blind-1": { ...CATALOG["claude-haiku-5-5"], id: "claude-blind-1", features: { tools: true, images: false } } };
-  const fx = await fixture({}, { envExtra: { ASTERWEAVE_MODEL: "claude-blind-1" } });
+  const fx = await fixture({}, { envExtra: { DELIVERYIQ_MODEL: "claude-blind-1" } });
   const png = fx.file("a.png", makePng());
   const refused = await runCmd(fx, ["start", "look", "--run-id", "img5", "--image", png, "--json"], { catalog: noImages });
   assert.equal(refused.code, 2);
@@ -166,11 +166,11 @@ test("a model without image input is refused with exit 2 and a remediation, befo
   assert.equal(listSessions(fx.identity.key, { userDir: fx.userDir, env: fx.env }).sessions.length, 0, "no session");
 
   // a fallback model without images is refused too
-  const fx2 = await fixture({}, { envExtra: { ASTERWEAVE_MODEL: "claude-sonnet-5-5", ASTERWEAVE_MODEL_FALLBACK: "claude-blind-1" } });
+  const fx2 = await fixture({}, { envExtra: { DELIVERYIQ_MODEL: "claude-sonnet-5-5", DELIVERYIQ_MODEL_FALLBACK: "claude-blind-1" } });
   assert.equal((await runCmd(fx2, ["start", "look", "--image", fx2.file("a.png", makePng())], { catalog: noImages })).code, 2);
 
   // an unknown model only warns, and the run proceeds
-  const fx3 = await fixture({}, { envExtra: { ASTERWEAVE_MODEL: "my-custom-model" } });
+  const fx3 = await fixture({}, { envExtra: { DELIVERYIQ_MODEL: "my-custom-model" } });
   const warned = await runCmd(fx3, ["start", "look", "--run-id", "img6", "--image", fx3.file("a.png", makePng())]);
   assert.equal(warned.code, 6, warned.err + warned.out);
   assert.match(warned.err, /my-custom-model is not in the static catalog/);
@@ -255,7 +255,7 @@ test("a duplicate --run-id fails before any session or stored image exists", asy
 
 test("the list that is SENT is checked, not an earlier one: an image that appears late is still model-checked and capped", async () => {
   const noImages = { ...CATALOG, "claude-blind-1": { ...CATALOG["claude-haiku-5-5"], id: "claude-blind-1", features: { tools: true, images: false } } };
-  const fx = await fixture({}, { envExtra: { ASTERWEAVE_MODEL: "claude-blind-1" } });
+  const fx = await fixture({}, { envExtra: { DELIVERYIQ_MODEL: "claude-blind-1" } });
   const options = { userDir: fx.userDir, env: fx.env, repoKey: fx.identity.key };
   const session = createSession({ repoKey: fx.identity.key, workspace: fx.identity.workspace, title: "late" }, options).session;
   const late = { id: "img_aaaaaaaaaaaa", sha256: "a".repeat(64), format: "png", mime: "image/png", bytes: 10, width: 1, height: 1, name: "late.png", metadataStripped: true, dropped: [], sentRunId: null, claimedRunId: null };

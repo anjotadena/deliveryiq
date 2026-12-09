@@ -1,4 +1,4 @@
-// `asterweave model show|explain` (handler called directly: the lead registers it) and the pin written by `run start`.
+// `deliveryiq model show|explain` (handler called directly: the lead registers it) and the pin written by `run start`.
 
 import assert from "node:assert/strict";
 import { existsSync, writeFileSync } from "node:fs";
@@ -35,7 +35,7 @@ function repoDir() {
 function setup(user) {
   const userDir = tempDir("aw-mc-user-");
   if (user) writeFileSync(join(userDir, "config.json"), JSON.stringify(user));
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   return { userDir, env };
 }
@@ -115,7 +115,7 @@ async function startViaCli(env, userDir, runId) {
   writeFileSync(file, JSON.stringify({ v: 1, steps: [] }));
   const stdout = sink();
   const stderr = sink();
-  const code = await runCli(["run", "start", "--executor", "fake", "--script", file, "--run-id", runId, "--json"], { stdout, stderr, stdin: sink(), env: { ...env, ASTERWEAVE_DEV_EXECUTORS: "1" }, cwd: repoDir() });
+  const code = await runCli(["run", "start", "--executor", "fake", "--script", file, "--run-id", runId, "--json"], { stdout, stderr, stdin: sink(), env: { ...env, DELIVERYIQ_DEV_EXECUTORS: "1" }, cwd: repoDir() });
   return { code, out: stdout.text(), err: stderr.text() };
 }
 
@@ -137,7 +137,7 @@ test("run start pins the model route; an unrelated bad config key does not fail 
   assert.equal(existsSync(runDir(identity.key, "pin-2", { env })), false, "no run directory for a refused start");
 
   writeFileSync(join(userDir, "config.json"), JSON.stringify({}));
-  const badEnv = await startViaCli({ ...env, ASTERWEAVE_MODEL_EFFORT: "extreme" }, userDir, "pin-3");
+  const badEnv = await startViaCli({ ...env, DELIVERYIQ_MODEL_EFFORT: "extreme" }, userDir, "pin-3");
   assert.equal(badEnv.code, EXIT.CONFIG);
-  assert.match(badEnv.err + badEnv.out, /ASTERWEAVE_MODEL_EFFORT/);
+  assert.match(badEnv.err + badEnv.out, /DELIVERYIQ_MODEL_EFFORT/);
 });

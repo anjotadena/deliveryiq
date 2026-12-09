@@ -35,7 +35,7 @@ Blocks a small, fixed set of known high-impact shell commands before they execut
 
 ## What it asks about
 
-Asterweave lands work through a pull request and its required checks ([`/asterweave:submit-pr`](/commands/submit-pr)). A push that would skip that returns `permissionDecision: "ask"`, so you confirm it yourself:
+DeliveryIQ lands work through a pull request and its required checks ([`/deliveryiq:submit-pr`](/commands/submit-pr)). A push that would skip that returns `permissionDecision: "ask"`, so you confirm it yourself:
 
 | Command | Why it asks |
 | --- | --- |
@@ -43,11 +43,11 @@ Asterweave lands work through a pull request and its required checks ([`/asterwe
 | A bare `git push` while `main` or `master` is checked out | Same, through the upstream |
 | `git push --all` or `--mirror` | Can land work on the default branch |
 
-Pushing a feature branch, pushing tags, and deleting a remote branch are not affected. Approve the prompt when you asked for a direct push; set `ASTERWEAVE_ALLOW_DEFAULT_BRANCH_PUSH=1` to turn the check off for a session.
+Pushing a feature branch, pushing tags, and deleting a remote branch are not affected. Approve the prompt when you asked for a direct push; set `DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH=1` to turn the check off for a session.
 
 ## Configuration
 
-No repository-level configuration is needed or expected — the block list is fixed in the plugin. Setting the environment variable `ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD=1` disables the guard entirely; this exists for the plugin's own test suite, not as a normal operational escape hatch. Do not disable it to get past a workflow obstacle — see [Security](/repositories/repository-integration#github-token-posture).
+No repository-level configuration is needed or expected — the block list is fixed in the plugin. Setting the environment variable `DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1` disables the guard entirely; this exists for the plugin's own test suite, not as a normal operational escape hatch. Do not disable it to get past a workflow obstacle — see [Security](/repositories/repository-integration#github-token-posture).
 
 ## Failure behavior
 
@@ -55,4 +55,4 @@ A blocked command never runs; Claude receives the denial reason and continues wi
 
 ## Related
 
-Asterweave wires a second, independent `PreToolUse` hook for file-write tools — see [Workstream ownership guard](/hooks/ownership-guard). Also: [Git and change safety](/repositories/repository-integration#git-and-change-safety), [Stop hook](/hooks/stop).
+DeliveryIQ wires a second, independent `PreToolUse` hook for file-write tools — see [Workstream ownership guard](/hooks/ownership-guard). Also: [Git and change safety](/repositories/repository-integration#git-and-change-safety), [Stop hook](/hooks/stop).

@@ -17,7 +17,7 @@ const REPO_KEY = process.platform === "win32" ? "c:\\work\\repo\\.git" : "/work/
 function sandbox() {
   const userDir = tempDir("aw-ledger-");
   let tick = Date.UTC(2026, 0, 1);
-  return { env: { ASTERWEAVE_CONFIG_DIR: userDir }, userDir, now: () => new Date((tick += 1000)).toISOString() };
+  return { env: { DELIVERYIQ_CONFIG_DIR: userDir }, userDir, now: () => new Date((tick += 1000)).toISOString() };
 }
 
 function runFor(runId, extra = {}) {
@@ -39,9 +39,9 @@ const bytes = (file) => readFileSync(file);
 const isPrefix = (before, after) => after.subarray(0, before.length).equals(before);
 
 test("runsDir is <userDir>/runs on every platform, and USER_FILES stays a file-only list", () => {
-  assert.equal(runsDir({ platform: "linux", env: { ASTERWEAVE_CONFIG_DIR: "/c" }, homedir: () => "/h" }), "/c/runs");
-  assert.equal(runsDir({ platform: "win32", env: { ASTERWEAVE_CONFIG_DIR: "C:\\u\\asterweave" }, homedir: () => "C:\\h" }), "C:\\u\\asterweave\\runs");
-  assert.equal(runsRoot({ platform: "darwin", env: {}, homedir: () => "/Users/a" }), "/Users/a/Library/Application Support/asterweave/runs");
+  assert.equal(runsDir({ platform: "linux", env: { DELIVERYIQ_CONFIG_DIR: "/c" }, homedir: () => "/h" }), "/c/runs");
+  assert.equal(runsDir({ platform: "win32", env: { DELIVERYIQ_CONFIG_DIR: "C:\\u\\deliveryiq" }, homedir: () => "C:\\h" }), "C:\\u\\deliveryiq\\runs");
+  assert.equal(runsRoot({ platform: "darwin", env: {}, homedir: () => "/Users/a" }), "/Users/a/Library/Application Support/deliveryiq/runs");
   assert.equal("runs" in USER_FILES, false);
   assert.equal(Object.isFrozen(USER_FILES), true);
 });

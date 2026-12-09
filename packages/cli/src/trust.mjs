@@ -1,4 +1,4 @@
-// Repository trust. A repository's own config can make Asterweave (or `claude`) execute code:
+// Repository trust. A repository's own config can make DeliveryIQ (or `claude`) execute code:
 // quality-gate shell commands, hooks, MCP servers, settings. So executable repo config is only
 // honoured after the user explicitly grants trust, and the grant is bound to a content hash:
 // any byte change in any of the four governing files makes the repository untrusted again.
@@ -10,19 +10,31 @@ import { createHash, randomBytes } from "node:crypto";
 import * as nodeFs from "node:fs";
 import path from "node:path";
 import { CliError, EXIT } from "./exit-codes.mjs";
+import { ADAPTER_FILE as CURRENT_ADAPTER_FILE, LEGACY_ADAPTER_FILE } from "./legacy.mjs";
 import { userFilePath } from "./paths.mjs";
 import { suggestCommand } from "./redact.mjs";
 import { readJson, StoreError, writeJsonAtomic } from "./store.mjs";
 
 /** Files whose bytes decide trust, relative to the repository root. Order is part of the hash. */
-export const TRUST_FILES = Object.freeze([".claude/asterweave.json", ".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]);
+export const TRUST_FILES = Object.freeze([".claude/deliveryiq.json", ".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]);
+
+/**
+ * Every file whose bytes can govern trust: TRUST_FILES plus the legacy `.claude/asterweave.json` adapter. TRUST_FILES stays the
+ * four-file set the hash always frames; consumers that PROTECT or WATCH the governing files (mutation guards, snapshots) use this.
+ */
+export const GOVERNING_FILES = Object.freeze([...TRUST_FILES, LEGACY_ADAPTER_FILE]);
 
 const ADAPTER_FILE = TRUST_FILES[0];
-const HASH_DOMAIN = "asterweave-trust-v1";
+const HASH_DOMAIN = "deliveryiq-trust-v1";
+// Backward compatibility with the Asterweave name. The legacy adapter `.claude/asterweave.json` is a trust-governing file
+// exactly like the DeliveryIQ one: when it exists its bytes are hashed too (a repository that has neither is hashed as before),
+// and it is the adapter in effect only while the DeliveryIQ file does not exist. A trust record granted by the old CLI
+// (domain "asterweave-trust-v1", four files, the legacy adapter first) still matches the unchanged state it covered.
+const LEGACY_HASH_DOMAIN = "asterweave-trust-v1";
 /** Shown when trust.json cannot be read; the store is never rewritten by a read. */
-export const TRUST_STORE_WARNING = "trust store unreadable: run asterweave trust revoke/grant to recreate";
+export const TRUST_STORE_WARNING = "trust store unreadable: run deliveryiq trust revoke/grant to recreate";
 /** Remediation for a corrupt trust.json: consistent with TRUST_STORE_WARNING (grant/revoke replace the file). */
-export const TRUST_STORE_CORRUPT_REMEDIATION = "Run `asterweave trust revoke` or `asterweave trust grant` (with --path) to replace it with a fresh store; nothing else stays trusted.";
+export const TRUST_STORE_CORRUPT_REMEDIATION = "Run `deliveryiq trust revoke` or `deliveryiq trust grant` (with --path) to replace it with a fresh store; nothing else stays trusted.";
 
 /** Repository trust is required for the requested purpose (exit 4). */
 export class TrustError extends CliError {
@@ -99,14 +111,13 @@ export function computeTrustHash(repoPath, options = {}) {
   const hash = createHash("sha256");
   frame(hash, HASH_DOMAIN, key);
   const files = [];
-  let adapter = { bytes: null, state: "missing" };
+  let adapter = { bytes: null, state: "missing", file: ADAPTER_FILE };
   let mcp = { bytes: null, state: "missing" };
-  for (const relative of TRUST_FILES) {
-    const absolute = path.join(realpath, ...relative.split("/"));
+  const read = (relative) => {
     let content = null;
     let state = "present";
     try {
-      content = fs.readFileSync(absolute);
+      content = fs.readFileSync(path.join(realpath, ...relative.split("/")));
     } catch (error) {
       if (error?.code === "ENOENT" || error?.code === "ENOTDIR") {
         state = "missing";
@@ -115,16 +126,39 @@ export function computeTrustHash(repoPath, options = {}) {
         content = `UNREADABLE:${error?.code ?? "UNKNOWN"}`;
       }
     }
+    return { content, state };
+  };
+  const contents = new Map();
+  for (const relative of TRUST_FILES) {
+    const { content, state } = read(relative);
+    contents.set(relative, content);
     frame(hash, relative, content);
     files.push({ file: relative, state });
-    if (relative === ADAPTER_FILE) adapter = { bytes: state === "present" ? Buffer.from(content) : null, state };
+    if (relative === ADAPTER_FILE) adapter = { bytes: state === "present" ? Buffer.from(content) : null, state, file: ADAPTER_FILE };
     if (relative === TRUST_FILES[3]) mcp = { bytes: state === "present" ? Buffer.from(content) : null, state };
   }
-  // `adapter` carries the exact bytes of .claude/asterweave.json that went into the hash, so a caller
+  // The legacy adapter: part of the hash (and of `files`) only when it exists, and in effect only when the DeliveryIQ file does not.
+  const legacy = read(LEGACY_ADAPTER_FILE);
+  if (legacy.state !== "missing") {
+    frame(hash, LEGACY_ADAPTER_FILE, legacy.content);
+    files.push({ file: LEGACY_ADAPTER_FILE, state: legacy.state });
+    if (adapter.state === "missing") adapter = { bytes: legacy.state === "present" ? Buffer.from(legacy.content) : null, state: legacy.state, file: LEGACY_ADAPTER_FILE };
+  }
+  // What the old CLI would have hashed for this exact state (only meaningful while the DeliveryIQ adapter is absent).
+  let legacyHash = null;
+  if (contents.get(ADAPTER_FILE) === null) {
+    const old = createHash("sha256");
+    frame(old, LEGACY_HASH_DOMAIN, key);
+    frame(old, LEGACY_ADAPTER_FILE, legacy.content);
+    for (const relative of TRUST_FILES.slice(1)) frame(old, relative, contents.get(relative));
+    legacyHash = old.digest("hex");
+  }
+  // `adapter` carries the exact bytes of .claude/deliveryiq.json that went into the hash, so a caller
   // that parses the adapter parses what was hashed (no second read, no check/use gap). It is not
   // enumerable: it never shows up in JSON output or deep-equality comparisons.
   const result = { realpath, key, hash: hash.digest("hex"), files };
   Object.defineProperty(result, "adapter", { value: adapter, enumerable: false });
+  Object.defineProperty(result, "legacyHash", { value: legacyHash, enumerable: false });
   // Likewise the exact bytes of .mcp.json that were hashed: `mcp test` parses these, never a second read.
   Object.defineProperty(result, "mcp", { value: mcp, enumerable: false });
   return result;
@@ -159,7 +193,7 @@ function statusFor(computed, options) {
   const base = { realpath: computed.realpath, hash: computed.hash, files: computed.files };
   const withAdapter = (status) => Object.defineProperty(Object.defineProperty(status, "adapter", { value: computed.adapter, enumerable: false }), "mcp", { value: computed.mcp, enumerable: false });
   if (!entry || typeof entry.sha256 !== "string") return withAdapter({ trusted: false, reason: "NOT_GRANTED", trustedAt: null, ...base });
-  if (entry.sha256 !== computed.hash) return withAdapter({ trusted: false, reason: "CHANGED", trustedAt: entry.trustedAt ?? null, previousHash: entry.sha256, ...base });
+  if (entry.sha256 !== computed.hash && !(computed.legacyHash && entry.sha256 === computed.legacyHash)) return withAdapter({ trusted: false, reason: "CHANGED", trustedAt: entry.trustedAt ?? null, previousHash: entry.sha256, ...base });
   return withAdapter({ trusted: true, reason: "TRUSTED", trustedAt: entry.trustedAt ?? null, ...base });
 }
 
@@ -233,7 +267,7 @@ function lockBusyError(lockFile, message, cause, platform) {
   return new CliError(message, {
     code: "TRUST_STORE_BUSY",
     exitCode: EXIT.ERROR,
-    remediation: `Retry in a moment. If no other asterweave command is running, ${suggestCommand("remove the stale lock file ", lockFile, " and retry.", platform)}`,
+    remediation: `Retry in a moment. If no other deliveryiq command is running, ${suggestCommand("remove the stale lock file ", lockFile, " and retry.", platform)}`,
     cause,
   });
 }
@@ -253,7 +287,7 @@ function inspectLock(lockFile, { fs, now, staleMs, token, platform }) {
     return error?.code === "ENOENT" ? "gone" : "held";
   }
   if (!info.isFile()) {
-    throw lockBusyError(lockFile, `The trust store lock ${lockFile} exists but is not a regular file, so it is not a lock Asterweave created.`, undefined, platform);
+    throw lockBusyError(lockFile, `The trust store lock ${lockFile} exists but is not a regular file, so it is not a lock DeliveryIQ created.`, undefined, platform);
   }
   let text;
   try {
@@ -355,7 +389,7 @@ function withStoreLock(file, options, fn) {
       }
       inspectLock(lockFile, { fs, now, staleMs, token, platform });
       if (waited >= timeoutMs) {
-        throw lockBusyError(lockFile, `The trust store ${file} is being updated by another Asterweave process (waited ${timeoutMs} ms).`, error, platform);
+        throw lockBusyError(lockFile, `The trust store ${file} is being updated by another DeliveryIQ process (waited ${timeoutMs} ms).`, error, platform);
       }
       const delay = Math.min(LOCK_BACKOFF_MS[Math.min(attempt, LOCK_BACKOFF_MS.length - 1)], timeoutMs - waited);
       sleep(delay);
@@ -387,7 +421,7 @@ export function grantTrust(repoPath, options = {}) {
     throw new CliError(`The trust-governing files of ${computed.realpath} changed after they were reviewed; trust was not granted.`, {
       code: "TRUST_CHANGED_DURING_GRANT",
       exitCode: EXIT.ERROR,
-      remediation: suggestCommand("Review the repository config again, then rerun trust grant: asterweave trust grant --path ", computed.realpath),
+      remediation: suggestCommand("Review the repository config again, then rerun trust grant: deliveryiq trust grant --path ", computed.realpath),
     });
   }
   const file = trustFilePath(options);
@@ -435,15 +469,15 @@ export function assertTrusted(repoPath, purpose, options = {}) {
   throw new TrustError(`Cannot ${purpose}: repository ${status.realpath} is untrusted (${why}).`, {
     repoPath: status.realpath,
     status,
-    remediation: suggestCommand("Review .claude/asterweave.json, .claude/settings*.json and .mcp.json, then run: asterweave trust grant --path ", status.realpath),
+    remediation: suggestCommand("Review .claude/deliveryiq.json, .claude/settings*.json and .mcp.json, then run: deliveryiq trust grant --path ", status.realpath),
   });
 }
 
 /**
- * Quality-gate command and repository hook findings in the text of .claude/asterweave.json (none when it does not
+ * Quality-gate command and repository hook findings in the text of .claude/deliveryiq.json (none when it does not
  * parse). Hooks are executable config: every entry of the `hooks` key is a finding (field names only, never the argv).
  */
-function gateFindings(text) {
+function gateFindings(text, file = ADAPTER_FILE) {
   const found = [];
   try {
     const adapter = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
@@ -451,14 +485,14 @@ function gateFindings(text) {
     if (Array.isArray(gates)) {
       gates.forEach((gate, index) => {
         if (gate && typeof gate === "object" && "command" in gate) {
-          found.push({ field: `qualityGates.required[${index}].command`, file: ADAPTER_FILE, kind: "command" });
+          found.push({ field: `qualityGates.required[${index}].command`, file, kind: "command" });
         }
       });
     }
     const hooks = adapter?.hooks;
     if (Array.isArray(hooks)) {
       hooks.forEach((_hook, index) => {
-        found.push({ field: `hooks[${index}].argv`, file: ADAPTER_FILE, kind: "hook" });
+        found.push({ field: `hooks[${index}].argv`, file, kind: "hook" });
       });
     }
   } catch {
@@ -476,7 +510,7 @@ function gateFindings(text) {
  */
 export function classifyExecutableFromStatus(status) {
   const found = [];
-  if (status.adapter?.state === "present" && status.adapter.bytes) found.push(...gateFindings(status.adapter.bytes.toString("utf8")));
+  if (status.adapter?.state === "present" && status.adapter.bytes) found.push(...gateFindings(status.adapter.bytes.toString("utf8"), status.adapter.file ?? ADAPTER_FILE));
   const exists = (relative) => status.files.some((item) => item.file === relative && item.state !== "missing");
   for (const relative of TRUST_FILES.slice(1, 3)) if (exists(relative)) found.push({ field: relative, file: relative, kind: "settings" });
   if (exists(TRUST_FILES[3])) found.push({ field: TRUST_FILES[3], file: TRUST_FILES[3], kind: "mcp" });
@@ -486,7 +520,7 @@ export function classifyExecutableFromStatus(status) {
 /**
  * Which repository config can make code run. Pure inspection (no trust decision).
  *
- * - `qualityGates.required[i].command` in `.claude/asterweave.json`: shell commands Asterweave runs.
+ * - `qualityGates.required[i].command` in `.claude/deliveryiq.json`: shell commands DeliveryIQ runs.
  * - `.claude/settings.json`, `.claude/settings.local.json`: presence (even unreadable) means `claude` run in the
  *   repo loads hooks, env, helpers and permissions from it.
  * - `.mcp.json`: presence (even unreadable) means `claude` run in the repo may start MCP servers.
@@ -508,9 +542,11 @@ export function classifyExecutableConfig(repoPath, { fs = nodeFs } = {}) {
       return !(error?.code === "ENOENT" || error?.code === "ENOTDIR");
     }
   };
-  if (present(".claude/asterweave.json")) {
+  // The DeliveryIQ adapter, or the legacy one while that does not exist (the same adapter the trust hash puts in effect).
+  const adapterFile = present(CURRENT_ADAPTER_FILE) || !present(LEGACY_ADAPTER_FILE) ? CURRENT_ADAPTER_FILE : LEGACY_ADAPTER_FILE;
+  if (present(adapterFile)) {
     try {
-      found.push(...gateFindings(fs.readFileSync(path.join(root, ".claude", "asterweave.json"), "utf8")));
+      found.push(...gateFindings(fs.readFileSync(path.join(root, ...adapterFile.split("/")), "utf8"), adapterFile));
     } catch {
       // Unreadable adapter: config validation reports it; nothing executable can be read from it.
     }

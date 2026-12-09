@@ -1,4 +1,4 @@
-// `asterweave context` (handler called directly: the lead registers it), against a real ledger in a temp user directory.
+// `deliveryiq context` (handler called directly: the lead registers it), against a real ledger in a temp user directory.
 // The attachment store (Track I) is injected as a fake: these tests do not depend on it.
 
 import assert from "node:assert/strict";
@@ -34,7 +34,7 @@ function repoDir() {
 }
 
 const envFor = (userDir) => {
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   return env;
 };
@@ -78,7 +78,7 @@ async function call(env, positionals = [], options = {}, extra = {}) {
 test("context meta and help: json and session only", () => {
   assert.deepEqual(contextCommandMeta.options, ["json", "session"]);
   assert.deepEqual(contextCommandMeta.boolean, ["json"]);
-  assert.match(contextHelpText, /Usage: asterweave context/);
+  assert.match(contextHelpText, /Usage: deliveryiq context/);
   assert.match(contextHelpText, /never 0/);
 });
 
@@ -241,12 +241,12 @@ test("one session for /context, /attachments, /image and the command: the newest
   assert.match((await views.context()).join("\n"), new RegExp(`run run-c \\(session ${owner.id}\\)`));
   const listed = (await views.attachments()).join("\n");
   assert.match(listed, new RegExp(`Session ${owner.id}: 1 staged image\\(s\\), 1 sent`));
-  assert.match(listed, /asterweave run start --session <id>/);
+  assert.match(listed, /deliveryiq run start --session <id>/);
   assert.match(listed, /sent by run-c/);
   const added = (await views.image("C:/x/a.png")).join("\n");
   assert.match(added, new RegExp(`Staged on session ${owner.id}`));
   assert.match(added, /nothing was sent now/);
-  assert.match(added, /asterweave run start --session <id>/);
+  assert.match(added, /deliveryiq run start --session <id>/);
   assert.deepEqual(api.calls.filter((entry) => entry[0] === "add").map((entry) => entry[1]), [owner.id]);
   assert.ok(api.calls.filter((entry) => entry[0] === "list").every((entry) => entry[1] === owner.id), "the store is only ever asked about that session");
   // An explicit target wins over the default.

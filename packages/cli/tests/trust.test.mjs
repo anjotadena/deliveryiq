@@ -33,7 +33,7 @@ const put = (repo, relative, text) => {
 
 test("a repository starts untrusted, can be granted, and can be revoked", () => {
   const { repo, options } = fixture();
-  put(repo, ".claude/asterweave.json", '{"version":1}');
+  put(repo, ".claude/deliveryiq.json", '{"version":1}');
   const before = trustStatus(repo, options);
   assert.equal(before.trusted, false);
   assert.equal(before.reason, "NOT_GRANTED");
@@ -63,7 +63,7 @@ test("a repository starts untrusted, can be granted, and can be revoked", () => 
 });
 
 test("a byte change in each of the four governing files invalidates trust", () => {
-  assert.deepEqual([...TRUST_FILES], [".claude/asterweave.json", ".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]);
+  assert.deepEqual([...TRUST_FILES], [".claude/deliveryiq.json", ".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]);
   for (const relative of TRUST_FILES) {
     const { repo, options } = fixture();
     put(repo, relative, "A");
@@ -134,7 +134,7 @@ test("bytes cannot migrate between files without changing the hash", () => {
 
 test("trust is bound to the realpath: a directory link shares the grant", (t) => {
   const { root, repo, options } = fixture();
-  put(repo, ".claude/asterweave.json", '{"version":1}');
+  put(repo, ".claude/deliveryiq.json", '{"version":1}');
   const link = join(root, "link");
   try {
     symlinkSync(repo, link, "junction");
@@ -181,7 +181,7 @@ test("assertTrusted throws a TrustError mapped to exit 4 and names the purpose a
       assert.equal(error.exitCode, EXIT.TRUST);
       assert.equal(error.code, "TRUST_REQUIRED");
       assert.match(error.message, /run quality gates/);
-      assert.match(error.remediation, /asterweave trust grant/);
+      assert.match(error.remediation, /deliveryiq trust grant/);
       assert.equal(error.status.reason, "NOT_GRANTED");
       return true;
     },
@@ -194,11 +194,11 @@ test("assertTrusted throws a TrustError mapped to exit 4 and names the purpose a
 
 test("the user directory comes from the injected environment", () => {
   const { root, repo } = fixture();
-  const env = { ASTERWEAVE_CONFIG_DIR: join(root, "cfg") };
+  const env = { DELIVERYIQ_CONFIG_DIR: join(root, "cfg") };
   grantTrust(repo, { env });
   assert.equal(JSON.parse(readFileSync(join(root, "cfg", "trust.json"), "utf8")) !== null, true);
   assert.equal(trustStatus(repo, { env }).trusted, true);
-  assert.equal(trustStatus(repo, { env: { ASTERWEAVE_CONFIG_DIR: join(root, "other") } }).trusted, false);
+  assert.equal(trustStatus(repo, { env: { DELIVERYIQ_CONFIG_DIR: join(root, "other") } }).trusted, false);
 });
 
 test("a corrupt trust.json fails closed with a typed store error and is not overwritten by status", () => {
@@ -223,7 +223,7 @@ test("granting one repository preserves the others", () => {
 test("executable repo config is classified: gate commands, settings, and MCP", () => {
   const { repo } = fixture();
   assert.deepEqual(classifyExecutableConfig(repo), []);
-  put(repo, ".claude/asterweave.json", JSON.stringify({ version: 1, provider: { workItems: "github" }, qualityGates: { required: [{ id: "unit", command: "npm test", source: "package.json" }, { id: "lint", command: "npm run lint", source: "package.json" }] } }));
+  put(repo, ".claude/deliveryiq.json", JSON.stringify({ version: 1, provider: { workItems: "github" }, qualityGates: { required: [{ id: "unit", command: "npm test", source: "package.json" }, { id: "lint", command: "npm run lint", source: "package.json" }] } }));
   put(repo, ".claude/settings.json", JSON.stringify({ hooks: {} }));
   put(repo, ".claude/settings.local.json", "{}");
   put(repo, ".mcp.json", "{}");
@@ -235,6 +235,6 @@ test("executable repo config is classified: gate commands, settings, and MCP", (
     [".mcp.json", "mcp"],
   ]);
   // A broken adapter yields no gate entries rather than throwing.
-  put(repo, ".claude/asterweave.json", "{ nope");
+  put(repo, ".claude/deliveryiq.json", "{ nope");
   assert.deepEqual(classifyExecutableConfig(repo).map(({ kind }) => kind), ["settings", "settings", "mcp"]);
 });

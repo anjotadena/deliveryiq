@@ -1,4 +1,4 @@
-// `asterweave trust [status|grant|revoke] [--path dir] [--json]`.
+// `deliveryiq trust [status|grant|revoke] [--path dir] [--json]`.
 //
 // Trust is bound to a content hash of the files that can make code run (see trust.mjs). Granting is
 // always an explicit act: in a non-interactive context (or with --json) it needs an explicit --path,
@@ -18,11 +18,11 @@ import { defaultRepoPath, isInteractive, seams, stringOption } from "./shared.mj
 
 export const trustCommandMeta = Object.freeze({ summary: "Review, grant or revoke trust for a repository's executable config", boolean: ["json"], options: ["json", "path"] });
 
-const USAGE = "Usage: asterweave trust [status|grant|revoke] [--path dir] [--json]";
+const USAGE = "Usage: deliveryiq trust [status|grant|revoke] [--path dir] [--json]";
 const KIND_LABEL = { command: "quality-gate command(s)", settings: "Claude Code settings file(s)", mcp: "MCP server config", hook: "repository hook(s)" };
 const write = (stream, text) => stream.write(text);
 
-/** Handler for `asterweave trust ...`. */
+/** Handler for `deliveryiq trust ...`. */
 export async function trustCommand(ctx) {
   const [sub = "status", ...extra] = ctx.positionals ?? [];
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${extra[0]}'.`, { remediation: USAGE });
@@ -31,7 +31,7 @@ export async function trustCommand(ctx) {
   const json = ctx.options?.json === true;
   if (sub === "grant" && pathFlag === undefined && (json || !isInteractive(ctx))) {
     throw new UsageError("trust grant needs an explicit --path when it is not run in an interactive terminal (or with --json).", {
-      remediation: "Example: asterweave trust grant --path /path/to/repo",
+      remediation: "Example: deliveryiq trust grant --path /path/to/repo",
     });
   }
   const target = pathFlag === undefined ? defaultRepoPath(ctx).path : path.resolve(ctx.cwd ?? process.cwd(), pathFlag);
@@ -122,7 +122,7 @@ function trustLabel(status) {
 
 function formatStatus(status, findings) {
   const lines = [`Repository  ${status.realpath}`, `Trust       ${trustLabel(status)}`, `Hash        ${status.hash}`, "", ...formatFindings(findings)];
-  if (!status.trusted && findings.length > 0) lines.push("", suggestCommand("Review these files, then run: asterweave trust grant --path ", status.realpath));
+  if (!status.trusted && findings.length > 0) lines.push("", suggestCommand("Review these files, then run: deliveryiq trust grant --path ", status.realpath));
   return `${lines.join("\n")}\n`;
 }
 
@@ -134,7 +134,7 @@ function formatGrantPreview(status, findings) {
     ...formatFindings(findings),
     "",
     ...(status.reason === "STORE_UNREADABLE" ? ["Note: the trust store (trust.json) is unreadable; granting replaces it with a fresh store.", ""] : []),
-    "Granting trust allows Asterweave to run the repository's quality-gate commands and hooks, and Claude Code to load",
+    "Granting trust allows DeliveryIQ to run the repository's quality-gate commands and hooks, and Claude Code to load",
     `its settings, hooks and MCP servers. Trust covers the current contents of: ${present.length > 0 ? present.join(", ") : "(none of the governing files exist yet)"}.`,
     "Any change to those files makes the repository untrusted again.",
     "",

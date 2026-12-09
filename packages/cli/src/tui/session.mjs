@@ -15,7 +15,7 @@ const VIEW_COMMANDS = Object.freeze({ "/context": "context", "/usage": "usage", 
 const VIEW_MAX_LINES = 40;
 const VIEW_MAX_COLUMNS = 400;
 const IMAGE_USAGE = "Usage: /image <path>   (stages a copy for the next run; nothing is sent now)";
-const NO_SESSION = ["There is no active session to attach images to.", "Create one with: asterweave session start"];
+const NO_SESSION = ["There is no active session to attach images to.", "Create one with: deliveryiq session start"];
 
 /** Views used when none are injected (no repository, run or session): honest, all unknown. */
 const DEFAULT_VIEWS = Object.freeze({

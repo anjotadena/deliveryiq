@@ -1,4 +1,4 @@
-// The `asterweave memory` commands resolve repository identity like `run` does: a git failure reading `origin` is never taken for
+// The `deliveryiq memory` commands resolve repository identity like `run` does: a git failure reading `origin` is never taken for
 // "no remote" (no false changed-remote ambiguity is recorded and nothing is written), and a different-history ambiguity is worded as
 // such. Real git in temp directories; the failure is simulated through the spawn seam for `git remote get-url` only.
 
@@ -31,7 +31,7 @@ const failingOrigin = (cmd, args, opts) => (Array.isArray(args) && args.includes
 
 function world(repo) {
   const userDir = tempDir("aw-mcmd-user-");
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   const now = makeClock(T0);
   const cli = async (argv, extra = {}) => {

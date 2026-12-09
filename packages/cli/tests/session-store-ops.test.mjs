@@ -59,8 +59,8 @@ test("resume plan: problems are listed with remediation (missing workspace, othe
 test("resume plan: worktree must exist and be on its branch; the workspace branch is not what counts", async () => {
   const f = fixture();
   const wt = tempDir("aw-so-wt-");
-  const s = make(f, { branch: "asterweave/x", worktree: { path: wt, branch: "asterweave/x", base: "main", created: true } });
-  const fine = await resumeSession(REPO, s.id, { ...okSeams(f), currentBranch: async () => "unrelated", inspectWorktree: async () => ({ exists: true, branch: "asterweave/x" }) });
+  const s = make(f, { branch: "deliveryiq/x", worktree: { path: wt, branch: "deliveryiq/x", base: "main", created: true } });
+  const fine = await resumeSession(REPO, s.id, { ...okSeams(f), currentBranch: async () => "unrelated", inspectWorktree: async () => ({ exists: true, branch: "deliveryiq/x" }) });
   assert.equal(fine.ok, true);
   assert.equal(fine.checks.worktree, "present");
   const wrong = await resumeSession(REPO, s.id, { ...okSeams(f), inspectWorktree: async () => ({ exists: true, branch: "main" }) });
@@ -183,8 +183,8 @@ test("clean apply: a session with a worktree is removed only when the worktree i
 test("resume of a fork of a worktree session is ready (no branch expectation), and reports cwd", async () => {
   const f = fixture();
   const wt = tempDir("aw-so-wt-");
-  const parent = make(f, { branch: "asterweave/x", worktree: { path: wt, branch: "asterweave/x", base: "main", created: true } });
-  const inWorktree = await resumeSession(REPO, parent.id, { ...okSeams(f), inspectWorktree: async () => ({ exists: true, branch: "asterweave/x" }) });
+  const parent = make(f, { branch: "deliveryiq/x", worktree: { path: wt, branch: "deliveryiq/x", base: "main", created: true } });
+  const inWorktree = await resumeSession(REPO, parent.id, { ...okSeams(f), inspectWorktree: async () => ({ exists: true, branch: "deliveryiq/x" }) });
   assert.equal(inWorktree.cwd, wt, "work happens in the worktree");
   const child = forkSession(REPO, parent.id, f.opts).session;
   const plan = await resumeSession(REPO, child.id, { ...okSeams(f), currentBranch: async () => "main" });

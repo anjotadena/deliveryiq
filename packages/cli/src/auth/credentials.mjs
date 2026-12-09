@@ -1,19 +1,20 @@
 // Credential REFERENCE store (credentials.json in the user directory). It records which provider
-// sign-in Asterweave relies on - never a token. Every reference is checked against a closed
+// sign-in DeliveryIQ relies on - never a token. Every reference is checked against a closed
 // schema and scanned with the redactor before it is written; anything token-shaped is refused.
 
 import { CliError, EXIT } from "../exit-codes.mjs";
+import { LEGACY_CREDENTIAL_PLANE } from "../legacy.mjs";
 import { userFilePath } from "../paths.mjs";
 import { redactText } from "../redact.mjs";
 import { readJson, writeJsonAtomic } from "../store.mjs";
 
-export const PLANES = Object.freeze(["asterweave", "github", "model"]);
+export const PLANES = Object.freeze(["deliveryiq", "github", "model"]);
 
 // provider/source are fixed per plane; `fields` is the complete list of other keys; `required` must be strings.
 const SCHEMAS = Object.freeze({
   github: { provider: "github", source: "gh-cli", fields: ["host", "account", "verifiedAt"], required: ["host", "verifiedAt"] },
   model: { provider: "model", source: "claude-cli", fields: ["account", "authMethod"], required: [] },
-  asterweave: { provider: "asterweave", source: undefined, fields: ["state"], required: ["state"] },
+  deliveryiq: { provider: "deliveryiq", source: undefined, fields: ["state"], required: ["state"] },
 });
 
 function invalid(message, code = "CREDENTIAL_REFERENCE_INVALID") {
@@ -25,6 +26,11 @@ function invalid(message, code = "CREDENTIAL_REFERENCE_INVALID") {
  * and any token-shaped or unmasked-email value are rejected (throws CliError).
  */
 export function normalizeReference(plane, reference) {
+  // A reference stored by the Asterweave CLI: plane (and provider) "asterweave" is the "deliveryiq" plane.
+  if (plane === LEGACY_CREDENTIAL_PLANE) {
+    plane = "deliveryiq";
+    if (reference?.provider === LEGACY_CREDENTIAL_PLANE) reference = { ...reference, provider: "deliveryiq" };
+  }
   const schema = SCHEMAS[plane];
   if (!schema) throw invalid(`Unknown credential plane '${plane}'.`);
   if (!reference || typeof reference !== "object" || Array.isArray(reference)) throw invalid(`The ${plane} credential reference must be an object.`);
@@ -49,7 +55,7 @@ export function normalizeReference(plane, reference) {
     }
     result[field] = value;
   }
-  if (plane === "asterweave" && result.state !== "unavailable") throw invalid("The asterweave credential reference state must be 'unavailable'.");
+  if (plane === "deliveryiq" && result.state !== "unavailable") throw invalid("The deliveryiq credential reference state must be 'unavailable'.");
   return result;
 }
 
@@ -60,9 +66,10 @@ export function readCredentials(options) {
   const references = {};
   if (!stored || typeof stored !== "object") return references;
   for (const plane of PLANES) {
-    if (stored[plane] === undefined) continue;
+    const legacy = plane === "deliveryiq" && stored[plane] === undefined && stored[LEGACY_CREDENTIAL_PLANE] !== undefined; // the new key wins over a legacy one
+    if (stored[plane] === undefined && !legacy) continue;
     try {
-      references[plane] = normalizeReference(plane, stored[plane]);
+      references[plane] = legacy ? normalizeReference(LEGACY_CREDENTIAL_PLANE, stored[LEGACY_CREDENTIAL_PLANE]) : normalizeReference(plane, stored[plane]);
     } catch {
       // Hand-edited or foreign content: treat as absent.
     }

@@ -1,4 +1,4 @@
-// The mutation envelope: EVERY `claude mcp|plugin ...` change made through Asterweave goes through `applyMutation`.
+// The mutation envelope: EVERY `claude mcp|plugin ...` change made through DeliveryIQ goes through `applyMutation`.
 //
 //   1. refuse inside an agent context (env markers: exit 7, exactly like `run approve`);
 //   2. build and show the exact claude command (redacted) and the files that may change;
@@ -7,7 +7,7 @@
 //   5. verify (caller-supplied `verify(before, after)`): the change must be exactly the intended one. Anything else is
 //      UNEXPECTED_CHANGE (exit 1): trust is NOT granted, nothing is reverted, the user is told to review with `git diff`;
 //   6. trust-after-mutation: a repo-scope change alters the trust hash, so the repository is UNTRUSTED afterwards (exit 4 until it is
-//      re-granted with `asterweave trust grant`). `--trust` re-grants ONLY when the repository was trusted immediately before
+//      re-granted with `deliveryiq trust grant`). `--trust` re-grants ONLY when the repository was trusted immediately before
 //      (otherwise the grant would also bless unrelated unreviewed config), the diff was verified exactly, the files are unchanged since
 //      the verification, and a person confirmed (prompt, or --yes). The grant is bound to the verified hash (expectedHash).
 //      A global-scope change never touches repository trust, and if it did (the repository hash moved) it is UNEXPECTED_CHANGE.
@@ -35,7 +35,7 @@ import * as nodeFs from "node:fs";
 import path from "node:path";
 import { CliError, EXIT, UsageError } from "../../exit-codes.mjs";
 import { redactText, sanitizeForTerminal, sanitizeLines, suggestCommand } from "../../redact.mjs";
-import { computeTrustHash, grantTrust, safeTrustStatus, TRUST_FILES } from "../../trust.mjs";
+import { computeTrustHash, GOVERNING_FILES, grantTrust, safeTrustStatus, TRUST_FILES } from "../../trust.mjs";
 import { askYesNo, withTerminal } from "../../tui/session.mjs";
 import { createTerminal } from "../../tui/terminal.mjs";
 import { assertHumanContext } from "../approvals.mjs";
@@ -59,7 +59,7 @@ function trustOptions(ctx) {
 function readGoverning(repoRoot, fs) {
   const texts = {};
   const digests = {};
-  for (const relative of TRUST_FILES) {
+  for (const relative of GOVERNING_FILES) {
     try {
       const bytes = fs.readFileSync(path.join(repoRoot, ...relative.split("/")));
       texts[relative] = Buffer.from(bytes).toString("utf8");
@@ -73,9 +73,9 @@ function readGoverning(repoRoot, fs) {
   return { texts, digests };
 }
 
-const sameDigests = (x, y) => TRUST_FILES.every((relative) => x[relative] === y[relative]);
+const sameDigests = (x, y) => GOVERNING_FILES.every((relative) => x[relative] === y[relative]);
 
-const changedBetween = (before, after) => TRUST_FILES.filter((relative) => before[relative] !== after[relative]);
+const changedBetween = (before, after) => GOVERNING_FILES.filter((relative) => before[relative] !== after[relative]);
 
 /** The text a person reviews before anything runs. Pure. @returns {{command: string, lines: string[]}} */
 export function previewMutation(request) {
@@ -86,11 +86,11 @@ export function previewMutation(request) {
     ...(request.warnings ?? []).map((line) => `WARNING: ${safe(line, 500)}`),
     `command: ${command}`,
     repo ? `runs in: the repository root ${safe(request.repoRoot, 300)}` : "runs in: a new empty temporary directory (not the repository)",
-    `files that may change: ${(request.files ?? (repo ? TRUST_FILES.filter((file) => file !== ".claude/asterweave.json") : ["your user-level Claude files"])).map((file) => safe(file, 120)).join(", ")}`,
+    `files that may change: ${(request.files ?? (repo ? TRUST_FILES.filter((file) => file !== ".claude/deliveryiq.json") : ["your user-level Claude files"])).map((file) => safe(file, 120)).join(", ")}`,
     repo
       ? request.trust === true
         ? "trust: the repository becomes untrusted by this change; --trust re-grants it only if it was trusted before and the result is verified as exactly this change."
-        : "trust: the repository becomes untrusted by this change; review it, then run `asterweave trust grant` (or repeat with --trust)."
+        : "trust: the repository becomes untrusted by this change; review it, then run `deliveryiq trust grant` (or repeat with --trust)."
       : "trust: not affected (global scope)",
   ];
   return { command, lines };
@@ -111,14 +111,14 @@ function unexpected(problems, { repo, files }) {
   return new CliError(`UNEXPECTED_CHANGE: ${list || "the result is not exactly the intended change"}.${files.length > 0 ? ` Files that changed: ${files.join(", ")}.` : ""}`, {
     code: "UNEXPECTED_CHANGE",
     exitCode: EXIT.ERROR,
-    remediation: `Nothing was reverted and trust was NOT granted${repo ? " (the repository stays untrusted)" : ""}. ${repo ? "Review what changed with `git diff`" : "Review the file(s) named above (Asterweave keeps no backup of them)"}, undo what you do not want${repo ? ", then run `asterweave trust grant` yourself if appropriate" : ""}.`,
+    remediation: `Nothing was reverted and trust was NOT granted${repo ? " (the repository stays untrusted)" : ""}. ${repo ? "Review what changed with `git diff`" : "Review the file(s) named above (DeliveryIQ keeps no backup of them)"}, undo what you do not want${repo ? ", then run `deliveryiq trust grant` yourself if appropriate" : ""}.`,
   });
 }
 
-/** Which files changed, worded for the scope; says so when Asterweave cannot tell (a global change without a label function). */
+/** Which files changed, worded for the scope; says so when DeliveryIQ cannot tell (a global change without a label function). */
 function changedText(files, { repo, known }) {
   if (files.length > 0) return `Files changed: ${files.join(", ")}.`;
-  return known ? "No file changed." : "Asterweave could not tell whether any file changed; check the files this command may change.";
+  return known ? "No file changed." : "DeliveryIQ could not tell whether any file changed; check the files this command may change.";
 }
 
 /** The files a repo-scope change of this kind is expected to touch (anything else in the trust set is UNEXPECTED_CHANGE). */
@@ -204,7 +204,7 @@ export async function applyMutation(request) {
     if (result.killed && !result.timedOut) {
       throw new CliError(`Interrupted: claude was stopped before it finished. ${where}${repo && changedFiles.length > 0 ? " The repository is untrusted until you review it." : ""}`, {
         code: "INTERRUPTED", exitCode: EXIT.INTERRUPTED,
-        remediation: `${repo ? "Review the result with `git diff`, then run `asterweave trust grant`" : "Review the file(s) named above"}; trust was NOT granted and nothing was reverted.`,
+        remediation: `${repo ? "Review the result with `git diff`, then run `deliveryiq trust grant`" : "Review the file(s) named above"}; trust was NOT granted and nothing was reverted.`,
       });
     }
     const detail = result.timedOut ? "claude did not finish in time" : `claude exited with ${result.exitCode}`;
@@ -219,7 +219,7 @@ export async function applyMutation(request) {
   const claude = { exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr };
   const base = { ok: true, command, verified: true, changedFiles, claude };
   if (!repo) return { ...base, exitCode: EXIT.OK, trust: { state: "not applicable" } };
-  const grantCommand = suggestCommand("asterweave trust grant --path ", request.repoRoot);
+  const grantCommand = suggestCommand("deliveryiq trust grant --path ", request.repoRoot);
   if (trustBefore.trusted && after.hash === trustBefore.hash) return { ...base, exitCode: EXIT.OK, trust: { state: "trusted" } };
   const untrusted = (why) => ({ ...base, exitCode: EXIT.TRUST, trust: { state: "untrusted", remediation: `${why} Review the change (git diff), then run: ${grantCommand}` } });
   if (request.trust !== true) return untrusted("The repository is now untrusted because its governing files changed.");

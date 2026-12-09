@@ -102,7 +102,7 @@ test("a task needs acceptance criteria before implementation", () => {
 });
 
 test("task claim: one run per task; the same run resumes its claim; release frees it", () => {
-  const options = { env: { ASTERWEAVE_CONFIG_DIR: tempDir("aw-claims-") } };
+  const options = { env: { DELIVERYIQ_CONFIG_DIR: tempDir("aw-claims-") } };
   const key = process.platform === "win32" ? "c:\\work\\repo\\.git" : "/work/repo/.git";
   const a = claimTask(key, "issue-42", "run-a", options);
   assert.equal(a.claimed, true);

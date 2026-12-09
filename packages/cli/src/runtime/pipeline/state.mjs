@@ -644,7 +644,7 @@ function evaluateKey(state, key, role, stage, policy, nowMs) {
   return { ...base, state: worst, reason: pick.reason ?? (allowed ? "allowed-by-policy" : null), satisfied: worst === "passed" || allowed, runId: pick.runId, attempt: pick.attempt, conclusion: pick.conclusion, url: pick.htmlUrl, updatedAt: pick.updatedAt, workflow: pick.path ?? pick.name };
 }
 
-const MISSING_REMEDIATION = "Configure required checks: add `completion.requiredChecks` to the trusted repository adapter (.claude/asterweave.json), or list them under repos.<owner/name>.required in pipeline.json in the Asterweave user directory, or enable required status checks in the branch protection of the base branch.";
+const MISSING_REMEDIATION = "Configure required checks: add `completion.requiredChecks` to the trusted repository adapter (.claude/deliveryiq.json), or list them under repos.<owner/name>.required in pipeline.json in the DeliveryIQ user directory, or enable required status checks in the branch protection of the base branch.";
 
 /**
  * The verdict for the current state. `now` is epoch milliseconds. Pure.

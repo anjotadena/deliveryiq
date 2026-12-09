@@ -1,4 +1,4 @@
-// `asterweave context [runId | --session id] [--json]`: the accounting view of a run (read-only, offline, no model call).
+// `deliveryiq context [runId | --session id] [--json]`: the accounting view of a run (read-only, offline, no model call).
 // Three numbers stay separate: the context size (latest measured working context), the cumulative usage (sum per counter)
 // and the budget remaining (limit - used). A value nobody measured is "unknown" (null in JSON), never 0.
 //
@@ -26,10 +26,10 @@ import { existingOwner } from "../runtime/memory/sessions.mjs";
 import { buildUsageReport, limitsOf } from "./usage.mjs";
 
 export const contextCommandMeta = Object.freeze({ summary: "Show context size, cumulative usage and budgets of a run (read-only)", boolean: ["json"], options: ["json", "session"] });
-const USAGE = "Usage: asterweave context [runId | --session <id>] [--json]";
+const USAGE = "Usage: deliveryiq context [runId | --session <id>] [--json]";
 
 export const contextHelpText = `${[
-  "asterweave context - context size, cumulative usage and budgets of a run (read-only)",
+  "deliveryiq context - context size, cumulative usage and budgets of a run (read-only)",
   "",
   USAGE,
   "",
@@ -104,7 +104,7 @@ function sessionFor(ctx, repoKey, run, sessionId) {
 
 /**
  * The session that /context, /attachments and /image all act on when none is named: the session of the newest run, else the
- * newest active session. Staged images are picked up only by `asterweave run start --session <id>` for THAT session.
+ * newest active session. Staged images are picked up only by `deliveryiq run start --session <id>` for THAT session.
  */
 function defaultSession(ctx, repoKey) {
   const options = { ...seams(ctx), repair: false };
@@ -138,7 +138,7 @@ export async function collectAccounting(ctx, { repoKey, runId = null, sessionId 
   else if (!sessionId) {
     const latest = listRuns(repoKey, options).find((item) => item.error === undefined);
     if (latest) loaded = loadRun(latest.dir, ctx.fs ? { fs: ctx.fs } : {});
-    else if (requireRun) throw new CliError("There are no runs for this repository.", { code: "RUN_NOT_FOUND", exitCode: EXIT.ERROR, remediation: "Runs are kept per repository; run this command from inside the repository the run belongs to, or start one with `asterweave run start`." });
+    else if (requireRun) throw new CliError("There are no runs for this repository.", { code: "RUN_NOT_FOUND", exitCode: EXIT.ERROR, remediation: "Runs are kept per repository; run this command from inside the repository the run belongs to, or start one with `deliveryiq run start`." });
   }
   const run = loaded?.run ?? null;
   session ??= sessionFor(ctx, repoKey, run, null);
@@ -172,9 +172,9 @@ export function memoryContextOf(ctx, runId) {
   }
 }
 
-const memoryLine = (m) => `Memory      ${m.requests} request(s) with memory built, ~${m.memoryTokens} memory tokens injected (estimated, chars/4), ${m.selected} memories selected, cache ${m.cacheHits} hit(s) / ${m.cacheMisses} miss(es), ${m.retrievalMs} ms retrieval; summary/extraction tokens 0 (deterministic). Details: asterweave memory trace ${m.runId}`;
+const memoryLine = (m) => `Memory      ${m.requests} request(s) with memory built, ~${m.memoryTokens} memory tokens injected (estimated, chars/4), ${m.selected} memories selected, cache ${m.cacheHits} hit(s) / ${m.cacheMisses} miss(es), ${m.retrievalMs} ms retrieval; summary/extraction tokens 0 (deterministic). Details: deliveryiq memory trace ${m.runId}`;
 
-/** Handler for `asterweave context [runId | --session id]`. */
+/** Handler for `deliveryiq context [runId | --session id]`. */
 export async function contextCommand(ctx) {
   const [runId, ...extra] = ctx.positionals ?? [];
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(extra[0]).slice(0, 40)}'.`, { remediation: USAGE });
@@ -217,8 +217,8 @@ export function createSessionViews(ctx, { repoKey = null, resolveKey } = {}) {
     const session = defaultSession(ctx, repoKey);
     return session ? { id: session.id, title: session.title, status: session.status } : null;
   };
-  const NO_SESSION = ["There is no active session to attach images to.", "Create one with: asterweave session start"];
-  const SENT_BY = "Staged images are sent with the first turn of: asterweave run start --session <id>";
+  const NO_SESSION = ["There is no active session to attach images to.", "Create one with: deliveryiq session start"];
+  const SENT_BY = "Staged images are sent with the first turn of: deliveryiq run start --session <id>";
   const problemText = (problem) => sanitizeForTerminal(String(problem?.message ?? problem)).slice(0, 200);
   return {
     context: guarded(async (repoKey) => formatAccountingCompact((await collectAccounting(ctx, { repoKey, requireRun: false, pickSession: true })).view)),
@@ -234,7 +234,7 @@ export function createSessionViews(ctx, { repoKey = null, resolveKey } = {}) {
     image: guarded(async (repoKey, sourcePath) => {
       const session = activeSession(repoKey);
       if (!session) return NO_SESSION;
-      if (session.status === "archived") return [`Session ${session.id} is archived; images cannot be staged on it.`, "Create one with: asterweave session start"];
+      if (session.status === "archived") return [`Session ${session.id} is archived; images cannot be staged on it.`, "Create one with: deliveryiq session start"];
       const api = await loadAttachmentsApi(ctx);
       if (!api || typeof api.addAttachment !== "function") return ["Image attachments are not available in this build."];
       const result = await api.addAttachment(session.id, sourcePath, { repoKey, ...seams(ctx) });

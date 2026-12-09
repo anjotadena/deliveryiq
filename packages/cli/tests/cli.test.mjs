@@ -30,7 +30,7 @@ test("an injected registry is isolated from the default one", async () => {
   // Without a launch command a bare invocation prints help instead of trying to start a session.
   const bare = sink();
   assert.equal(await runCli([], { stdout: bare, stderr: sink() }, { commands: new Map() }), 0);
-  assert.match(bare.text(), /^Usage: asterweave <command>/);
+  assert.match(bare.text(), /^Usage: deliveryiq <command>/);
   assert.match(bare.text(), /Exit codes:/);
 });
 

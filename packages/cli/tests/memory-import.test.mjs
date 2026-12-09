@@ -1,4 +1,4 @@
-// M3: the opt-in, read-only Claude Code transcript import (`asterweave memory import claude`).
+// M3: the opt-in, read-only Claude Code transcript import (`deliveryiq memory import claude`).
 // Synthetic transcripts only, in a temp HOME: no test ever reads the real ~/.claude.
 
 import assert from "node:assert/strict";
@@ -32,7 +32,7 @@ async function world({ enabled = true } = {}) {
   const home = tempDir("aw-imp-home-");
   const userDir = tempDir("aw-imp-user-");
   const repo = makeRepo("aw-imp-a-");
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir, HOME: home, USERPROFILE: home };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir, HOME: home, USERPROFILE: home };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   if (enabled) writeFileSync(join(userDir, "config.json"), JSON.stringify({ memory: { claudeImportEnabled: true } }));
   const now = makeClock(T0);
@@ -87,7 +87,7 @@ function snapshot(dir) {
 // --- the parser ----------------------------------------------------------------------------------------------------------
 
 test("parser: slug rule, whitelist, never-import types, thinking dropped, versions, deterministic ids", () => {
-  assert.equal(slugFor("C:\\Users\\Anjo\\Projects\\asterweave"), "C--Users-Anjo-Projects-asterweave");
+  assert.equal(slugFor("C:\\Users\\Anjo\\Projects\\deliveryiq"), "C--Users-Anjo-Projects-deliveryiq");
   assert.equal(slugFor("/home/a/my.repo"), "-home-a-my-repo");
   assert.equal(claudeHomeDir({ env: { HOME: "/h" }, platform: "linux" }), "/h/.claude");
   assert.equal(claudeHomeDir({ env: { USERPROFILE: "C:\\U", CLAUDE_CONFIG_DIR: "C:\\c" }, platform: "win32" }), "C:\\c");

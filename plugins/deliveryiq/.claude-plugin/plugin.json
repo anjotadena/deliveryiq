@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "deliveryiq",
+  "displayName": "DeliveryIQ",
+  "version": "0.8.0",
+  "description": "DeliveryIQ: from business intent to production-ready software. An adaptive, domain-aware delivery framework that discovers the repository, reuses its existing Claude Code configuration, resolves capabilities instead of assuming agents, sizes the workflow to the task, and delivers through evidence-backed gates from issue to pull request.",
+  "author": {
+    "name": "AT Digital Labs"
+  },
+  "license": "MIT",
+  "keywords": [
+    "agentic-coding",
+    "software-delivery",
+    "repository-intelligence",
+    "capability-resolution",
+    "domain-aware",
+    "risk-based-testing",
+    "github",
+    "azure-devops",
+    "security",
+    "enterprise"
+  ],
+  "defaultEnabled": false,
+  "userConfig": {
+    "github_token": {
+      "type": "string",
+      "title": "GitHub token",
+      "description": "Fine-grained GitHub token with access only to repositories and operations you want DeliveryIQ to use.",
+      "sensitive": true,
+      "required": true
+    },
+    "ado_organization": {
+      "type": "string",
+      "title": "Azure DevOps organization",
+      "description": "Optional. Azure DevOps organization name, only needed when a repository sets provider.workItems: azure-devops in .claude/deliveryiq.json.",
+      "sensitive": false,
+      "required": false
+    },
+    "ado_pat_base64": {
+      "type": "string",
+      "title": "Azure DevOps PAT (base64)",
+      "description": "Optional. Base64 of \"<email>:<personal-access-token>\" for Azure DevOps, as required by the official Azure DevOps MCP server. Leave unset unless using Azure DevOps.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

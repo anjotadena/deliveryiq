@@ -1,18 +1,18 @@
 ---
 sidebar_position: 1
 title: Development
-description: Working on the Asterweave plugin itself.
+description: Working on the DeliveryIQ plugin itself.
 ---
 
-# Contributing to Asterweave
+# Contributing to DeliveryIQ
 
-This page is about working on **the plugin itself** (`plugins/asterweave/`), not about using it in a downstream repository.
+This page is about working on **the plugin itself** (`plugins/deliveryiq/`), not about using it in a downstream repository.
 
 ## Repository layout
 
 ```text
 .claude-plugin/marketplace.json    marketplace catalog (no version — plugin.json is authoritative)
-plugins/asterweave/                the plugin itself
+plugins/deliveryiq/                the plugin itself
   .claude-plugin/plugin.json       authoritative version and user config
   .mcp.json                        GitHub MCP server, token via ${user_config.github_token}
   skills/ agents/ hooks/           workflow surface
@@ -24,31 +24,31 @@ package.json                       npm run check → validate + test
 ## Local setup
 
 ```bash
-git clone https://github.com/anjotadena/asterweave
-cd asterweave
+git clone https://github.com/anjotadena/deliveryiq
+cd deliveryiq
 npm install
 ```
 
 Run the plugin against a local Claude Code session with:
 
 ```bash
-claude --plugin-dir ./plugins/asterweave
+claude --plugin-dir ./plugins/deliveryiq
 ```
 
 ## Testing
 
 ```bash
-npm test        # node plugins/asterweave/scripts/run-tests.mjs
-npm run validate # node plugins/asterweave/scripts/validate-plugin.mjs plugins/asterweave
+npm test        # node plugins/deliveryiq/scripts/run-tests.mjs
+npm run validate # node plugins/deliveryiq/scripts/validate-plugin.mjs plugins/deliveryiq
 npm run check    # both — offline, no network required
 ```
 
-Unit tests live under `plugins/asterweave/tests/` and currently cover stack detection, workflow-state/graph routing and recovery, plugin/skill/agent manifest validity, repository scaffolding, and the two hooks. `npm run check` is the same offline validation the README's [installation](/getting-started/installation#verify-a-release-before-installing) instructions recommend before installing a release.
+Unit tests live under `plugins/deliveryiq/tests/` and currently cover stack detection, workflow-state/graph routing and recovery, plugin/skill/agent manifest validity, repository scaffolding, and the two hooks. `npm run check` is the same offline validation the README's [installation](/getting-started/installation#verify-a-release-before-installing) instructions recommend before installing a release.
 
 If Claude Code is available on the machine, also run:
 
 ```bash
-claude plugin validate ./plugins/asterweave
+claude plugin validate ./plugins/deliveryiq
 ```
 
 ## Working on documentation
@@ -77,7 +77,7 @@ A new skill or agent should follow the same shape as the existing ones: short fr
 
 ## Pull requests
 
-Keep changes scoped and evidence-backed, the same standard Asterweave itself enforces on the repositories it works in. Run `npm run check` before submitting. There is currently no separate `CONTRIBUTING.md` or tagged release process in this repository beyond the version recorded in `plugins/asterweave/.claude-plugin/plugin.json` — check open [issues](https://github.com/anjotadena/asterweave/issues) and recent history for the current state of in-flight work before starting something large.
+Keep changes scoped and evidence-backed, the same standard DeliveryIQ itself enforces on the repositories it works in. Run `npm run check` before submitting. There is currently no separate `CONTRIBUTING.md` or tagged release process in this repository beyond the version recorded in `plugins/deliveryiq/.claude-plugin/plugin.json` — check open [issues](https://github.com/anjotadena/deliveryiq/issues) and recent history for the current state of in-flight work before starting something large.
 
 ## Related
 

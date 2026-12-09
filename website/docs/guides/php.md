@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: PHP and Laravel
-description: What Asterweave applies automatically for PHP and Laravel repositories.
+description: What DeliveryIQ applies automatically for PHP and Laravel repositories.
 ---
 
 # PHP and Laravel

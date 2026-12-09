@@ -99,7 +99,7 @@ test("readPluginState: per-scope rows are never merged; conflicts, local label, 
   assert.equal(rowOf("r@m", "repo").installed, false);
   assert.equal(rowOf("other@m", "repo"), undefined);
   assert.equal(rowOf("l@m", "local").managed, false);
-  assert.match(rowOf("l@m", "local").note, /local, not managed by asterweave/);
+  assert.match(rowOf("l@m", "local").note, /local, not managed by deliveryiq/);
   assert.deepEqual(state.issues.map((i) => `${i.file}:${i.state}`), [".claude/settings.local.json:invalid"]);
   assert.match(state.precedence, /not verified/);
   // without a repository only the global scope exists

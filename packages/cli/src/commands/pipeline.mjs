@@ -1,4 +1,4 @@
-// `asterweave pipeline status|watch|diagnose <pr>`: PR + pipeline monitoring and the closable verdict.
+// `deliveryiq pipeline status|watch|diagnose <pr>`: PR + pipeline monitoring and the closable verdict.
 //
 // ZERO model calls: nothing here (or under runtime/pipeline) imports the Claude runner or spawns `claude`; a test enforces both. Polling only
 // (no webhooks, no server), online only. Everything fixture-tested against a fake GitHub; live GitHub is UNVERIFIED (see pipeline.md).
@@ -35,10 +35,10 @@ export const pipelineCommandMeta = Object.freeze({
   options: ["json", "refresh", "repo", "timeout", "interval", "run", "check"],
 });
 
-const USAGE = "Usage: asterweave pipeline status <pr> [--repo owner/name] [--refresh] [--json] | watch <pr> [--repo owner/name] [--timeout 30m] [--interval 15s] [--run <runId>] [--json] | diagnose <pr> [--repo owner/name] [--check <key>] [--json]";
+const USAGE = "Usage: deliveryiq pipeline status <pr> [--repo owner/name] [--refresh] [--json] | watch <pr> [--repo owner/name] [--timeout 30m] [--interval 15s] [--run <runId>] [--json] | diagnose <pr> [--repo owner/name] [--check <key>] [--json]";
 
 export const pipelineHelpText = `${[
-  "asterweave pipeline - pull request and pipeline monitoring (polling only, read-only, no model calls)",
+  "deliveryiq pipeline - pull request and pipeline monitoring (polling only, read-only, no model calls)",
   "",
   USAGE,
   "",
@@ -48,12 +48,12 @@ export const pipelineHelpText = `${[
   "            Delays grow with jitter from --interval (default 15s, 5s-120s) to 120s; Retry-After and rate-limit resets are honoured; a",
   "            rate limit is reported as state rate-limited with resumeAt, not as a failure. --run links the verdict to a run's ledger.",
   "  diagnose  explicit, read-only diagnosis packet: failing checks, jobs and step names, bounded check output, changed file names, acceptance",
-  "            criteria from the PR body. It is printed and sent nowhere; Asterweave never reruns, fixes or starts a model for you.",
-  "            Handing it to a run is your decision, e.g.: asterweave run start --workflow bugfix \"<goal>\"",
+  "            criteria from the PR body. It is printed and sent nowhere; DeliveryIQ never reruns, fixes or starts a model for you.",
+  "            Handing it to a run is your decision, e.g.: deliveryiq run start --workflow bugfix \"<goal>\"",
   "",
   "A pull request is closable only when it is MERGED and every required check (and deployment check, when configured) PASSED on the resulting",
   "target-branch commit. skipped and neutral do not count unless listed under allowSkipped; absence of a run is never success.",
-  "Required checks: pipeline.json in the Asterweave user directory, the trusted repository adapter completion.requiredChecks, and the branch",
+  "Required checks: pipeline.json in the DeliveryIQ user directory, the trusted repository adapter completion.requiredChecks, and the branch",
   "protection of the base branch (when readable; an unreadable source fails closed: never closable). A key is a workflow FILE (ci.yml) or an exact",
   "check name, never a workflow name. Only push runs count for the merge commit unless the policy sets trigger. None configured => missing-configuration.",
   "See website/docs/cli/pipeline.md.",
@@ -250,7 +250,7 @@ async function statusCommand(ctx) {
   }
   const loaded = loadPipeline(dir, fsOf(ctx));
   if (!loaded.exists) {
-    throw new CliError(`Nothing is recorded for ${target.slug.full}#${target.pr}.`, { code: "PIPELINE_NOT_FOUND", exitCode: EXIT.ERROR, remediation: `Run: asterweave pipeline status ${target.pr} --refresh --repo ${target.slug.full}   (or: pipeline watch ${target.pr})` });
+    throw new CliError(`Nothing is recorded for ${target.slug.full}#${target.pr}.`, { code: "PIPELINE_NOT_FOUND", exitCode: EXIT.ERROR, remediation: `Run: deliveryiq pipeline status ${target.pr} --refresh --repo ${target.slug.full}   (or: pipeline watch ${target.pr})` });
   }
   const recorded = loaded.state.policy;
   const policy = recorded ?? (await loadRequiredChecks({ repo: target.slug, baseBranch: null, repoPath: target.repoPath, ...seams(ctx) })).policy;
@@ -334,7 +334,7 @@ async function watchCommand(ctx) {
       },
     });
     if (result.status === "aborted") {
-      if (!json) write(ctx.stdout, "Interrupted. The recorded state is kept; rerun `asterweave pipeline watch` to resume.\n");
+      if (!json) write(ctx.stdout, "Interrupted. The recorded state is kept; rerun `deliveryiq pipeline watch` to resume.\n");
       else write(ctx.stdout, `${stringifyJson({ ok: false, status: "aborted", verdict: result.verdict.verdict, closable: false })}\n`);
       return EXIT.INTERRUPTED;
     }
@@ -435,7 +435,7 @@ async function diagnoseCommand(ctx) {
     changedFilesUnavailable: files.unavailable === true,
     acceptanceCriteria: acceptanceCriteria(raw.body?.body),
     sentAnywhere: false,
-    handoff: { note: "Nothing was sent anywhere and nothing was changed. Handing this packet to a run is your decision.", command: "asterweave run start --workflow bugfix \"<goal>\"" },
+    handoff: { note: "Nothing was sent anywhere and nothing was changed. Handing this packet to a run is your decision.", command: "deliveryiq run start --workflow bugfix \"<goal>\"" },
   };
   if (ctx.options?.json === true) {
     write(ctx.stdout, `${stringifyJson(packet)}\n`);
@@ -457,7 +457,7 @@ async function diagnoseCommand(ctx) {
 
 // Entry ----------------------------------------------------------------------------------------
 
-/** Handler for `asterweave pipeline <status|watch|diagnose>`. */
+/** Handler for `deliveryiq pipeline <status|watch|diagnose>`. */
 export async function pipelineCommand(ctx) {
   const [sub] = ctx.positionals ?? [];
   if (sub === "status") return statusCommand(ctx);

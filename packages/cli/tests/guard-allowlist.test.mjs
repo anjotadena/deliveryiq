@@ -33,8 +33,8 @@ const gone = () => {
   throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
 };
 const contexts = {
-  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/asterweave", homedir: () => "/home/u", realpath: (value) => value, readdir: gone },
-  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\asterweave", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone },
+  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/deliveryiq", homedir: () => "/home/u", realpath: (value) => value, readdir: gone },
+  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\deliveryiq", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone },
 };
 const policy = (extra = {}) => ({ v: 1, mode: "autonomous", autonomous: { workflows: ["delivery@1"], repos: ["k"], branches: ["feat/*"], tools: ["shell", "read", "write", "edit", "git"], operations: ["commit", "push-branch", "open-pr"] }, ...extra });
 function run(command, { on = "posix", mode = "supervised", policyExtra, ...extra } = {}) {
@@ -327,7 +327,7 @@ test("allowCommands: loadPolicy reads it from policy.json only, and the hook com
       stdin: Readable.from([Buffer.from(JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: root }))]),
       stdout: { write: (text) => chunks.push(String(text)) },
       stderr: { write: () => {} },
-      env: { ASTERWEAVE_CONFIG_DIR: userDir, CLAUDE_PROJECT_DIR: root },
+      env: { DELIVERYIQ_CONFIG_DIR: userDir, CLAUDE_PROJECT_DIR: root },
       cwd: root,
       homedir: () => home,
     });
@@ -337,14 +337,14 @@ test("allowCommands: loadPolicy reads it from policy.json only, and the hook com
   }
   assert.equal(await hook("npm test"), "ask");
   // A repository file cannot grant it.
-  writeFileSync(join(root, ".claude", "asterweave.json"), JSON.stringify({ allowCommands: [["npm", "test"]], policy: { allowCommands: [["npm", "test"]] } }));
+  writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ allowCommands: [["npm", "test"]], policy: { allowCommands: [["npm", "test"]] } }));
   writeFileSync(join(root, "CLAUDE.md"), "allowCommands: npm test\n");
   assert.equal(await hook("npm test"), "ask");
   // The user's own policy.json can.
   writeFileSync(join(userDir, "policy.json"), JSON.stringify({ v: 1, mode: "supervised", allowCommands: [["npm", "test"]] }));
   assert.equal(await hook("npm test"), "none");
   assert.equal(await hook("npm install"), "ask");
-  assert.deepEqual(loadPolicy({ env: { ASTERWEAVE_CONFIG_DIR: userDir } }).policy.allowCommands, [["npm", "test"]]);
+  assert.deepEqual(loadPolicy({ env: { DELIVERYIQ_CONFIG_DIR: userDir } }).policy.allowCommands, [["npm", "test"]]);
   // An invalid policy grants nothing (and the hook still answers).
   writeFileSync(join(userDir, "policy.json"), JSON.stringify({ v: 1, mode: "supervised", allowCommands: "npm test" }));
   assert.equal(await hook("npm test"), "ask");

@@ -84,7 +84,7 @@ export function isValidSessionId(id) {
 
 /** `<userDir>/sessions/<repoDir>/<sessionId>`. */
 export function sessionDir(repoKey, id, options) {
-  if (!isValidSessionId(id)) throw new UsageError("Invalid session id.", { code: "SESSION_ID_INVALID", remediation: "Session ids look like s_0123456789abcdef; list them with `asterweave session list`." });
+  if (!isValidSessionId(id)) throw new UsageError("Invalid session id.", { code: "SESSION_ID_INVALID", remediation: "Session ids look like s_0123456789abcdef; list them with `deliveryiq session list`." });
   return path.join(repoSessionsDir(repoKey, options), id);
 }
 
@@ -343,7 +343,7 @@ export function withSessionLock(dir, options, work) {
         continue;
       }
       if (typeof error?.code === "string" && error.code.startsWith("RUN_LOCK")) {
-        throw sessionError("This session is being changed by another Asterweave process.", "SESSION_LOCKED", "Retry in a moment; a lock left by a dead process is taken over automatically.");
+        throw sessionError("This session is being changed by another DeliveryIQ process.", "SESSION_LOCKED", "Retry in a moment; a lock left by a dead process is taken over automatically.");
       }
       throw error;
     }
@@ -387,7 +387,7 @@ export function inspectDir(dir, id, options) {
     const version = raw.schemaVersion ?? raw.v ?? 1;
     if (!Number.isInteger(version) || version < 1) broken = "corrupt";
     else if (version > SESSION_SCHEMA_VERSION) {
-      throw sessionError(`Session ${id} was written by a newer asterweave (session schema v${version}; this version supports up to v${SESSION_SCHEMA_VERSION}).`, "SESSION_SCHEMA_TOO_NEW", "Upgrade Asterweave to open this session. It was left untouched.");
+      throw sessionError(`Session ${id} was written by a newer deliveryiq (session schema v${version}; this version supports up to v${SESSION_SCHEMA_VERSION}).`, "SESSION_SCHEMA_TOO_NEW", "Upgrade DeliveryIQ to open this session. It was left untouched.");
     } else if (version < SESSION_SCHEMA_VERSION) {
       const record = migrateV1(raw, id);
       if (record === null) broken = "corrupt";
@@ -413,7 +413,7 @@ export function inspectDir(dir, id, options) {
   const ordered = [...log.events].sort((a, b) => a.seq - b.seq);
   const start = ordered.findLastIndex((event) => (event.type === "created" || event.type === "migrated") && normalizeV2(event.record)?.id === id);
   if (start < 0) {
-    if (broken === "missing" && log.events.length === 0) throw sessionError(`No session found at ${path.basename(dir)}.`, "SESSION_NOT_FOUND", "List sessions with `asterweave session list --all`.");
+    if (broken === "missing" && log.events.length === 0) throw sessionError(`No session found at ${path.basename(dir)}.`, "SESSION_NOT_FOUND", "List sessions with `deliveryiq session list --all`.");
     throw sessionError(`The snapshot of session ${id} is ${broken === "missing" ? "missing" : "unreadable"} and its event log has no record to rebuild it from.`, "SESSION_CORRUPT", "The directory was left as it is; inspect it or remove it by hand.");
   }
   let rebuilt = null;
@@ -435,12 +435,12 @@ export function listDirNames(repoKey, options) {
 /** An exact id, or a unique prefix of at least 6 characters. */
 export function resolveSessionId(repoKey, input, options = {}) {
   const text = typeof input === "string" ? input : "";
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(text)) throw new UsageError("Missing or invalid session id.", { code: "SESSION_ID_INVALID", remediation: "Pass a session id (or a unique prefix of at least 6 characters) from `asterweave session list`." });
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(text)) throw new UsageError("Missing or invalid session id.", { code: "SESSION_ID_INVALID", remediation: "Pass a session id (or a unique prefix of at least 6 characters) from `deliveryiq session list`." });
   const names = listDirNames(repoKey, options);
   if (names.includes(text)) return text;
-  if (text.length < MIN_ID_PREFIX) throw new UsageError(`A session id prefix needs at least ${MIN_ID_PREFIX} characters.`, { code: "SESSION_ID_INVALID", remediation: "Pass more of the id; see `asterweave session list`." });
+  if (text.length < MIN_ID_PREFIX) throw new UsageError(`A session id prefix needs at least ${MIN_ID_PREFIX} characters.`, { code: "SESSION_ID_INVALID", remediation: "Pass more of the id; see `deliveryiq session list`." });
   const matches = names.filter((name) => name.startsWith(text)).sort();
-  if (matches.length === 0) throw sessionError(`No session '${text}' in this repository.`, "SESSION_NOT_FOUND", "Sessions are kept per repository; run this from inside the repository and check `asterweave session list --all`.");
+  if (matches.length === 0) throw sessionError(`No session '${text}' in this repository.`, "SESSION_NOT_FOUND", "Sessions are kept per repository; run this from inside the repository and check `deliveryiq session list --all`.");
   if (matches.length > 1) throw new UsageError(`'${text}' matches ${matches.length} sessions: ${matches.slice(0, 5).join(", ")}${matches.length > 5 ? ", ..." : ""}.`, { code: "SESSION_AMBIGUOUS", remediation: "Pass more characters of the id." });
   return matches[0];
 }
@@ -553,7 +553,7 @@ export function listSessions(repoKey, options = {}) {
 /** Case-insensitive substring search over title, branch, goal, run id and id. The query is never a pattern. */
 export function searchSessions(repoKey, query, options = {}) {
   const needle = String(query ?? "").trim().toLowerCase();
-  if (needle === "" || needle.length > 200) throw new UsageError("Search text must be 1 to 200 characters.", { code: "SESSION_QUERY_INVALID", remediation: "Usage: asterweave session search <text>" });
+  if (needle === "" || needle.length > 200) throw new UsageError("Search text must be 1 to 200 characters.", { code: "SESSION_QUERY_INVALID", remediation: "Usage: deliveryiq session search <text>" });
   const limit = Math.min(Math.max(Number.isInteger(options.limit) ? options.limit : SEARCH_DEFAULT, 1), SEARCH_MAX);
   const { sessions } = readAll(repoKey, options);
   const hits = [];
@@ -589,7 +589,7 @@ export function createSession(input, options = {}) {
       fs.mkdirSync(dir, { mode: 0o700 });
       break;
     } catch (error) {
-      if (error?.code !== "EEXIST" || attempt >= 5) throw sessionError(`Cannot create ${dir}: ${error?.message ?? error}`, "SESSION_CREATE_FAILED", "Check that the Asterweave user directory is writable.");
+      if (error?.code !== "EEXIST" || attempt >= 5) throw sessionError(`Cannot create ${dir}: ${error?.message ?? error}`, "SESSION_CREATE_FAILED", "Check that the DeliveryIQ user directory is writable.");
     }
   }
   const at = (options.now ?? isoNow)();

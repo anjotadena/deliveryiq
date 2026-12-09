@@ -1,9 +1,9 @@
-// `asterweave skill list|show|route`.
+// `deliveryiq skill list|show|route`.
 //
 // Read-only. list / show read SKILL.md files from the user, the (trusted) repository and the bundled plugin, and say which
 // definition WINS and from which source. route maps a request to a skill, an authorization scope and a workflow with a
 // deterministic rule set (no model call). Nothing is executed and nothing is installed: installing a downloaded skill goes
-// through `asterweave plugin install`, which owns trust and approval.
+// through `deliveryiq plugin install`, which owns trust and approval.
 //
 // Exit codes: 0 ok · 1 error (unknown skill, no route) · 2 usage.
 
@@ -17,16 +17,16 @@ import { repositoryIdentity, safeTrustStatus } from "../trust.mjs";
 import { defaultRepoPath, seams, stringOption } from "./shared.mjs";
 
 export const skillCommandMeta = Object.freeze({
-  summary: "List, show and route Asterweave skills (bug-fix, contribute, repo-audit, ...)",
+  summary: "List, show and route DeliveryIQ skills (bug-fix, contribute, repo-audit, ...)",
   boolean: ["json", "body", "failing-test"],
   options: ["json", "body", "path", "failing-test"],
 });
 
-const USAGE = "Usage: asterweave skill list [--json] | show <id|alias|asterweave:id> [--body] [--json] | route <request...> [--failing-test] [--json]";
+const USAGE = "Usage: deliveryiq skill list [--json] | show <id|alias|deliveryiq:id> [--body] [--json] | route <request...> [--failing-test] [--json]";
 const FLAGS = { list: ["json", "path"], show: ["json", "body", "path"], route: ["json", "path", "failing-test"] };
 
 export const skillHelpText = `${[
-  "asterweave skill - discover, inspect and route skills (read-only; nothing is executed or installed)",
+  "deliveryiq skill - discover, inspect and route skills (read-only; nothing is executed or installed)",
   "",
   USAGE,
   "",
@@ -35,10 +35,10 @@ export const skillHelpText = `${[
   "  route   which skill, scope (discovery|implement) and workflow a request selects, with the rule and signals that decided it",
   "",
   "Examples:",
-  "  asterweave skill show bug-fix",
-  "  asterweave skill route Fix issue 42",
-  "  asterweave skill route Audit this repository and find something I can contribute",
-  "  asterweave run start \"Search resets when I open a project and go back\" --workflow auto",
+  "  deliveryiq skill show bug-fix",
+  "  deliveryiq skill route Fix issue 42",
+  "  deliveryiq skill route Audit this repository and find something I can contribute",
+  "  deliveryiq run start \"Search resets when I open a project and go back\" --workflow auto",
   "JSON (stable):  list { ok, skills, aliases, shadowed, invalid, sources }  show { ok, via, skill, shadows }  route { ok, route }",
   "Exit codes: 0 ok · 1 unknown skill or no route · 2 usage",
 ].join("\n")}\n`;
@@ -95,7 +95,7 @@ function showCommand(ctx) {
   check(ctx, "show", rest, 1, 1);
   const { catalog } = catalogFor(ctx);
   const hit = resolveSkill(catalog, rest[0], { fs: ctx.fs });
-  if (!hit) throw new CliError(`No skill '${safe(rest[0], 60)}'.`, { code: "SKILL_NOT_FOUND", exitCode: EXIT.ERROR, remediation: "Run `asterweave skill list` to see the available skills." });
+  if (!hit) throw new CliError(`No skill '${safe(rest[0], 60)}'.`, { code: "SKILL_NOT_FOUND", exitCode: EXIT.ERROR, remediation: "Run `deliveryiq skill list` to see the available skills." });
   const { skill, via } = hit;
   const shadows = catalog.shadowed.filter((item) => item.id === skill.id);
   let body;
@@ -106,7 +106,7 @@ function showCommand(ctx) {
     return EXIT.OK;
   }
   const lines = [
-    `${skill.id}  [${skill.source}] ${skill.legacy ? "legacy definition (no versioned metadata)" : `asterweave-skill v${skill.metadata}`}${via === "alias" ? `  (resolved from alias ${safe(rest[0], 40)})` : ""}`,
+    `${skill.id}  [${skill.source}] ${skill.legacy ? "legacy definition (no versioned metadata)" : `deliveryiq-skill v${skill.metadata}`}${via === "alias" ? `  (resolved from alias ${safe(rest[0], 40)})` : ""}`,
     `file      ${skill.file}`,
     `about     ${skill.description}`,
     ...(skill.argumentHint ? [`argument  ${skill.argumentHint}`] : []),
@@ -132,14 +132,14 @@ function routeCommand(ctx) {
   const { catalog } = catalogFor(ctx);
   const route = routeIntent(rest.join(" "), { failingTest: ctx.options?.["failing-test"] === true });
   const hit = route.skill === null ? null : resolveSkill(catalog, route.skill, { fs: ctx.fs });
-  if (route.skill !== null && !hit) throw new CliError(`The request routes to '${route.skill}', which is not available in this catalog.`, { code: "SKILL_NOT_FOUND", exitCode: EXIT.ERROR, remediation: "Run `asterweave skill list`." });
+  if (route.skill !== null && !hit) throw new CliError(`The request routes to '${route.skill}', which is not available in this catalog.`, { code: "SKILL_NOT_FOUND", exitCode: EXIT.ERROR, remediation: "Run `deliveryiq skill list`." });
   const view = { ...route, source: hit?.skill.source ?? null, file: hit?.skill.file ?? null };
   if (ctx.options?.json === true) {
     write(ctx.stdout, `${stringifyJson({ ok: route.skill !== null, route: view })}\n`);
     return route.skill === null ? EXIT.ERROR : EXIT.OK;
   }
   if (route.skill === null) {
-    write(ctx.stdout, "No skill matches this request. Name one explicitly, for example: asterweave skill show bug-fix\n");
+    write(ctx.stdout, "No skill matches this request. Name one explicitly, for example: deliveryiq skill show bug-fix\n");
     return EXIT.ERROR;
   }
   const lines = [
@@ -153,7 +153,7 @@ function routeCommand(ctx) {
   return EXIT.OK;
 }
 
-/** Handler for `asterweave skill ...`. */
+/** Handler for `deliveryiq skill ...`. */
 export async function skillCommand(ctx) {
   ctx = { ...ctx, positionals: ctx.positionals ?? [] };
   const sub = ctx.positionals[0];

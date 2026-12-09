@@ -46,7 +46,7 @@ function makeRepoDir(root, name = "repo") {
 
 const GATE_COMMAND = "echo SENTINEL_GATE_COMMAND_TEXT";
 function writeGovernedRepo(dir) {
-  writeFileSync(join(dir, ".claude", "asterweave.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "t", command: GATE_COMMAND, source: "test" }] } }));
+  writeFileSync(join(dir, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "t", command: GATE_COMMAND, source: "test" }] } }));
   writeFileSync(join(dir, ".claude", "settings.json"), "{}");
   writeFileSync(join(dir, ".mcp.json"), "{}");
 }
@@ -65,7 +65,7 @@ describe("runDoctor: all green", () => {
       assert.equal(typeof item.reason, "string");
     }
     assert.match(byId(report, "github.auth").reason, /octo-dev/);
-    assert.equal(byId(report, "account.asterweave").reason, "unavailable: no hosted backend configured (local sessions unaffected)");
+    assert.equal(byId(report, "account.deliveryiq").reason, "unavailable: no hosted backend configured (local sessions unaffected)");
   });
 
   test("the temporary write probe is removed from the user directory", async () => {
@@ -181,14 +181,14 @@ describe("runDoctor: model provider is never a blocker", () => {
 });
 
 describe("runDoctor: user directory and configuration", () => {
-  test("a user directory that is really a file fails with an ASTERWEAVE_CONFIG_DIR hint", async () => {
+  test("a user directory that is really a file fails with an DELIVERYIQ_CONFIG_DIR hint", async () => {
     const box = sandbox();
     const filePath = join(box.root, "not-a-directory");
     writeFileSync(filePath, "x");
-    const report = await runDoctor(options(box, { env: { ...box.env, ASTERWEAVE_CONFIG_DIR: filePath } }));
+    const report = await runDoctor(options(box, { env: { ...box.env, DELIVERYIQ_CONFIG_DIR: filePath } }));
     const item = byId(report, "user-dir.writable");
     assert.equal(item.status, "FAIL");
-    assert.match(item.remediation, /ASTERWEAVE_CONFIG_DIR/);
+    assert.match(item.remediation, /DELIVERYIQ_CONFIG_DIR/);
     assert.equal(report.ok, false);
   });
 
@@ -247,7 +247,7 @@ describe("runDoctor: user directory and configuration", () => {
   test("an invalid repository adapter of the connected repo fails config.valid", async () => {
     const box = sandbox();
     const repo = makeRepoDir(box.root);
-    writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 2 }));
+    writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 2 }));
     const report = await runDoctor(options(box, { repoStatus: async () => ({ ok: true, connected: true, repository: "acme/widgets", branch: "main", path: repo }) }));
     assert.equal(byId(report, "config.valid").status, "FAIL");
     assert.match(byId(report, "config.valid").reason, /repo:/);
@@ -259,7 +259,7 @@ describe("runDoctor: repository", () => {
     const report = await runDoctor(options(sandbox()));
     const item = byId(report, "repo.connection");
     assert.equal(item.status, "WARN");
-    assert.equal(item.remediation, "asterweave repo connect");
+    assert.equal(item.remediation, "deliveryiq repo connect");
     assert.equal(byId(report, "repo.trust").status, "PASS");
     assert.equal(report.ok, true);
   });
@@ -271,7 +271,7 @@ describe("runDoctor: repository", () => {
     const item = byId(report, "repo.connection");
     assert.equal(item.status, "FAIL");
     assert.match(item.reason, /no longer exists/);
-    assert.match(item.remediation, /asterweave repo connect/);
+    assert.match(item.remediation, /deliveryiq repo connect/);
     assert.equal(report.ok, false);
   });
 
@@ -325,7 +325,7 @@ describe("runDoctor: repository trust", () => {
     assert.match(item.reason, /1 quality-gate command/);
     assert.match(item.reason, /1 Claude settings file/);
     assert.match(item.reason, /1 MCP server config/);
-    assert.match(item.remediation, /^Review the repository config, then run: asterweave trust grant --path /);
+    assert.match(item.remediation, /^Review the repository config, then run: deliveryiq trust grant --path /);
     assert.doesNotMatch(JSON.stringify(report), /SENTINEL_GATE_COMMAND_TEXT/);
     assert.equal(report.ok, true);
   });
@@ -477,7 +477,7 @@ describe("doctor command", () => {
     const warn = lines.findIndex((line) => /^WARN {2}model\.claude {2}/.test(line));
     assert.ok(warn >= 0);
     assert.match(lines[warn + 1], /^\s+-> Run: claude auth login/);
-    const pass = lines.findIndex((line) => /^PASS {2}account\.asterweave/.test(line));
+    const pass = lines.findIndex((line) => /^PASS {2}account\.deliveryiq/.test(line));
     assert.doesNotMatch(lines[pass + 1], /->/);
     assert.match(out, /Blocking problems found: \d+ PASS, \d+ WARN, 1 FAIL/);
     assert.equal(io.err(), "");

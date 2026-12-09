@@ -1,16 +1,16 @@
 ---
 sidebar_position: 8
 title: Polyglot and monorepo repositories
-description: How Asterweave scopes work in repositories with multiple stacks or packages.
+description: How DeliveryIQ scopes work in repositories with multiple stacks or packages.
 ---
 
 # Polyglot and monorepo repositories
 
-Asterweave builds a component map rather than treating a monorepo as one undifferentiated codebase: each changed path is associated with its local instructions, manifest, commands, owners, and runtime.
+DeliveryIQ builds a component map rather than treating a monorepo as one undifferentiated codebase: each changed path is associated with its local instructions, manifest, commands, owners, and runtime.
 
 - Component-level quality gates run first, then integration gates at shared contracts.
 - Not every stack rule pack loads into every subagent — only the ones relevant to the components actually touched.
-- `/asterweave:scaffold` sizes its output to this reality: a monorepo with genuinely distinct subsystems may end up with several scoped `.claude/rules/*.md` files (one per component) instead of one flat rule file, each with its own `paths` frontmatter.
+- `/deliveryiq:init` sizes its output to this reality: a monorepo with genuinely distinct subsystems may end up with several scoped `.claude/rules/*.md` files (one per component) instead of one flat rule file, each with its own `paths` frontmatter.
 
 ## Discovery order (applies to any stack, monorepo or not)
 
@@ -20,7 +20,7 @@ Asterweave builds a component map rather than treating a monorepo as one undiffe
 4. The actual commands CI and maintainers use — repository wrappers such as `tasks.ps1`, Make, npm scripts, or a Gradle wrapper are preferred over guessed defaults.
 5. Analogous production and test code, before choosing a pattern.
 
-For a stack with no dedicated rule pack, Asterweave follows repository-native patterns and official framework documentation rather than forcing a familiar architecture onto it.
+For a stack with no dedicated rule pack, DeliveryIQ follows repository-native patterns and official framework documentation rather than forcing a familiar architecture onto it.
 
 ## Command safety
 

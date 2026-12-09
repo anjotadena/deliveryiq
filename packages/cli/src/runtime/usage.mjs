@@ -1,5 +1,5 @@
 // Usage accounting: the `usage` ledger event, its validation, and the pure aggregation used by budgets and by
-// `asterweave usage`. Nothing here calls a model or touches the disk.
+// `deliveryiq usage`. Nothing here calls a model or touches the disk.
 //
 // A usage event (one per executor report that measured something):
 //   { type: "usage", node, attempt, source: "executor"|"tool"|"mcp",

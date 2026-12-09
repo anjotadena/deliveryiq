@@ -1,4 +1,4 @@
-// `asterweave config show [--json] [--path dir] [--runner v] [--github-host v] [--ui-color v]`.
+// `deliveryiq config show [--json] [--path dir] [--runner v] [--github-host v] [--ui-color v]`.
 // Shows the effective configuration with the origin of every key. Read-only.
 
 import path from "node:path";
@@ -11,11 +11,11 @@ import { defaultRepoPath, seams, stringOption } from "./shared.mjs";
 
 export const configCommandMeta = Object.freeze({ summary: "Show the effective configuration and where each value comes from", boolean: ["json", "strict"], options: ["json", "strict", "runner", "github-host", "ui-color", "path"] });
 
-const USAGE = "Usage: asterweave config show [--json] [--strict] [--path dir] [--runner local] [--github-host host] [--ui-color auto|always|never]";
+const USAGE = "Usage: deliveryiq config show [--json] [--strict] [--path dir] [--runner local] [--github-host host] [--ui-color auto|always|never]";
 /** Flag name -> configuration key. */
 const FLAG_KEYS = Object.freeze({ runner: "runner", "github-host": "github.host", "ui-color": "ui.color" });
 
-/** Handler for `asterweave config ...`. */
+/** Handler for `deliveryiq config ...`. */
 export async function configCommand(ctx) {
   const [sub, ...extra] = ctx.positionals ?? [];
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${extra[0]}'.`, { remediation: USAGE });
@@ -75,11 +75,11 @@ export function formatConfig(view, resolved) {
   lines.push("", `Precedence (lowest to highest): ${view.precedence.join(" < ")}`);
   if (view.repo) {
     if (view.repo.warning) lines.push(`Warning: ${safe(view.repo.warning)}`);
-    lines.push(`Repository: ${safe(view.repo.path)} (${view.repo.trusted ? "trusted" : `untrusted: ${safe(view.repo.trustReason)}`}${view.repo.hasAdapter ? "" : "; no .claude/asterweave.json"})`);
+    lines.push(`Repository: ${safe(view.repo.path)} (${view.repo.trusted ? "trusted" : `untrusted: ${safe(view.repo.trustReason)}`}${view.repo.hasAdapter ? "" : "; no .claude/deliveryiq.json"})`);
     if (view.repo.skipped.length > 0) {
       lines.push(
         `Note: repository config ${safe(view.repo.file)} was only partly applied: ${view.repo.skipped.map(safe).join(", ")} skipped because the repository is not trusted.`,
-        safe(suggestCommand("      Review it, then run: asterweave trust grant --path ", view.repo.path)),
+        safe(suggestCommand("      Review it, then run: deliveryiq trust grant --path ", view.repo.path)),
       );
     }
   }

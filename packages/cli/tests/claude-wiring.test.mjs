@@ -1,5 +1,5 @@
 // `run start <goal>` / `run resume` with the Claude runner, through the real loop and the scriptable fake claude (a REAL child
-// process). No network, no model. Temp user directories only (ASTERWEAVE_CONFIG_DIR).
+// process). No network, no model. Temp user directories only (DELIVERYIQ_CONFIG_DIR).
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -44,7 +44,7 @@ function repoDir() {
 function cliEnv(userDir, extra = {}) {
   const env = {};
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
-  return { ...env, ASTERWEAVE_CONFIG_DIR: userDir, ...extra };
+  return { ...env, DELIVERYIQ_CONFIG_DIR: userDir, ...extra };
 }
 
 /** A temp user directory with the shared repository trusted and a scenario for the fake claude. */
@@ -114,8 +114,8 @@ test("run start with the Claude runner: nodes complete with evidence, usage and 
   const seen = fx.record();
   assert.ok(seen.argv.join(" ").includes(`--resume ${SID}`));
   assert.ok(seen.argv.includes("--settings") && seen.argv.includes("--allowedTools"));
-  assert.equal(seen.env.ASTERWEAVE_RUN_ID, "w1");
-  assert.equal(seen.env.ASTERWEAVE_CONFIG_DIR, fx.userDir);
+  assert.equal(seen.env.DELIVERYIQ_RUN_ID, "w1");
+  assert.equal(seen.env.DELIVERYIQ_CONFIG_DIR, fx.userDir);
   assert.ok(existsSync(join(fx.dir("w1"), "claude", "settings.json")));
   const settings = JSON.parse(readFileSync(join(fx.dir("w1"), "claude", "settings.json"), "utf8"));
   assert.ok(settings.hooks.PreToolUse[0].hooks[0].command.endsWith("hook pre-tool-use"));
@@ -132,7 +132,7 @@ test("run start with the Claude runner: nodes complete with evidence, usage and 
 test("a rate-limit failure falls back to the next model, records route.fallback and retries the turn", async () => {
   const fx = await fixture(
     { protocol: true, recordLog: join(tempDir("aw-cw-log-"), "argv.jsonl"), sequence: [{ mode: "fail", stderr: "API Error: 429 rate limit exceeded\n" }, { mode: "success" }] },
-    { envExtra: { ASTERWEAVE_MODEL: "claude-sonnet-5-5", ASTERWEAVE_MODEL_FALLBACK: "claude-haiku-5-5" } },
+    { envExtra: { DELIVERYIQ_MODEL: "claude-sonnet-5-5", DELIVERYIQ_MODEL_FALLBACK: "claude-haiku-5-5" } },
   );
   const started = await runCmd(fx, ["start", "ship", "--run-id", "rl", "--json"]);
   assert.equal(started.code, 6, started.err + started.out);
@@ -147,7 +147,7 @@ test("a rate-limit failure falls back to the next model, records route.fallback 
 });
 
 test("an auth failure blocks the run with exit 1, a remediation and no fallback", async () => {
-  const fx = await fixture({ mode: "fail", stderr: "Invalid API key - Please run /login\n" }, { envExtra: { ASTERWEAVE_MODEL: "claude-sonnet-5-5", ASTERWEAVE_MODEL_FALLBACK: "claude-haiku-5-5" } });
+  const fx = await fixture({ mode: "fail", stderr: "Invalid API key - Please run /login\n" }, { envExtra: { DELIVERYIQ_MODEL: "claude-sonnet-5-5", DELIVERYIQ_MODEL_FALLBACK: "claude-haiku-5-5" } });
   const result = await runCmd(fx, ["start", "ship", "--run-id", "au", "--json"]);
   assert.equal(result.code, 1);
   assert.equal(result.body.status, "blocked");
@@ -264,7 +264,7 @@ test("untrusted repository: exit 4 and no run is created; missing claude: exit 1
   assert.equal(tooOld.error.code, "RUNNER_VERSION_UNSUPPORTED");
 });
 
-test("run start usage: a goal is required; the scripted runner stays behind ASTERWEAVE_DEV_EXECUTORS", async () => {
+test("run start usage: a goal is required; the scripted runner stays behind DELIVERYIQ_DEV_EXECUTORS", async () => {
   const fx = await fixture({ protocol: true });
   assert.equal((await runCmd(fx, ["start"])).code, 2);
   assert.equal((await runCmd(fx, ["start", "a", "b"])).code, 2);

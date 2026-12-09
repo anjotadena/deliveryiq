@@ -1,8 +1,8 @@
-// `asterweave plugin list|inspect|install|uninstall|enable|disable`.
+// `deliveryiq plugin list|inspect|install|uninstall|enable|disable`.
 //
 // list / inspect only PARSE Claude Code's plugin files (see runtime/plugins.mjs): they never run `claude`, never load plugin code
 // and never start a hook or server. install / uninstall / enable / disable are DELEGATED to `claude plugin ...` through the shared
-// admin runner and mutation envelope (see plugin-admin.mjs); Asterweave only maps scopes (global = Claude user, repo = Claude
+// admin runner and mutation envelope (see plugin-admin.mjs); DeliveryIQ only maps scopes (global = Claude user, repo = Claude
 // project, local is never written), checks the marketplace is already known, shows what will run, asks, verifies the result and
 // handles repository trust afterwards.
 //
@@ -26,19 +26,19 @@ export const pluginCommandMeta = Object.freeze({
   options: ["json", "scope", "path", "config", "yes", "trust", "keep-data"],
 });
 
-const USAGE = `Usage: asterweave plugin list [--scope global|repo|all] [--json] | inspect <id> [--json] | ${ADMIN_USAGE}`;
+const USAGE = `Usage: deliveryiq plugin list [--scope global|repo|all] [--json] | inspect <id> [--json] | ${ADMIN_USAGE}`;
 
 export const pluginHelpText = `${[
-  "asterweave plugin - Claude Code plugins (list and inspect parse files only; changes are delegated to `claude plugin`)",
+  "deliveryiq plugin - Claude Code plugins (list and inspect parse files only; changes are delegated to `claude plugin`)",
   "",
   USAGE,
   "",
-  "  list       installs and enabledPlugins per scope: global (Claude user), repo (Claude project), and local (shown, not managed by asterweave); never executes anything",
+  "  list       installs and enabledPlugins per scope: global (Claude user), repo (Claude project), and local (shown, not managed by deliveryiq); never executes anything",
   "  inspect    manifest summary from the installed cache directory: component counts by directory name, hook commands (they RUN CODE), MCP servers with warnings",
   ...ADMIN_HELP,
   "",
   "Scopes: global = Claude `user`, repo = Claude `project` (.claude/settings.json). Claude `local` scope is never written. Precedence between scopes is not verified:",
-  "they are listed separately and never merged. A repository change makes the repository untrusted until `asterweave trust grant` (or --trust on an exactly verified change).",
+  "they are listed separately and never merged. A repository change makes the repository untrusted until `deliveryiq trust grant` (or --trust on an exactly verified change).",
   "JSON (stable):",
   "  list       { ok, plugins: [{ id, name, marketplace, scope, claudeScope, installed, version, enabled, file, managed, note, trust, conflict }], marketplaces: [name], issues, precedence }",
   "  inspect    { ok, plugin: { id, scopes: [{ scope, installed, enabled, version, file, note }], inspection: { complete, manifest, components, hooks, mcpServers, issues, reason } } }",
@@ -87,7 +87,7 @@ function listCommand(ctx) {
     return EXIT.OK;
   }
   const lines = rows.length === 0 ? ["No plugins are installed or declared in the selected scope(s)."] : rows.map((row) => [
-    `${row.id}  [${row.scope}] ${row.file}${row.managed ? "" : "  (local, not managed by asterweave)"}`,
+    `${row.id}  [${row.scope}] ${row.file}${row.managed ? "" : "  (local, not managed by deliveryiq)"}`,
     `    installed: ${row.installed ? `yes${row.version ? ` (${row.version})` : ""}` : "no (declared only)"}  enabled: ${row.enabled === null ? "not declared" : row.enabled}${row.trust ? `  trust: ${row.trust}` : ""}`,
     ...(row.conflict ? [`    CONFLICT: ${row.conflict}`] : []),
   ].join("\n"));
@@ -105,7 +105,7 @@ function inspectCommand(ctx) {
   if (!isValidPluginId(wanted)) throw new UsageError(`'${safe(wanted)}' is not a valid plugin id (name or name@marketplace: letters, digits, . _ -).`, { remediation: USAGE });
   const state = readState(ctx, repoContext(ctx));
   const matches = state.rows.filter((row) => (wanted.includes("@") ? row.id === wanted : row.name === wanted));
-  if (matches.length === 0) throw new CliError(`No plugin '${safe(wanted)}' is installed or declared.`, { code: "PLUGIN_NOT_FOUND", remediation: "Run `asterweave plugin list` to see what is known." });
+  if (matches.length === 0) throw new CliError(`No plugin '${safe(wanted)}' is installed or declared.`, { code: "PLUGIN_NOT_FOUND", remediation: "Run `deliveryiq plugin list` to see what is known." });
   const ids = [...new Set(matches.map((row) => row.id))];
   if (ids.length > 1) throw new UsageError(`'${safe(wanted)}' matches ${ids.length} plugins (${ids.slice(0, 5).map((id) => safe(id)).join(", ")}).`, { remediation: "Use the full name@marketplace id." });
   const withPath = matches.find((row) => row.installPath !== null);
@@ -129,7 +129,7 @@ function inspectCommand(ctx) {
     lines.push(`components (by directory name): ${["skills", "agents", "commands", "hooks", "mcp"].map((k) => `${k} ${inspection.components[k]?.count ?? 0}`).join(", ")}`);
     if (inspection.hooks.length > 0) lines.push("HOOKS RUN CODE when the plugin is enabled:", ...inspection.hooks.map((h) => `  [${h.event}] ${h.command}`));
     if (inspection.mcpServers.length > 0) {
-      lines.push("MCP servers (started by Claude Code when enabled; asterweave did not start them):");
+      lines.push("MCP servers (started by Claude Code when enabled; deliveryiq did not start them):");
       for (const s of inspection.mcpServers) lines.push(`  ${s.name}  ${s.transport}  ${s.command ? `${s.command} ${s.args.join(" ")}`.trim() : s.url ?? "(no command)"}`, ...s.warnings.map((w) => `    ${w.level === "error" ? "Problem" : "Warning"}: ${w.message}`));
     }
     for (const issue of inspection.issues) lines.push(`Warning: ${issue}`);
@@ -140,7 +140,7 @@ function inspectCommand(ctx) {
   return EXIT.OK;
 }
 
-/** Handler for `asterweave plugin ...`. */
+/** Handler for `deliveryiq plugin ...`. */
 export async function pluginCommand(ctx) {
   ctx = { ...ctx, positionals: ctx.positionals ?? [] };
   const sub = ctx.positionals[0];

@@ -50,7 +50,7 @@ test("the frame shows header, banner, welcome, hint strip, footer and a persiste
   const h = harness();
   await h.ready;
   const lines = h.last().split("\n");
-  assert.equal(lines[0], "Asterweave v1.2.3 | acme/widgets (main)   /help · Esc to close");
+  assert.equal(lines[0], "DeliveryIQ v1.2.3 | acme/widgets (main)   /help · Esc to close");
   assert.ok(lines.includes("✓ Runner: Local"));
   assert.ok(lines.includes("Welcome to widgets. How can I help today?"));
   assert.ok(lines.includes("/commands show commands   /context usage   @context add context (e.g. @repo)"));
@@ -282,7 +282,7 @@ test("sign-in screen matches the reference: title, provider picker, browser note
   assert.ok(screen.includes("Esc cancel"));
   const narrow = stripAnsi(renderSignInScreen({ width: 60, style: plain }));
   for (const line of narrow.split("\n")) assert.ok([...line].length <= 60, line);
-  assert.ok(narrow.includes("A browser will open to authorize Asterweave."), "the note wraps instead of truncating");
+  assert.ok(narrow.includes("A browser will open to authorize DeliveryIQ."), "the note wraps instead of truncating");
 });
 
 test("banner lines add the model and account-plane lines after the runner line", () => {
@@ -292,7 +292,7 @@ test("banner lines add the model and account-plane lines after the runner line",
     "✓ Repo: acme/widgets (main)",
     "✓ Runner: Local",
     "✓ Model: Claude Code · claude.ai",
-    "Asterweave account: unavailable (local session)",
+    "DeliveryIQ account: unavailable (local session)",
   ]);
   assert.ok(lines.includes("! Model provider: x"));
   assert.ok(lines.includes("Claude Code · local"));

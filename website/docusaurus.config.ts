@@ -2,10 +2,10 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-const REPO_URL = 'https://github.com/anjotadena/asterweave';
+const REPO_URL = 'https://github.com/anjotadena/deliveryiq';
 
 // The public path depends on the host: GitHub Pages serves this as a project site under
-// /asterweave/, while Vercel (and any root-domain host) serves it from /. A baseUrl that does not
+// /deliveryiq/, while Vercel (and any root-domain host) serves it from /. A baseUrl that does not
 // match the host breaks every asset URL, so it is resolved per build rather than hardcoded.
 // Vercel sets VERCEL=1 in all of its build environments; DOCUSAURUS_URL and DOCUSAURUS_BASE_URL
 // override both explicitly for any other host.
@@ -16,10 +16,10 @@ const siteUrl =
   process.env.DOCUSAURUS_URL ??
   (isVercel && vercelDomain ? `https://${vercelDomain}` : 'https://anjotadena.github.io');
 
-const siteBaseUrl = process.env.DOCUSAURUS_BASE_URL ?? (isVercel ? '/' : '/asterweave/');
+const siteBaseUrl = process.env.DOCUSAURUS_BASE_URL ?? (isVercel ? '/' : '/deliveryiq/');
 
 const config: Config = {
-  title: 'Asterweave',
+  title: 'DeliveryIQ',
   tagline: 'Graph paths woven into reliable delivery.',
   favicon: 'img/favicon.ico',
 
@@ -32,7 +32,7 @@ const config: Config = {
 
   // Deployed by .github/workflows/docs.yml via actions/deploy-pages, not `docusaurus deploy`.
   organizationName: 'anjotadena',
-  projectName: 'asterweave',
+  projectName: 'deliveryiq',
   trailingSlash: false,
 
   onBrokenLinks: 'throw',
@@ -74,12 +74,12 @@ const config: Config = {
   ],
 
   themeConfig: {
-    image: 'img/asterweave.png',
+    image: 'img/deliveryiq.png',
     metadata: [
       {
         name: 'description',
         content:
-          'Asterweave is a Claude Code plugin that turns feature and defect delivery into an evidence-driven graph with bounded repair loops, repository-aware agents, and issue-to-PR automation.',
+          'DeliveryIQ is a Claude Code plugin that turns feature and defect delivery into an evidence-driven graph with bounded repair loops, repository-aware agents, and issue-to-PR automation.',
       },
     ],
     colorMode: {
@@ -87,10 +87,10 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'Asterweave',
+      title: 'DeliveryIQ',
       logo: {
-        alt: 'Asterweave logo',
-        src: 'img/asterweave.png',
+        alt: 'DeliveryIQ logo',
+        src: 'img/deliveryiq.png',
       },
       items: [
         {
@@ -128,7 +128,7 @@ const config: Config = {
           title: 'Docs',
           items: [
             {label: 'Getting started', to: '/getting-started/installation'},
-            {label: 'Using Asterweave', to: '/usage/overview'},
+            {label: 'Using DeliveryIQ', to: '/usage/overview'},
             {label: 'Commands', to: '/commands/overview'},
             {label: 'Architecture', to: '/architecture/overview'},
           ],
@@ -138,7 +138,7 @@ const config: Config = {
           items: [
             {label: 'Agents', to: '/agents/overview'},
             {label: 'Hooks', to: '/hooks/overview'},
-            {label: 'Configuration', to: '/configuration/asterweave-json'},
+            {label: 'Configuration', to: '/configuration/deliveryiq-json'},
             {label: 'Troubleshooting', to: '/troubleshooting/common-issues'},
           ],
         },
@@ -152,7 +152,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} AT Digital Labs. Asterweave is released under the MIT License.`,
+      copyright: `Copyright © ${new Date().getFullYear()} AT Digital Labs. DeliveryIQ is released under the MIT License.`,
     },
     prism: {
       theme: prismThemes.github,

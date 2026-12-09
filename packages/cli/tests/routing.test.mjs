@@ -20,7 +20,7 @@ const configOf = (user, env = {}) => {
   const dir = tempDir("aw-route-");
   mkdirSync(dir, { recursive: true });
   if (user !== undefined) writeFileSync(join(dir, "config.json"), JSON.stringify(user));
-  return routingFromEntries(resolveConfig({ env: { ASTERWEAVE_CONFIG_DIR: dir, ...env } }).entries);
+  return routingFromEntries(resolveConfig({ env: { DELIVERYIQ_CONFIG_DIR: dir, ...env } }).entries);
 };
 
 // --- config keys ------------------------------------------------------------------------------------------------------
@@ -29,11 +29,11 @@ test("model config keys: defaults are unset, user nested spelling and env both w
   assert.deepEqual(configOf(undefined), { default: null, effort: null, fallback: [], stages: {} });
   const user = configOf({ model: { default: "claude-sonnet-5-5", effort: "high", fallback: ["claude-opus-5-5"], stages: { plan: "claude-opus-5-5" } } });
   assert.deepEqual(user, { default: "claude-sonnet-5-5", effort: "high", fallback: ["claude-opus-5-5"], stages: { plan: "claude-opus-5-5" } });
-  const env = configOf({ model: { default: "claude-sonnet-5-5" } }, { ASTERWEAVE_MODEL: "claude-haiku-5-5", ASTERWEAVE_MODEL_FALLBACK: "claude-opus-5-5, my-custom.model", ASTERWEAVE_MODEL_STAGE_SUBMIT_PR: "claude-haiku-5-5", ASTERWEAVE_MODEL_EFFORT: "max" });
+  const env = configOf({ model: { default: "claude-sonnet-5-5" } }, { DELIVERYIQ_MODEL: "claude-haiku-5-5", DELIVERYIQ_MODEL_FALLBACK: "claude-opus-5-5, my-custom.model", DELIVERYIQ_MODEL_STAGE_SUBMIT_PR: "claude-haiku-5-5", DELIVERYIQ_MODEL_EFFORT: "max" });
   assert.deepEqual(env, { default: "claude-haiku-5-5", effort: "max", fallback: ["claude-opus-5-5", "my-custom.model"], stages: { "submit-pr": "claude-haiku-5-5" } });
 
   for (const key of STAGE_NODES) assert.ok(KNOWN_KEYS[`model.stages.${key}`], key);
-  assert.equal(ENV_NAMES["model.stages.resolve-review-comments"], "ASTERWEAVE_MODEL_STAGE_RESOLVE_REVIEW_COMMENTS");
+  assert.equal(ENV_NAMES["model.stages.resolve-review-comments"], "DELIVERYIQ_MODEL_STAGE_RESOLVE_REVIEW_COMMENTS");
   assert.ok(Object.keys(KNOWN_KEYS).filter((key) => key.startsWith("model.")).every((key) => KNOWN_KEYS[key].repo !== true), "a repository cannot choose the model");
 
   for (const [key, value] of [["model.default", "Bad Model"], ["model.effort", "extreme"], ["model.fallback", "a,b,c,d,e"], ["model.fallback", "a,a"], ["model.fallback", ""], ["model.fallback", [1]], ["model.stages.plan", "x y"]]) {

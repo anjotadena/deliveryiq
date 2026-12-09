@@ -33,7 +33,7 @@ const MESSAGES = {
   overloaded: ["the model service is overloaded", "Retry later, or fall back to another model."],
   "5xx": ["the model service returned a server error", "Retry later, or fall back to another model."],
   timeout: ["the claude turn timed out", "Raise the deadline or retry; a fallback model may help."],
-  auth: ["claude is not authenticated", "Log in with claude itself (claude auth login or /login inside claude); Asterweave does not hold provider credentials."],
+  auth: ["claude is not authenticated", "Log in with claude itself (claude auth login or /login inside claude); DeliveryIQ does not hold provider credentials."],
   offline: ["claude could not reach the network", "Check the connection and proxy settings, then retry."],
   "not-installed": ["claude is not installed or not on PATH", "Install Claude Code and make sure `claude` is a native executable on PATH."],
   "version-unsupported": ["the installed claude is too old (or its version is unknown)", "Update Claude Code. The minimum version (2.1.0) is a conservative guess, not a documented requirement."],

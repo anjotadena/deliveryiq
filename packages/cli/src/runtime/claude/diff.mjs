@@ -24,7 +24,7 @@ function canonical(value) {
 /**
  * @param {string|null} text  File content; null = the file does not exist.
  * @param {{collections?: string[], only?: string[]|null}} [options]  `only`: keep just these top-level keys (a file Claude Code also
- *   uses for its own bookkeeping, such as ~/.claude.json, is judged on the subtree Asterweave asked for).
+ *   uses for its own bookkeeping, such as ~/.claude.json, is judged on the subtree DeliveryIQ asked for).
  * @returns {{state: "missing"|"ok"|"invalid", units: Map<string, string>, values: Map<string, unknown>}}
  */
 export function parseUnits(text, { collections = [], only = null } = {}) {

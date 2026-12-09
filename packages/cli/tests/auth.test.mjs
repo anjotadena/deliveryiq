@@ -242,8 +242,8 @@ test("claude timeout is reported as unparseable status, not a crash", async () =
 
 // --- Account plane and aggregate ------------------------------------------------------------
 
-test("asterweave account is always unavailable and informational", () => {
-  assert.deepEqual(probeAccount(), { plane: "asterweave", status: "unavailable", code: "ACCOUNT_UNAVAILABLE", reason: "no hosted backend configured", remediation: null });
+test("deliveryiq account is always unavailable and informational", () => {
+  assert.deepEqual(probeAccount(), { plane: "deliveryiq", status: "unavailable", code: "ACCOUNT_UNAVAILABLE", reason: "no hosted backend configured", remediation: null });
 });
 
 function bothSpawn({ gh, claude }) {
@@ -256,7 +256,7 @@ test("authStatus: ok follows GitHub only; model/account never flip it", async ()
   const loggedOut = await authStatus({ env: sandbox.env, exists, spawn: bothSpawn({ gh: healthyGh, claude: { stdout: JSON.stringify({ loggedIn: false }) } }) });
   assert.equal(loggedOut.ok, true);
   assert.equal(loggedOut.planes.model.code, "CLAUDE_NOT_AUTHENTICATED");
-  assert.equal(loggedOut.planes.asterweave.status, "unavailable");
+  assert.equal(loggedOut.planes.deliveryiq.status, "unavailable");
   const ghDown = await authStatus({ env: sandbox.env, exists, spawn: bothSpawn({ gh: { stdout: ghHosts({}) }, claude: { stdout: claudeStatus() } }) });
   assert.equal(ghDown.ok, false);
   assert.equal(ghDown.planes.model.status, "ok");
@@ -278,7 +278,7 @@ test("probeAll returns the three planes and never spawns doctor, -p, or token fl
   const sandbox = makeSandbox();
   const spawn = bothSpawn({ gh: { stdout: ghHosts({ "github.com": [ghEntry()] }) }, claude: { stdout: claudeStatus() } });
   const planes = await probeAll({ env: sandbox.env, exists, spawn });
-  assert.deepEqual(Object.keys(planes).sort(), ["asterweave", "github", "model"]);
+  assert.deepEqual(Object.keys(planes).sort(), ["deliveryiq", "github", "model"]);
   assert.equal(spawn.calls.length, 2);
   for (const { args, options } of spawn.calls) {
     const argv = args.join(" ");
@@ -300,8 +300,8 @@ test("credential references round-trip and contain only the allowed fields", () 
   assert.deepEqual(readCredentials({ env }), {});
   saveReference("github", GITHUB_REF, { env });
   saveReference("model", MODEL_REF, { env });
-  saveReference("asterweave", { provider: "asterweave", state: "unavailable" }, { env });
-  assert.deepEqual(readCredentials({ env }), { github: GITHUB_REF, model: MODEL_REF, asterweave: { provider: "asterweave", state: "unavailable" } });
+  saveReference("deliveryiq", { provider: "deliveryiq", state: "unavailable" }, { env });
+  assert.deepEqual(readCredentials({ env }), { github: GITHUB_REF, model: MODEL_REF, deliveryiq: { provider: "deliveryiq", state: "unavailable" } });
   const raw = JSON.parse(readFileSync(credentialsFile, "utf8"));
   assert.deepEqual(Object.keys(raw.references.github).sort(), ["account", "host", "provider", "source", "verifiedAt"]);
   assert.ok(!TOKEN_SHAPED.test(JSON.stringify(raw)));
@@ -327,7 +327,7 @@ test("references reject unknown keys (e.g. token), wrong provider/source, and no
   assert.throws(() => saveReference("github", { ...GITHUB_REF, provider: "model" }, { env }), /provider/);
   assert.throws(() => saveReference("github", { ...GITHUB_REF, host: 5 }, { env }), /string/);
   assert.throws(() => saveReference("github", { ...GITHUB_REF, host: undefined }, { env }), /requires 'host'/);
-  assert.throws(() => saveReference("asterweave", { provider: "asterweave", state: "ready" }, { env }), /unavailable/);
+  assert.throws(() => saveReference("deliveryiq", { provider: "deliveryiq", state: "ready" }, { env }), /unavailable/);
   assert.throws(() => saveReference("bogus", {}, { env }), /Unknown credential plane/);
   assert.equal(existsSync(credentialsFile), false);
 });
@@ -373,6 +373,6 @@ test("logoutPlan drops only the reference, prints the provider command, spawns n
 
 test("logoutPlan rejects unknown planes and unsafe hosts (exit 2)", () => {
   const { env } = makeSandbox();
-  assert.throws(() => logoutPlan("asterweave", { env }), (error) => error.exitCode === EXIT.USAGE);
+  assert.throws(() => logoutPlan("deliveryiq", { env }), (error) => error.exitCode === EXIT.USAGE);
   assert.throws(() => logoutPlan("github", { env, host: "-h; rm -rf" }), (error) => error.exitCode === EXIT.USAGE);
 });

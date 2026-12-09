@@ -38,7 +38,7 @@ function makeRepo({ gates = true, settings = false } = {}) {
   const dir = tempDir("aw-cmd-repo-");
   mkdirSync(join(dir, ".claude"), { recursive: true });
   if (gates) {
-    writeFileSync(join(dir, ".claude", "asterweave.json"), JSON.stringify({ version: 1, provider: { workItems: "github" }, qualityGates: { required: [{ id: "unit", command: "SECRET_CMD_MARKER --run", source: "test" }] } }));
+    writeFileSync(join(dir, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, provider: { workItems: "github" }, qualityGates: { required: [{ id: "unit", command: "SECRET_CMD_MARKER --run", source: "test" }] } }));
   }
   if (settings) writeFileSync(join(dir, ".claude", "settings.json"), "{}");
   return dir;
@@ -54,7 +54,7 @@ test("auth status (text) prints the three masked planes and exits 0 when GitHub 
   assert.equal(err, "");
   assert.match(out, /^GitHub: signed in as octo-dev \(github\.com\) scopes ok$/m);
   assert.match(out, /^Model provider \(Claude Code\): signed in as an\*\*\*@e\*\*\*\.com \(claude\.ai\)$/m);
-  assert.match(out, /^Asterweave account: unavailable \(no hosted backend configured\)$/m);
+  assert.match(out, /^DeliveryIQ account: unavailable \(no hosted backend configured\)$/m);
   assert.ok(!out.includes("anjo@example.com"));
   assert.ok(!out.includes("\x1b"));
   for (const call of spawn.calls) {
@@ -70,9 +70,9 @@ test("auth status --json is one JSON object with the planes and an empty stderr"
   assert.equal(err, "");
   const body = JSON.parse(out);
   assert.equal(body.ok, true);
-  assert.deepEqual(Object.keys(body.planes).sort(), ["asterweave", "github", "model"]);
+  assert.deepEqual(Object.keys(body.planes).sort(), ["deliveryiq", "github", "model"]);
   assert.equal(body.planes.github.account, "octo-dev");
-  assert.equal(body.planes.asterweave.status, "unavailable");
+  assert.equal(body.planes.deliveryiq.status, "unavailable");
   assert.ok(!TOKEN_SHAPED.test(out));
 });
 
@@ -110,12 +110,12 @@ test("auth status: gh not installed -> exit 3; model sign-in missing is a warnin
   assert.match(noModel.out, /claude auth login/);
 });
 
-test("auth status honours --host and ASTERWEAVE_GITHUB_HOST", async () => {
+test("auth status honours --host and DELIVERYIQ_GITHUB_HOST", async () => {
   const sandbox = makeSandbox();
   const hosts = ghHosts({ "ghe.example.com": [ghEntry({ host: "ghe.example.com", login: "corp" })] });
   const viaFlag = await run(["auth", "status", "--host", "ghe.example.com"], sandbox, { spawn: statusSpawn({ gh: hosts }), exists });
   assert.match(viaFlag.out, /signed in as corp \(ghe\.example\.com\)/);
-  const viaEnv = await run(["auth", "status"], { ...sandbox, env: { ...sandbox.env, ASTERWEAVE_GITHUB_HOST: "ghe.example.com" } }, { spawn: statusSpawn({ gh: hosts }), exists });
+  const viaEnv = await run(["auth", "status"], { ...sandbox, env: { ...sandbox.env, DELIVERYIQ_GITHUB_HOST: "ghe.example.com" } }, { spawn: statusSpawn({ gh: hosts }), exists });
   assert.match(viaEnv.out, /signed in as corp \(ghe\.example\.com\)/);
 });
 
@@ -168,7 +168,7 @@ test("auth login picker: GitHub (recommended) is first, shows the browser note, 
   const screen = term.text();
   assert.match(screen, /> .*GitHub \(recommended\)/);
   assert.match(screen, /Browser sign-in/);
-  assert.match(screen, /A browser will open to authorize Asterweave\. After approval, return here to continue\./);
+  assert.match(screen, /A browser will open to authorize DeliveryIQ\. After approval, return here to continue\./);
   assert.match(screen, /\x1b\[\?1049l/, "alternate screen left before the hand-off");
   assert.ok(spawn.calls.find((call) => isLogin(call.args)).args.includes("-h"));
   assert.ok(existsSync(sandbox.credentialsFile));
@@ -268,9 +268,9 @@ test("auth logout drops only the reference, never spawns, and prints the provide
   const spawn = fakeSpawn(() => assert.fail("logout must never spawn a provider command"));
   const github = await run(["auth", "logout", "github"], sandbox, { spawn, exists });
   assert.equal(github.code, 0);
-  assert.equal(github.out, "Removed Asterweave's stored reference (no provider sign-out performed).\nTo sign out of GitHub run: gh auth logout -h ghe.example.com\n");
+  assert.equal(github.out, "Removed DeliveryIQ's stored reference (no provider sign-out performed).\nTo sign out of GitHub run: gh auth logout -h ghe.example.com\n");
   const model = await run(["auth", "logout", "model"], sandbox, { spawn, exists });
-  assert.match(model.out, /^Removed Asterweave's stored reference \(no provider sign-out performed\)\.\nTo sign out of Claude Code run: claude auth logout\n$/);
+  assert.match(model.out, /^Removed DeliveryIQ's stored reference \(no provider sign-out performed\)\.\nTo sign out of Claude Code run: claude auth logout\n$/);
   assert.equal(spawn.calls.length, 0);
   const left = readCredentials({ env: sandbox.env });
   assert.equal(left.github, undefined);
@@ -284,13 +284,13 @@ test("auth logout --json and --host; repeated logout reports nothing was stored"
   assert.deepEqual(JSON.parse(first.out), { ok: true, plane: "github", droppedReference: true, providerCommand: "gh auth logout -h github.com" });
   assert.equal(first.err, "");
   const again = await run(["auth", "logout", "github"], sandbox);
-  assert.match(again.out, /^No Asterweave reference was stored \(no provider sign-out performed\)\./);
+  assert.match(again.out, /^No DeliveryIQ reference was stored \(no provider sign-out performed\)\./);
   assert.deepEqual(JSON.parse((await run(["auth", "logout", "model", "--json"], sandbox)).out), { ok: true, plane: "model", droppedReference: true, providerCommand: "claude auth logout" });
 });
 
 test("auth logout/unknown subcommands are usage errors (exit 2)", async () => {
   const sandbox = makeSandbox();
-  for (const argv of [["auth", "logout"], ["auth", "logout", "asterweave"], ["auth"], ["auth", "frob"], ["auth", "logout", "github", "extra"], ["auth", "logout", "model", "--host", "x.com"], ["auth", "status", "extra"]]) {
+  for (const argv of [["auth", "logout"], ["auth", "logout", "deliveryiq"], ["auth"], ["auth", "frob"], ["auth", "logout", "github", "extra"], ["auth", "logout", "model", "--host", "x.com"], ["auth", "status", "extra"]]) {
     assert.equal((await run(argv, sandbox)).code, 2, argv.join(" "));
   }
   const json = await run(["auth", "logout", "--json"], sandbox);
@@ -304,7 +304,7 @@ test("config show --json lists every key with its origin (default, user, env, fl
   const sandbox = makeSandbox();
   writeFileSync(join(sandbox.userDir, "config.json"), JSON.stringify({ ui: { color: "never" }, github: { host: "ghe.example.com" } }));
   const cwd = tempDir("aw-cmd-cwd-");
-  const env = { ...sandbox.env, ASTERWEAVE_GITHUB_HOST: "env.example.com" };
+  const env = { ...sandbox.env, DELIVERYIQ_GITHUB_HOST: "env.example.com" };
   const { code, out, err } = await run(["config", "show", "--json", "--ui-color", "always"], { ...sandbox, env, root: cwd });
   assert.equal(code, 0);
   assert.equal(err, "");
@@ -312,7 +312,7 @@ test("config show --json lists every key with its origin (default, user, env, fl
   assert.equal(body.ok, true);
   assert.deepEqual(body.precedence, ["default", "user", "repo", "env", "flag"]);
   assert.deepEqual(body.entries.runner, { value: "local", origin: "default" });
-  assert.deepEqual(body.entries["github.host"], { value: "env.example.com", origin: "env:ASTERWEAVE_GITHUB_HOST" });
+  assert.deepEqual(body.entries["github.host"], { value: "env.example.com", origin: "env:DELIVERYIQ_GITHUB_HOST" });
   assert.deepEqual(body.entries["ui.color"], { value: "always", origin: "flag" });
   const userOnly = JSON.parse((await run(["config", "show", "--json"], { ...sandbox, root: cwd })).out);
   assert.equal(userOnly.entries["github.host"].origin, `user:${join(sandbox.userDir, "config.json")}`);
@@ -342,12 +342,12 @@ test("config show uses the connected repository and skips executable fields whil
   assert.deepEqual(untrusted.repo.skipped, ["qualityGates.required"]);
   assert.deepEqual(untrusted.entries["qualityGates.required"], { value: [], origin: "default" });
   assert.equal(untrusted.entries["provider.workItems"].value, "github");
-  assert.equal(untrusted.entries["provider.workItems"].origin, `repo:${join(repo, ".claude", "asterweave.json")}`);
+  assert.equal(untrusted.entries["provider.workItems"].origin, `repo:${join(repo, ".claude", "deliveryiq.json")}`);
   assert.ok(!JSON.stringify(untrusted).includes("SECRET_CMD_MARKER"));
 
   const text = (await run(["config", "show"], { ...sandbox, root: elsewhere })).out;
   assert.match(text, /skipped because the repository is not trusted/);
-  assert.match(text, /asterweave trust grant --path/);
+  assert.match(text, /deliveryiq trust grant --path/);
   assert.ok(!text.includes("SECRET_CMD_MARKER"));
 
   assert.equal((await run(["trust", "grant", "--path", repo], sandbox)).code, 0);
@@ -378,7 +378,7 @@ test("config show errors: invalid user config and flags -> exit 5; usage problem
   const text = await run(["config", "show"], { ...sandbox, root: cwd });
   assert.equal(text.code, 5);
   assert.equal(text.out, "");
-  assert.match(text.err, /^Asterweave config error:/);
+  assert.match(text.err, /^DeliveryIQ config error:/);
   const json = await run(["config", "show", "--json"], { ...sandbox, root: cwd });
   assert.equal(json.code, 5);
   assert.equal(json.err, "");
@@ -439,10 +439,10 @@ test("trust text mode lists counts and file names, never command text, and says 
   const { code, out } = await run(["trust", "grant", "--path", repo], sandbox);
   assert.equal(code, 0);
   assert.match(out, /Executable repository config found:/);
-  assert.match(out, /1\s+quality-gate command\(s\)\s+in \.claude\/asterweave\.json/);
+  assert.match(out, /1\s+quality-gate command\(s\)\s+in \.claude\/deliveryiq\.json/);
   assert.match(out, /1\s+Claude Code settings file\(s\)\s+in \.claude\/settings\.json/);
   assert.match(out, /1\s+MCP server config\s+in \.mcp\.json/);
-  assert.match(out, /Granting trust allows Asterweave to run the repository's quality-gate commands/);
+  assert.match(out, /Granting trust allows DeliveryIQ to run the repository's quality-gate commands/);
   assert.match(out, /Trusted /);
   assert.ok(!out.includes("SECRET_CMD_MARKER"));
   assert.ok(!(await run(["trust", "status", "--path", repo], sandbox)).out.includes("SECRET_CMD_MARKER"));
@@ -533,7 +533,7 @@ test("exit 4: a command needing executable repo config on an untrusted repositor
   const err1 = sink();
   assert.equal(await runCli(["run-gates"], { stdout: run1, stderr: err1, env: sandbox.env }, { commands: registry }), 4);
   assert.match(err1.text(), /untrusted/);
-  assert.match(err1.text(), /asterweave trust grant --path/);
+  assert.match(err1.text(), /deliveryiq trust grant --path/);
   assert.equal(run1.text(), "");
   const json = sink();
   assert.equal(await runCli(["run-gates", "--json"], { stdout: json, stderr: sink(), env: sandbox.env }, { commands: registry }), 4);
@@ -552,9 +552,9 @@ test("help lists commands and the stable exit-code table", async () => {
   for (const argv of [["help"], ["--help"], ["-h"]]) {
     const { code, out } = await run(argv, sandbox);
     assert.equal(code, 0);
-    assert.match(out, /^Usage: asterweave <command>/);
+    assert.match(out, /^Usage: deliveryiq <command>/);
     for (const name of ["doctor", "repo", "auth", "config", "trust"]) assert.match(out, new RegExp(`^  ${name}\\s`, "m"));
-    assert.match(out, /Run `asterweave` with no command/);
+    assert.match(out, /Run `deliveryiq` with no command/);
     assert.match(out, /Exit codes:/);
     for (const row of [/^ {2}0 {4}ok/m, /^ {2}1 {4}error, or any doctor check FAIL/m, /^ {2}2 {4}usage error/m, /^ {2}3 {4}authentication/m, /^ {2}4 {4}repository trust/m, /^ {2}5 {4}configuration invalid/m, /^ {2}130 {2}interrupted/m]) assert.match(out, row);
   }
@@ -568,7 +568,7 @@ test("help <command> and <command> --help print usage, JSON shape and exit codes
     assert.equal(viaHelp.code, 0);
     assert.equal(viaFlag.code, 0);
     assert.equal(viaHelp.out, viaFlag.out);
-    assert.match(viaHelp.out, new RegExp(`Usage: asterweave ${name}`));
+    assert.match(viaHelp.out, new RegExp(`Usage: deliveryiq ${name}`));
     assert.match(viaHelp.out, /Exit codes: /);
   }
   assert.match((await run(["help", "auth"], sandbox)).out, /gh auth logout -h <host>/);
@@ -580,7 +580,7 @@ test("help <command> and <command> --help print usage, JSON shape and exit codes
 
 // --- launch dispatch ------------------------------------------------------------------------
 
-test("bare asterweave in a non-TTY -> exit 2 'interactive mode requires a TTY' (JSON envelope with --json is not offered bare)", async () => {
+test("bare deliveryiq in a non-TTY -> exit 2 'interactive mode requires a TTY' (JSON envelope with --json is not offered bare)", async () => {
   const sandbox = makeSandbox();
   const { code, out, err } = await run([], sandbox);
   assert.equal(code, 2);
@@ -588,7 +588,7 @@ test("bare asterweave in a non-TTY -> exit 2 'interactive mode requires a TTY' (
   assert.match(err, /interactive mode requires a TTY; use --json or a TTY terminal/);
 });
 
-test("bare asterweave in a TTY runs launchCommand(ctx) lazily and returns its exit code", async () => {
+test("bare deliveryiq in a TTY runs launchCommand(ctx) lazily and returns its exit code", async () => {
   const sandbox = makeSandbox();
   let seen;
   const registry = registerAllCommands(new Map(), { loadLaunch: async () => ({ launchCommand: async (ctx) => { seen = ctx; return 42; } }) });
@@ -609,7 +609,7 @@ test("launch fallback: no launch module -> usage on stdout and exit 0 (TTY only)
     const term = fakeTerminal();
     const code = await runCli([], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env: sandbox.env, cwd: sandbox.root }, { commands: registry });
     assert.equal(code, 0);
-    assert.match(term.text(), /^Usage: asterweave <command>/);
+    assert.match(term.text(), /^Usage: deliveryiq <command>/);
     assert.equal(term.errText(), "");
   }
   // The TTY guard comes first: the loader is never consulted without a terminal.

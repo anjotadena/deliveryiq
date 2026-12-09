@@ -1,4 +1,4 @@
-// Autonomy policy. The ONLY source is `<userDir>/policy.json`: repository files (.claude/asterweave.json,
+// Autonomy policy. The ONLY source is `<userDir>/policy.json`: repository files (.claude/deliveryiq.json,
 // CLAUDE.md, anything under the workspace) can never grant autonomy or pre-authorize an operation.
 //
 //   { "v": 1,

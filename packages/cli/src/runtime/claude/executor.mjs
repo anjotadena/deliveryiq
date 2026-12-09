@@ -88,13 +88,13 @@ export function finalBlocks(text) {
 
 /**
  * The prompt of one turn (stdin). The `Node:` / `Required evidence:` lines are a contract the fake claude of the tests parses.
- * `memory` (context.mjs) is the delimited <asterweave-memory> section; it comes AFTER those lines and every stored line in it is
+ * `memory` (context.mjs) is the delimited <deliveryiq-memory> section; it comes AFTER those lines and every stored line in it is
  * prefixed, so historical text can never take their place.
  */
 export function buildPrompt(observation, graphNode, memory = null) {
   const evidence = graphNode?.evidence ?? [];
   const lines = [
-    "You are working on one stage of an Asterweave run. Do the work with your own tools, then report.",
+    "You are working on one stage of a DeliveryIQ run. Do the work with your own tools, then report.",
     "",
     `Node: ${observation.node}`,
     `Attempt: ${observation.attempt}`,
@@ -122,11 +122,11 @@ const addKnown = (sum, value) => (Number.isInteger(value) && value >= 0 ? (sum ?
  * @param {string} options.cwd  Directory claude works in (the workspace or worktree root).
  * @param {string} options.runId
  * @param {string} options.runDir  Run directory (the generated settings go in <runDir>/claude/).
- * @param {string} options.configDir  Asterweave user directory, passed to the child (ASTERWEAVE_CONFIG_DIR) for the hook.
+ * @param {string} options.configDir  DeliveryIQ user directory, passed to the child (DELIVERYIQ_CONFIG_DIR) for the hook.
  * @param {object|null} [options.routing]  Pinned route config (routing.configOfPinned).
  * @param {string|null} [options.providerSessionId]  Provider session to resume on the first turn.
  * @param {string} [options.providerSessionModel]  Route model that session was created under (provider.session.routeModel); another model starts afresh.
- * @param {string} [options.sessionId]  Asterweave session id (correlation only).
+ * @param {string} [options.sessionId]  DeliveryIQ session id (correlation only).
  * @param {object} [options.claude]  Seams for runClaudeTurn: claudePath, claudeArgs, claudeVersion, spawn, env, platform, exists, killTree.
  * @param {Function} [options.runTurn]  Replaces runClaudeTurn (tests).
  * @param {(id: string) => void} [options.onProviderSession]
@@ -216,7 +216,7 @@ export function createClaudeExecutor(options) {
         try {
           images = options.attachments.load();
         } catch (error) {
-          throw new RunnerFailure({ class: "invalid-request", message: `the attached images could not be read: ${clean(error.message, 200)}`, remediation: "Check the session's attachments (asterweave session show), or detach the image and attach it again.", retryable: false });
+          throw new RunnerFailure({ class: "invalid-request", message: `the attached images could not be read: ${clean(error.message, 200)}`, remediation: "Check the session's attachments (deliveryiq session show), or detach the image and attach it again.", retryable: false });
         }
       }
       // The memory section depends on whether the provider still holds the conversation (recent exchanges) and on the model's context
@@ -231,7 +231,7 @@ export function createClaudeExecutor(options) {
         prompt, cwd, deadlineMs, maxOutputBytes, signal: ctx.signal,
         ...(route.model ? { model: route.model } : {}), ...(route.effort ? { effort: route.effort } : {}),
         permissionMode: "default", allowedTools: allowedFor(node), settingsPath: ensureSettings(),
-        extraEnv: { ASTERWEAVE_RUN_ID: runId, ...(sessionId ? { ASTERWEAVE_SESSION_ID: sessionId } : {}), ASTERWEAVE_CONFIG_DIR: configDir },
+        extraEnv: { DELIVERYIQ_RUN_ID: runId, ...(sessionId ? { DELIVERYIQ_SESSION_ID: sessionId } : {}), DELIVERYIQ_CONFIG_DIR: configDir },
         ...claude, ...(claudeVersion === undefined ? {} : { claudeVersion }),
         ...(resumeNow ? { resume: providerSessionId } : { sessionId: randomUUID() }),
         ...(images ? { images } : {}),

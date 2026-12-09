@@ -1,10 +1,10 @@
 ---
 sidebar_position: 30
-title: /asterweave:contribute
+title: /deliveryiq:contribute
 description: Help an existing repository, owned or open source, with a contribution.
 ---
 
-# `/asterweave:contribute`
+# `/deliveryiq:contribute`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Help an existing repository, owned or open source, with a contribution. Assesses
 ## Syntax
 
 ```text
-/asterweave:contribute <repository|url|objective>
+/deliveryiq:contribute <repository|url|objective>
 ```
 
 ## Inputs
@@ -46,4 +46,4 @@ repository assessment, ranked opportunities, selected task with acceptance crite
 - Stops when: scope is discovery and findings are reviewed, a blocker needs the user, attempt or cost limit reached.
 - Follow-up skills: repo-audit, issue-triage, bug-fix, feature-implement, test-verify, pr-review, pr-prepare.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

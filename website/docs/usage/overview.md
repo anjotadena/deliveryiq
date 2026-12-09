@@ -1,23 +1,23 @@
 ---
 sidebar_position: 1
-title: How to use Asterweave
+title: How to use DeliveryIQ
 description: The normal mental model and the simplest day-to-day flow.
 ---
 
-# How to use Asterweave
+# How to use DeliveryIQ
 
 ## The mental model
 
-**You** choose *what* to work on. **Asterweave** handles *how* the delivery workflow runs. The repository's **`.claude/`** tells Asterweave *how this codebase works*. **Specifications** (when a repository has them) define *what the change must accomplish*.
+**You** choose *what* to work on. **DeliveryIQ** handles *how* the delivery workflow runs. The repository's **`.claude/`** tells DeliveryIQ *how this codebase works*. **Specifications** (when a repository has them) define *what the change must accomplish*.
 
 ```text
 Open repository
         ↓
-/asterweave:scaffold        (once, when adopting or realigning)
+/deliveryiq:init        (once, when adopting or realigning)
         ↓
 Review detected project context
         ↓
-/asterweave:deliver <work-item>
+/deliveryiq:deliver <work-item>
         ↓
 Review the final PR
 ```
@@ -26,12 +26,12 @@ That is the entire normal flow. Everything else in this documentation is detail 
 
 ## When to scaffold
 
-Run [`/asterweave:scaffold`](/commands/scaffold):
+Run [`/deliveryiq:init`](/commands/init):
 
-- when onboarding Asterweave into a repository for the first time;
+- when onboarding DeliveryIQ into a repository for the first time;
 - when the repository's architecture changes significantly;
 - when `.claude/` has visibly gone stale (wrong commands, outdated conventions);
-- when upgrading repository integration conventions after a major Asterweave version change.
+- when upgrading repository integration conventions after a major DeliveryIQ version change.
 
 It should **not** normally run before every ticket once the repository is already aligned — see [Repository maintenance](/usage/repository-maintenance) for the signals that mean it's time to run it again.
 
@@ -39,36 +39,36 @@ It should **not** normally run before every ticket once the repository is alread
 
 | Situation | Command |
 | --- | --- |
-| First time using Asterweave in a repository | [`/asterweave:scaffold`](/commands/scaffold) |
-| Repository structure changed meaningfully | [`/asterweave:scaffold --refresh`](/commands/scaffold) |
-| Check repository alignment without changing anything | [`/asterweave:scaffold --check`](/commands/scaffold) |
-| Understand a ticket before committing to a plan | [`/asterweave:analyze`](/commands/analyze) then [`/asterweave:challenge`](/commands/challenge) |
-| Full end-to-end delivery | [`/asterweave:deliver <id>`](/commands/deliver) |
-| Finish a half-built repository, module by module, in parallel | [`/asterweave:complete-project`](/commands/complete-project) |
-| Review code you (or someone else) wrote manually | [`/asterweave:review`](/commands/review) |
-| Resume interrupted work | [`/asterweave:resume`](/commands/resume) |
-| Move a long session's task to a fresh session | [`/asterweave:handoff`](/commands/handoff), then `/asterweave:handoff resume` |
-| Triage what to work on today | [`/asterweave:daily`](/commands/daily) |
-| Check plugin/repository health | [`/asterweave:doctor`](/commands/doctor) |
-| Learn from a completed/blocked workflow | [`/asterweave:retro`](/commands/retro) |
+| First time using DeliveryIQ in a repository | [`/deliveryiq:init`](/commands/init) |
+| Repository structure changed meaningfully | [`/deliveryiq:init --refresh`](/commands/init) |
+| Check repository alignment without changing anything | [`/deliveryiq:init --check`](/commands/init) |
+| Understand a ticket before committing to a plan | [`/deliveryiq:analyze`](/commands/analyze) then [`/deliveryiq:challenge`](/commands/challenge) |
+| Full end-to-end delivery | [`/deliveryiq:deliver <id>`](/commands/deliver) |
+| Finish a half-built repository, module by module, in parallel | [`/deliveryiq:complete-project`](/commands/complete-project) |
+| Review code you (or someone else) wrote manually | [`/deliveryiq:review`](/commands/review) |
+| Resume interrupted work | [`/deliveryiq:resume`](/commands/resume) |
+| Move a long session's task to a fresh session | [`/deliveryiq:handoff`](/commands/handoff), then `/deliveryiq:handoff resume` |
+| Triage what to work on today | [`/deliveryiq:daily`](/commands/daily) |
+| Check plugin/repository health | [`/deliveryiq:doctor`](/commands/doctor) |
+| Learn from a completed/blocked workflow | [`/deliveryiq:retro`](/commands/retro) |
 
 See the full [command overview](/commands/overview) for all eighteen.
 
-## What Asterweave automates vs. what stays yours
+## What DeliveryIQ automates vs. what stays yours
 
-See [Manual vs. autonomous responsibility](/usage/starting-new-work#manual-vs-autonomous-responsibility) for the detailed split. In short: Asterweave reduces routine interaction — repository discovery, planning mechanics, implementation, testing, verification, review routing, PR mechanics, CI monitoring — but never removes your ownership of intent: ambiguous product decisions, high-risk or destructive actions, and major architecture changes always pause for you.
+See [Manual vs. autonomous responsibility](/usage/starting-new-work#manual-vs-autonomous-responsibility) for the detailed split. In short: DeliveryIQ reduces routine interaction — repository discovery, planning mechanics, implementation, testing, verification, review routing, PR mechanics, CI monitoring — but never removes your ownership of intent: ambiguous product decisions, high-risk or destructive actions, and major architecture changes always pause for you.
 
 ## Anti-patterns
 
 Avoid:
 
-- Running `/asterweave:scaffold` before every ticket unnecessarily.
-- Duplicating Asterweave's generic agents or workflows inside a repository's `.claude/`.
+- Running `/deliveryiq:init` before every ticket unnecessarily.
+- Duplicating DeliveryIQ's generic agents or workflows inside a repository's `.claude/`.
 - Putting business requirements in `CLAUDE.md` instead of `specs/`.
 - Manually invoking every internal specialist agent during a normal delivery — the orchestrator decides which agents and checks are needed.
 - Accepting a Critical/High review finding without actually addressing it, or bypassing failed verification to force a PR.
 - Starting a second delivery when resumable workflow state already exists for the same goal.
-- Editing Asterweave's own plugin rules to accommodate one repository's convention — that belongs in `.claude/rules/`.
+- Editing DeliveryIQ's own plugin rules to accommodate one repository's convention — that belongs in `.claude/rules/`.
 - Treating pipeline success as proof that acceptance criteria are satisfied — [`verify`](/commands/verify)'s runtime evidence is the actual proof.
 
 ## Next

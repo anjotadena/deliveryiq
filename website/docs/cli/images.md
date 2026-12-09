@@ -9,16 +9,16 @@ description: "Attach PNG, JPEG and WebP images to a session or a run: accepted f
 You can attach images to a [session](/cli/sessions) and send them with the first turn of a [Claude runner](/cli/runner) run.
 
 ```text
-asterweave session attach <id> <path>... [--json]
-asterweave session detach <id> <attachmentId> [--yes] [--json]
-asterweave session start [--image <path>]... [--json]
-asterweave run start <goal> [--image <path>]... [--session <id>] [--json]
+deliveryiq session attach <id> <path>... [--json]
+deliveryiq session detach <id> <attachmentId> [--yes] [--json]
+deliveryiq session start [--image <path>]... [--json]
+deliveryiq run start <goal> [--image <path>]... [--session <id>] [--json]
 ```
 
 `--image` may be repeated (up to 10 per message). Nothing is read from the repository, nothing is prompted for in a pipe, and no image is ever sent unless you named it (or attached it to the session you start the run in).
 
 :::caution Unverified
-The input shape used to hand images to `claude -p` (a stream-json user message with base64 image blocks, `--input-format stream-json`) is **a guess** taken from the public API shape. It has **not** been checked against a real Claude Code, and the tests run only against a stand-in. Asterweave never claims that a model saw an image: it can only say what it handed to the child process. See [Unverified](#unverified).
+The input shape used to hand images to `claude -p` (a stream-json user message with base64 image blocks, `--input-format stream-json`) is **a guess** taken from the public API shape. It has **not** been checked against a real Claude Code, and the tests run only against a stand-in. DeliveryIQ never claims that a model saw an image: it can only say what it handed to the child process. See [Unverified](#unverified).
 :::
 
 ## Formats

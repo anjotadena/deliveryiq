@@ -1,19 +1,19 @@
 ---
 sidebar_position: 6
-title: /asterweave:implement
-description: Execute an approved Asterweave plan.
+title: /deliveryiq:implement
+description: Execute an approved DeliveryIQ plan.
 ---
 
-# `/asterweave:implement`
+# `/deliveryiq:implement`
 
 ## Purpose
 
-Implements **only an approved Asterweave plan**, using detected repository patterns and stack-specific rules, with scoped changes and no unapproved architecture, dependency, migration, or public API expansion.
+Implements **only an approved DeliveryIQ plan**, using detected repository patterns and stack-specific rules, with scoped changes and no unapproved architecture, dependency, migration, or public API expansion.
 
 ## Syntax
 
 ```text
-/asterweave:implement <approved-plan-reference>
+/deliveryiq:implement <approved-plan-reference>
 ```
 
 ## Arguments
@@ -26,11 +26,11 @@ None.
 
 ## Prerequisites
 
-Runs only after the Asterweave `approve` node has passing approval evidence — it will not implement an unapproved plan.
+Runs only after the DeliveryIQ `approve` node has passing approval evidence — it will not implement an unapproved plan.
 
 ## What happens
 
-1. Re-reads the approved scope, repository instructions, relevant implementation, analogous patterns, the detected stack rule pack, the context manifest, and the repository adapter. Resolves the `implement` route, then delegates a bounded assignment to the project agent or `asterweave:implementer`.
+1. Re-reads the approved scope, repository instructions, relevant implementation, analogous patterns, the detected stack rule pack, the context manifest, and the repository adapter. Resolves the `implement` route, then delegates a bounded assignment to the project agent or `deliveryiq:implementer`.
 2. Preserves unrelated user changes — never stashes, resets, cleans, bulk-restores, or switches away without consent.
 3. Makes the smallest cohesive change, respecting architecture boundaries, public contracts, validation, authorization, data integrity, error handling, observability, and accessibility.
 4. Never introduces a dependency, schema migration, public API break, infrastructure change, generated bulk rewrite, or secret without explicit plan approval.
@@ -39,7 +39,7 @@ Runs only after the Asterweave `approve` node has passing approval evidence — 
 
 ## Agents used
 
-The project's routed `implement` agent, or `asterweave:implementer` by default.
+The project's routed `implement` agent, or `deliveryiq:implementer` by default.
 
 ## Files modified
 
@@ -56,7 +56,7 @@ Changed files, behavior, decisions, tests added, commands run, remaining risks, 
 ## Examples
 
 ```text
-/asterweave:implement "approved plan for owner/repo#123"
+/deliveryiq:implement "approved plan for owner/repo#123"
 ```
 
 ## Common errors
@@ -65,4 +65,4 @@ Changed files, behavior, decisions, tests added, commands run, remaining risks, 
 
 ## Related commands
 
-Follows [`/asterweave:plan`](/commands/plan) and human approval; followed by [`/asterweave:test`](/commands/test).
+Follows [`/deliveryiq:plan`](/commands/plan) and human approval; followed by [`/deliveryiq:test`](/commands/test).

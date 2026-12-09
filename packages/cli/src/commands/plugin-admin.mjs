@@ -1,6 +1,6 @@
-// `asterweave plugin install|uninstall|enable|disable`: scoped delegation to `claude plugin ...` through the shared mutation
+// `deliveryiq plugin install|uninstall|enable|disable`: scoped delegation to `claude plugin ...` through the shared mutation
 // envelope (src/runtime/claude/mutate.mjs + admin.mjs, loaded lazily). This module owns only the plugin-specific rules:
-//   - strict ids; the marketplace must ALREADY be known (known_marketplaces.json): Asterweave never adds a marketplace;
+//   - strict ids; the marketplace must ALREADY be known (known_marketplaces.json): DeliveryIQ never adds a marketplace;
 //   - scope mapping through the admin module's single toClaudeScope (global -> user, repo -> project; local never);
 //   - --config values validated (no secrets in argv);
 //   - a loud warning that plugins can run hooks and MCP servers;
@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { CliError, EXIT, UsageError } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { LEGACY_ADAPTER_FILE } from "../legacy.mjs";
 import { isSecretKeyName, redactText, sanitizeForTerminal, sanitizeLines } from "../redact.mjs";
 import { assertHumanContext } from "../runtime/approvals.mjs";
 import { inspectInstalled } from "../runtime/plugin-inspect.mjs";
@@ -43,7 +44,7 @@ export const ADMIN_HELP = [
   "             only after the change was verified as exactly the intended plugin entry). --config values must not be secrets (use a ${NAME} reference or Claude's own prompt).",
 ];
 
-const WARNING_CODE = "Plugins can run code: hooks and MCP servers start with your permissions as soon as the plugin is enabled. Asterweave has NOT reviewed this plugin; read its source in the marketplace first.";
+const WARNING_CODE = "Plugins can run code: hooks and MCP servers start with your permissions as soon as the plugin is enabled. DeliveryIQ has NOT reviewed this plugin; read its source in the marketplace first.";
 const CONFIG_KEY = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
 const CONFIG_REF = /^\$\{[A-Za-z_][A-Za-z0-9_]{0,63}\}$/;
 // eslint-disable-next-line no-control-regex
@@ -57,7 +58,7 @@ const write = (stream, text) => stream.write(text);
  * Validate repeated `--config key=value`. Decision (UNVERIFIED semantics of claude's --config): no secret ever travels in argv. A key that
  * looks like a secret name accepts ONLY a whole `${NAME}` reference, and any `key=value` the redactor flags is refused unless the value is such a
  * reference (the admin runner accepts those too). Other values must be plain (no control characters, at most 500 characters). A reference is
- * passed verbatim and never expanded by Asterweave.
+ * passed verbatim and never expanded by DeliveryIQ.
  * @returns {string[]} `key=value` strings
  */
 export function parseConfigValues(values, usage) {
@@ -140,7 +141,9 @@ export function capturePluginState({ homedir, repoRoot, fs, platform, scope, id,
     digests.userSettings = state.digests.userSettings;
     digests.localSettings = fromGoverning ? textDigest(governing[".claude/settings.local.json"]) : state.digests.localSettings;
     digests.projectMcp = fromGoverning ? textDigest(governing[".mcp.json"]) : sha(readJsonFile(state.paths.projectMcp, { fs }));
-    digests.asterweave = fromGoverning ? textDigest(governing[".claude/asterweave.json"]) : sha(readJsonFile(path.join(repoRoot, ".claude", "asterweave.json"), { fs }));
+    digests.deliveryiq = fromGoverning ? textDigest(governing[".claude/deliveryiq.json"]) : sha(readJsonFile(path.join(repoRoot, ".claude", "deliveryiq.json"), { fs }));
+    // the legacy adapter (.claude/asterweave.json) governs trust like the DeliveryIQ one while that does not exist
+    digests.legacyAdapter = fromGoverning ? textDigest(governing[LEGACY_ADAPTER_FILE]) : sha(readJsonFile(path.join(repoRoot, ".claude", "asterweave.json"), { fs }));
   }
   // files this change may legitimately touch, as digests, only to LABEL what changed (never compared by verify)
   const touched = { "~/.claude/plugins/installed_plugins.json": state.digests.installed };
@@ -166,7 +169,7 @@ export function verifyPluginChange(before, after, { action, id }) {
   const problems = [];
   if (before.rest !== after.rest) problems.push("settings outside this plugin's own entry changed");
   if (before.others !== after.others) problems.push("plugins in another scope changed");
-  for (const key of Object.keys(after.digests)) if (before.digests[key] !== after.digests[key]) problems.push(key === "marketplaces" ? "known_marketplaces.json changed (a marketplace must never be added through asterweave)" : `${key} changed`);
+  for (const key of Object.keys(after.digests)) if (before.digests[key] !== after.digests[key]) problems.push(key === "marketplaces" ? "known_marketplaces.json changed (a marketplace must never be added through deliveryiq)" : `${key} changed`);
   const added = after.installed.filter((item) => !before.installed.includes(item));
   const removed = before.installed.filter((item) => !after.installed.includes(item));
   if (added.some((item) => item !== id) || removed.some((item) => item !== id)) problems.push("other plugins were installed or removed");
@@ -191,7 +194,7 @@ export async function loadMutation() {
     return { toClaudeScope: admin.toClaudeScope, buildPluginArgs: admin.buildPluginArgs, applyMutation: mutate.applyMutation, previewMutation: mutate.previewMutation, runClaudeAdmin: admin.runClaudeAdmin };
   } catch (error) {
     if (error?.code !== "ERR_MODULE_NOT_FOUND" && error?.message !== "missing export") throw error;
-    throw new CliError("Changing plugins needs the Claude admin runner, which is not available in this build.", { code: "PLUGIN_ADMIN_UNAVAILABLE", remediation: "Use `claude plugin ...` yourself, then `asterweave plugin list` to review the result." });
+    throw new CliError("Changing plugins needs the Claude admin runner, which is not available in this build.", { code: "PLUGIN_ADMIN_UNAVAILABLE", remediation: "Use `claude plugin ...` yourself, then `deliveryiq plugin list` to review the result." });
   }
 }
 
@@ -209,7 +212,7 @@ export async function adminCommand(ctx, action, kit) {
   }
   const scope = stringOption(ctx, "scope", usage);
   if (scope === undefined) throw new UsageError("--scope global|repo is required.", { remediation: usage });
-  if (scope === "local") throw new UsageError("The local scope is not managed by asterweave.", { remediation: "Use --scope global (Claude user) or --scope repo (Claude project)." });
+  if (scope === "local") throw new UsageError("The local scope is not managed by deliveryiq.", { remediation: "Use --scope global (Claude user) or --scope repo (Claude project)." });
   if (scope !== "global" && scope !== "repo") throw new UsageError("--scope must be global or repo.", { remediation: usage });
   if (scope === "global" && ctx.options?.trust === true) throw new UsageError("--trust applies to --scope repo only (a global change does not touch repository trust).", { remediation: usage });
   if (scope === "global" && ctx.options?.path !== undefined) throw new UsageError("--path applies to --scope repo only (a global change does not use a repository).", { remediation: usage });
@@ -221,11 +224,11 @@ export async function adminCommand(ctx, action, kit) {
     const marketplace = id.split("@")[1];
     if (!state.marketplacesReadable) throw new CliError("known_marketplaces.json cannot be read, so the marketplace cannot be checked.", { code: "PLUGIN_MARKETPLACE_UNVERIFIABLE", remediation: "Fix or remove the file with Claude Code, then retry. Nothing was changed." });
     if (!state.marketplaces.includes(marketplace)) {
-      throw new UsageError(`The marketplace '${safe(marketplace, 64)}' is not known to Claude Code. Asterweave never adds a marketplace.`, { code: "PLUGIN_MARKETPLACE_UNKNOWN", remediation: "Add it yourself in Claude Code (claude plugin marketplace add ...), review it, then retry. Nothing was changed." });
+      throw new UsageError(`The marketplace '${safe(marketplace, 64)}' is not known to Claude Code. DeliveryIQ never adds a marketplace.`, { code: "PLUGIN_MARKETPLACE_UNKNOWN", remediation: "Add it yourself in Claude Code (claude plugin marketplace add ...), review it, then retry. Nothing was changed." });
     }
   } else {
     const known = state.rows.some((row) => row.scope === scope && (wantedMatch(row, id))) || !state.installedShapeRecognized;
-    if (!known) throw new CliError(`'${safe(id)}' is not installed or declared in the ${scope} scope.`, { code: "PLUGIN_NOT_FOUND", remediation: "Run `asterweave plugin list --scope " + scope + "` to see what is there. Nothing was changed." });
+    if (!known) throw new CliError(`'${safe(id)}' is not installed or declared in the ${scope} scope.`, { code: "PLUGIN_NOT_FOUND", remediation: "Run `deliveryiq plugin list --scope " + scope + "` to see what is there. Nothing was changed." });
   }
 
   const mutation = ctx.mutation ?? await loadMutation();
@@ -259,7 +262,7 @@ export function inspectionWarnings(ctx, state, id, action) {
   const row = state.rows.find((r) => r.installPath !== null && (id.includes("@") ? r.id === id : r.name === id));
   if (!row) {
     return [action === "install"
-      ? "A plugin cannot be inspected before it is installed. After installing, run `asterweave plugin inspect " + id + "`; anything it reports as not inspected must be treated as code."
+      ? "A plugin cannot be inspected before it is installed. After installing, run `deliveryiq plugin inspect " + id + "`; anything it reports as not inspected must be treated as code."
       : "This plugin has no readable install record, so it could NOT be inspected: treat it as code."];
   }
   const inspection = inspectInstalled(row.installPath, { pluginsDir: state.paths.pluginsDir, fs: ctx.fs, platform: ctx.platform, env: ctx.env, exists: ctx.exists });

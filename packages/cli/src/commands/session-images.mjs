@@ -59,7 +59,7 @@ export async function detachCommand(ctx, kit) {
       }
       approved = true;
     } else if (kit.json(ctx)) {
-      kit.write(ctx.stdout, `${stringifyJson({ ok: false, removed: false, error: { code: "USAGE", message: "Pass --yes to detach.", remediation: `asterweave session detach ${session.id} ${preview.attachment.id} --yes` }, attachment: attachmentViews([preview.attachment])[0] })}\n`);
+      kit.write(ctx.stdout, `${stringifyJson({ ok: false, removed: false, error: { code: "USAGE", message: "Pass --yes to detach.", remediation: `deliveryiq session detach ${session.id} ${preview.attachment.id} --yes` }, attachment: attachmentViews([preview.attachment])[0] })}\n`);
       return EXIT.USAGE;
     } else {
       kit.write(ctx.stdout, `${sanitizeLines([...lines, "Pass --yes to detach."])}\n`);

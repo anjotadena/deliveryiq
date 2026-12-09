@@ -6,7 +6,7 @@ import { frame, renderBanner, renderHeader, renderPicker, renderStrip, truncate 
 export const NOT_AVAILABLE = "Not available in this build (agent sessions arrive in a later phase).";
 export const SIGN_IN_TITLE = "Sign in to continue.";
 export const SIGN_IN_PROMPT = "? Choose a provider:";
-export const SIGN_IN_NOTE = "A browser will open to authorize Asterweave. After approval, return here to continue.";
+export const SIGN_IN_NOTE = "A browser will open to authorize DeliveryIQ. After approval, return here to continue.";
 export const HINT_LINE = "/commands show commands   /context usage   @context add context (e.g. @repo)";
 
 /** Sign-in choices. GitHub is first because it is required to launch. */
@@ -25,7 +25,7 @@ export const SLASH_COMMANDS = Object.freeze([
   Object.freeze({ name: "/context", hint: "context size, usage and budgets" }),
   Object.freeze({ name: "/attachments", hint: "list staged images (hashes, sizes)" }),
   Object.freeze({ name: "/image", hint: "stage an image: /image <path>" }),
-  Object.freeze({ name: "/exit", hint: "leave Asterweave" }),
+  Object.freeze({ name: "/exit", hint: "leave DeliveryIQ" }),
 ]);
 
 /**
@@ -66,7 +66,7 @@ export function renderSignInScreen({ version, index = 0, notice = "", width = 80
     ...wrapAll(SIGN_IN_NOTE, width).map((line) => (style ? style.dim(line) : line)),
   ];
   return frame({
-    header: `${style ? style.bold(`Asterweave v${version ?? "?"}`) : `Asterweave v${version ?? "?"}`}   Sign in`,
+    header: `${style ? style.bold(`DeliveryIQ v${version ?? "?"}`) : `DeliveryIQ v${version ?? "?"}`}   Sign in`,
     body,
     footer: renderStrip({ items: [{ key: "Up/Down", label: "move" }, { key: "Enter", label: "confirm" }, { key: "Esc", label: "cancel" }], width, style }),
     width,
@@ -84,7 +84,7 @@ export function buildBannerLines({ account, repo, branch, model, warnings = [], 
   const extra = [];
   const ok = style ? style.green("✓") : "✓";
   if (model?.ok) extra.push(`${ok} Model: Claude Code${model.authMethod ? ` · ${model.authMethod}` : ""}`);
-  extra.push(style ? style.dim("Asterweave account: unavailable (local session)") : "Asterweave account: unavailable (local session)");
+  extra.push(style ? style.dim("DeliveryIQ account: unavailable (local session)") : "DeliveryIQ account: unavailable (local session)");
   // Warnings are wrapped (not truncated) so a long path in a remediation stays readable.
   for (const warning of warnings) {
     wrapPlain(warning, Math.max(10, width - 2)).forEach((part, index) => extra.push(index === 0 ? `${style ? style.yellow("!") : "!"} ${part}` : `  ${part}`));

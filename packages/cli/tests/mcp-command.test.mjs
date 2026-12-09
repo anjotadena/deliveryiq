@@ -1,4 +1,4 @@
-// `asterweave mcp list|inspect|validate|test` through runCli with an isolated registry, a temp user directory and
+// `deliveryiq mcp list|inspect|validate|test` through runCli with an isolated registry, a temp user directory and
 // the fixture MCP server (a real child process only for `test`).
 
 import assert from "node:assert/strict";
@@ -37,7 +37,7 @@ function world({ servers = {}, scenario = {}, userServers, plugin } = {}) {
   if (Object.keys(defs).length > 0) writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers: defs }));
   if (userServers) writeFileSync(join(home, ".claude.json"), JSON.stringify({ mcpServers: userServers }));
   if (plugin) { mkdirSync(join(home, ".claude", "plugins", "cache", "p", "1.0"), { recursive: true }); writeFileSync(join(home, ".claude", "plugins", "cache", "p", "1.0", ".mcp.json"), JSON.stringify(plugin)); }
-  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), DELIVERYIQ_CONFIG_DIR: userDir };
   const run = async (argv, extra = {}) => {
     const out = sink();
     const err = sink();
@@ -160,8 +160,8 @@ test("test: untrusted project => 4; trusted but no approval => 6; wrong or bare 
   assert.match(needs.json().error.remediation, /mcp test files --approve [0-9a-f]{16}/);
   assert.equal((await w.run(["test", "files", "--approve", "0123456789abcdef"], io)).code, 2);
   assert.equal((await w.run(["test", "files", "--approve"], io)).code, 2);
-  assert.equal((await w.run(["test", "files", "--approve", "abcdef123456"], { ...io, env: { ASTERWEAVE_RUN_ID: "run-1" } })).code, 7);
-  for (const marker of [{ ASTERWEAVE_SESSION_ID: "s" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }]) {
+  assert.equal((await w.run(["test", "files", "--approve", "abcdef123456"], { ...io, env: { DELIVERYIQ_RUN_ID: "run-1" } })).code, 7);
+  for (const marker of [{ DELIVERYIQ_SESSION_ID: "s" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }]) {
     const refused = await w.tty(["test", "files"], "y", { ...io, env: marker });
     assert.equal(refused.code, 7, JSON.stringify(marker));
     assert.equal(refused.prompted, false, "no prompt inside an agent session");
@@ -308,7 +308,7 @@ test("user-level servers run in a neutral temporary directory, not the repositor
   assert.equal(result.code, 0, result.err || result.out);
   assert.equal(cwds.length, 1);
   assert.ok(!cwds[0].startsWith(w.repo));
-  assert.match(cwds[0], /asterweave-mcp-/);
+  assert.match(cwds[0], /deliveryiq-mcp-/);
 });
 
 test("the trust check hands over the exact .mcp.json bytes that were hashed; parsing them ignores the file on disk", () => {

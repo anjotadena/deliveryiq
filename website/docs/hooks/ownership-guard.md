@@ -12,11 +12,11 @@ description: Blocks a parallel completion worker from writing outside its assign
 
 ## Purpose
 
-During a [`/asterweave:complete-project`](/commands/complete-project) run, several implementation workers run in parallel — each owning one module, in its own isolated Git worktree. Telling a worker its boundary is not the same as enforcing it. This hook makes the boundary real: a Finance worker attempting `src/Inventory/StockService.cs` is denied before the write happens, with the worker, the path, and the reason in the denial.
+During a [`/deliveryiq:complete-project`](/commands/complete-project) run, several implementation workers run in parallel — each owning one module, in its own isolated Git worktree. Telling a worker its boundary is not the same as enforcing it. This hook makes the boundary real: a Finance worker attempting `src/Inventory/StockService.cs` is denied before the write happens, with the worker, the path, and the reason in the denial.
 
 ## Behavior
 
-`completion-guard.mjs` looks for `.claude/asterweave/completion-worker.json` in the current working directory — the bounded ownership manifest a worker writes inside its own worktree as its first action. If that file is absent, the hook returns immediately and the write proceeds; **every session that is not a completion worker is unaffected.**
+`completion-guard.mjs` looks for `.claude/deliveryiq/completion-worker.json` in the current working directory — the bounded ownership manifest a worker writes inside its own worktree as its first action. If that file is absent, the hook returns immediately and the write proceeds; **every session that is not a completion worker is unaffected.**
 
 When the manifest is present, the target path is resolved relative to the worktree and evaluated in order:
 
@@ -40,7 +40,7 @@ A worker never widens its own access. It calls `completion-state.mjs lock reques
 
 ## Configuration
 
-No repository-level configuration. Setting `ASTERWEAVE_DISABLE_OWNERSHIP_GUARD=1` disables the guard entirely; it exists for the plugin's own test suite, not as an operational escape hatch. A `WRITE DENIED` during a completion run means the plan's ownership boundaries and the work don't agree — fix the plan or request a shared lock, don't disable the guard.
+No repository-level configuration. Setting `DELIVERYIQ_DISABLE_OWNERSHIP_GUARD=1` disables the guard entirely; it exists for the plugin's own test suite, not as an operational escape hatch. A `WRITE DENIED` during a completion run means the plan's ownership boundaries and the work don't agree — fix the plan or request a shared lock, don't disable the guard.
 
 ## Failure behavior
 
@@ -48,4 +48,4 @@ The hook fails safe: unparseable input, a malformed manifest, or a missing manif
 
 ## Related
 
-[`/asterweave:complete-project`](/commands/complete-project), [Destructive-command guard](/hooks/pre-tool-use), [Workflow state](/architecture/workflow-state).
+[`/deliveryiq:complete-project`](/commands/complete-project), [Destructive-command guard](/hooks/pre-tool-use), [Workflow state](/architecture/workflow-state).

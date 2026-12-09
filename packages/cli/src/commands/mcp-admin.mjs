@@ -1,11 +1,11 @@
-// `asterweave mcp add|remove`: scoped MCP changes delegated to `claude mcp add|remove` through the shared mutation envelope
-// (src/runtime/claude/mutate.mjs + admin.mjs). Asterweave owns the rules around the write:
+// `deliveryiq mcp add|remove`: scoped MCP changes delegated to `claude mcp add|remove` through the shared mutation envelope
+// (src/runtime/claude/mutate.mjs + admin.mjs). DeliveryIQ owns the rules around the write:
 //   - scope is explicit: global = Claude user scope (~/.claude.json), repo = Claude project scope (the repository's .mcp.json). Never `local`;
 //   - env values and headers must be REFERENCES (`${NAME}` or `${cred:NAME}`), never literals: the file is shareable. A literal is refused
-//     (exit 2) without being echoed. `${cred:NAME}` is an Asterweave reference that Claude Code does NOT expand (UNVERIFIED): a warning says so;
+//     (exit 2) without being echoed. `${cred:NAME}` is a DeliveryIQ reference that Claude Code does NOT expand (UNVERIFIED): a warning says so;
 //   - http/sse urls must be https (http only for localhost); the resulting definition goes through the same linter as `mcp validate`;
 //   - the result must be exactly the one intended entry, else UNEXPECTED_CHANGE; a repo-scope change makes the repository untrusted
-//     (exit 4) until `asterweave trust grant` (or --trust, see mutate.mjs);
+//     (exit 4) until `deliveryiq trust grant` (or --trust, see mutate.mjs);
 //   - `remove` (and `add`) delete the server's stored approval record so an identical re-add cannot revive it. `add` never creates one.
 // Claude Code has NO CLI to enable or disable an MCP server: `mcp enable|disable` is a usage error that says so.
 
@@ -20,14 +20,14 @@ import { buildMcpAddArgs, buildMcpRemoveArgs, isEnvReference, isHeaderReference,
 import { diffUnits, parseUnits, serverEntryProblems } from "../runtime/claude/diff.mjs";
 import { applyMutation } from "../runtime/claude/mutate.mjs";
 import { lintServer, normalizeServer, removeApprovals, SERVER_NAME } from "../runtime/tools/mcp-config.mjs";
-import { repositoryIdentity, TRUST_FILES } from "../trust.mjs";
+import { GOVERNING_FILES, repositoryIdentity } from "../trust.mjs";
 import { repeatedOption } from "./images.mjs";
 import { defaultRepoPath, seams, stringOption } from "./shared.mjs";
 
 export const MCP_ADMIN_OPTIONS = Object.freeze(["scope", "transport", "env", "header", "yes", "trust"]);
 export const MCP_ADMIN_BOOLEAN = Object.freeze(["yes", "trust"]);
-export const ADD_USAGE = "asterweave mcp add <name> --scope global|repo [--transport stdio|http|sse] [--env KEY='${VAR}']... [--header 'Name: ${VAR}']... [--yes] [--trust] [--json] (-- <command> [args...] | <url>)";
-export const REMOVE_USAGE = "asterweave mcp remove <name> --scope global|repo [--yes] [--trust] [--json]";
+export const ADD_USAGE = "deliveryiq mcp add <name> --scope global|repo [--transport stdio|http|sse] [--env KEY='${VAR}']... [--header 'Name: ${VAR}']... [--yes] [--trust] [--json] (-- <command> [args...] | <url>)";
+export const REMOVE_USAGE = "deliveryiq mcp remove <name> --scope global|repo [--yes] [--trust] [--json]";
 export const ADMIN_HELP = [
   "  add       claude mcp add -s user|project: --scope global (user) or repo (the repository's .mcp.json, which then needs trust again). env/header values must be",
   "            references (--env KEY='${VAR}', single-quoted so your shell does not expand it); literals are refused. stdio: after `--`; http/sse: a https url. Shows the exact command; y/N or --yes",
@@ -37,7 +37,7 @@ export const ADMIN_HELP = [
 
 const safe = (text, limit = 80) => sanitizeForTerminal(String(text ?? "")).slice(0, limit);
 const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
-const COLLECTIONS = Object.freeze({ ".mcp.json": ["mcpServers"], ".claude/settings.json": ["enabledPlugins"], ".claude/settings.local.json": ["enabledPlugins"], ".claude/asterweave.json": [] });
+const COLLECTIONS = Object.freeze({ ".mcp.json": ["mcpServers"], ".claude/settings.json": ["enabledPlugins"], ".claude/settings.local.json": ["enabledPlugins"], ".claude/deliveryiq.json": [], ".claude/asterweave.json": [] });
 const USER_LABEL = "~/.claude.json";
 
 /** Admin-only options are refused on the read-only subcommands, and the read-only ones on add/remove. */
@@ -78,7 +78,7 @@ function scopeOf(ctx, usage) {
 
 /** snapshot + verify for one server change: text of the watched files; exactly one unit may differ. */
 function watcher({ scope, repoRoot, userFile, fs, name, action, want }) {
-  const files = scope === "repo" ? TRUST_FILES.map((relative) => ({ label: relative, file: path.join(repoRoot, ...relative.split("/")) })) : [{ label: USER_LABEL, file: userFile }];
+  const files = scope === "repo" ? GOVERNING_FILES.map((relative) => ({ label: relative, file: path.join(repoRoot, ...relative.split("/")) })) : [{ label: USER_LABEL, file: userFile }];
   const target = scope === "repo" ? ".mcp.json" : USER_LABEL;
   // repo scope: the envelope hands over the bytes it hashed (never re-read here); global scope reads its own file
   const snapshot = (governing) => (scope === "repo" && governing ? { ...governing } : Object.fromEntries(files.map(({ label, file }) => {
@@ -169,7 +169,7 @@ async function run(ctx, { action, name, scope, repo, args, summary, warnings, wa
     ...(result.trust.remediation ? [result.trust.remediation] : []),
     ...warn.map((line) => `Warning: ${line}`),
     ...(approvalsRemoved > 0 ? [`removed ${approvalsRemoved} stored approval record(s) for this server.`] : []),
-    ...(action === "add" ? ["Next: asterweave mcp inspect then mcp test to review and approve it (nothing was started)."] : []),
+    ...(action === "add" ? ["Next: deliveryiq mcp inspect then mcp test to review and approve it (nothing was started)."] : []),
   ];
   render(ctx, doc, lines);
   return body.exitCode;
@@ -201,7 +201,7 @@ export async function mcpAddCommand(ctx, rest) {
   const source = scope === "repo" ? "project" : "user";
   const file = scope === "repo" ? path.join(repo.realpath, ".mcp.json") : path.join((ctx.homedir ?? osHomedir)(), ".claude.json");
   if (readServers(file, ctx.fs ?? nodeFs).servers.has(`mcpServers.${name}`)) {
-    throw new CliError(`An MCP server named '${safe(name, 40)}' already exists in the ${scope} scope.`, { code: "MCP_EXISTS", remediation: `Remove it first (asterweave mcp remove ${safe(name, 40)} --scope ${scope}), then add it again. Nothing was changed.` });
+    throw new CliError(`An MCP server named '${safe(name, 40)}' already exists in the ${scope} scope.`, { code: "MCP_EXISTS", remediation: `Remove it first (deliveryiq mcp remove ${safe(name, 40)} --scope ${scope}), then add it again. Nothing was changed.` });
   }
   const want = remote
     ? { transport, url, headers: Object.fromEntries(headerEntries.map((h) => [h.key, h.value])) }
@@ -209,9 +209,9 @@ export async function mcpAddCommand(ctx, rest) {
   const raw = remote ? { type: transport, url, headers: want.headers } : { type: "stdio", command: command[0], args: want.args, env: want.env };
   const findings = lintServer(normalizeServer({ name, source, file, raw }), { env: ctx.env, platform: ctx.platform, exists: ctx.exists });
   const errors = findings.filter((f) => f.level === "error");
-  if (errors.length > 0) throw new UsageError(`The definition is not acceptable: ${errors.map((f) => `${f.code}: ${f.message}`).join("; ")}`, { code: "MCP_DEFINITION_INVALID", remediation: "Fix the definition (`asterweave mcp validate` uses the same checks). Nothing was changed." });
+  if (errors.length > 0) throw new UsageError(`The definition is not acceptable: ${errors.map((f) => `${f.code}: ${f.message}`).join("; ")}`, { code: "MCP_DEFINITION_INVALID", remediation: "Fix the definition (`deliveryiq mcp validate` uses the same checks). Nothing was changed." });
   const warnings = findings.filter((f) => f.level === "warn" && f.code !== "MCP_COMMAND_MISSING").map((f) => f.message);
-  if ([...envEntries, ...headerEntries].some((e) => e.value.includes("${cred:"))) warnings.push("${cred:NAME} is Asterweave's reference form; Claude Code does not expand it (UNVERIFIED), so only `asterweave mcp test` resolves it. Use ${NAME} for Claude Code.");
+  if ([...envEntries, ...headerEntries].some((e) => e.value.includes("${cred:"))) warnings.push("${cred:NAME} is DeliveryIQ's reference form; Claude Code does not expand it (UNVERIFIED), so only `deliveryiq mcp test` resolves it. Use ${NAME} for Claude Code.");
   const args = buildMcpAddArgs({ scope, name, transport, env: envEntries.map((e) => e.raw), headers: headerEntries.map((h) => h.raw), command: command[0], args: command.slice(1), url });
   const summary = [`MCP add: ${safe(name)}  scope: ${scope} (Claude ${toClaudeScope(scope, "mcp")})  transport: ${transport}`, ...envEntries.map((e) => `  env ${safe(e.key, 60)} <- ${e.value}`), ...headerEntries.map((h) => `  header ${safe(h.key, 60)} <- ${h.value}`)];
   return run(ctx, { action: "add", name, scope, repo, args, summary, warnings, want, source });
@@ -228,7 +228,7 @@ export async function mcpRemoveCommand(ctx, rest) {
   const repo = repoOf(ctx, { required: scope === "repo" });
   const file = scope === "repo" ? path.join(repo.realpath, ".mcp.json") : path.join((ctx.homedir ?? osHomedir)(), ".claude.json");
   if (!readServers(file, ctx.fs ?? nodeFs).servers.has(`mcpServers.${name}`)) {
-    throw new CliError(`No MCP server named '${safe(name, 40)}' is defined in the ${scope} scope.`, { code: "MCP_NOT_FOUND", remediation: "Run `asterweave mcp list` to see the configured servers. Nothing was changed." });
+    throw new CliError(`No MCP server named '${safe(name, 40)}' is defined in the ${scope} scope.`, { code: "MCP_NOT_FOUND", remediation: "Run `deliveryiq mcp list` to see the configured servers. Nothing was changed." });
   }
   const args = buildMcpRemoveArgs({ scope, name });
   const summary = [`MCP remove: ${safe(name)}  scope: ${scope} (Claude ${toClaudeScope(scope, "mcp")})`, "Its stored approval record is deleted too."];
@@ -236,5 +236,5 @@ export async function mcpRemoveCommand(ctx, rest) {
 }
 
 export function mcpEnableDisable(sub) {
-  throw new UsageError(`'mcp ${sub}' does not exist: Claude Code has no CLI to enable or disable an MCP server.`, { remediation: "Use `asterweave mcp remove <name> --scope ...` and `asterweave mcp add ...` instead. Nothing was changed." });
+  throw new UsageError(`'mcp ${sub}' does not exist: Claude Code has no CLI to enable or disable an MCP server.`, { remediation: "Use `deliveryiq mcp remove <name> --scope ...` and `deliveryiq mcp add ...` instead. Nothing was changed." });
 }

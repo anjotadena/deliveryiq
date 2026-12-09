@@ -1,10 +1,10 @@
 ---
 sidebar_position: 31
-title: /asterweave:repo-audit
+title: /deliveryiq:repo-audit
 description: Audit a repository, site or module for defects and gaps.
 ---
 
-# `/asterweave:repo-audit`
+# `/deliveryiq:repo-audit`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Audit a repository, site or module for defects and gaps. Produces evidence-backe
 ## Syntax
 
 ```text
-/asterweave:repo-audit <repository|url|module> [focus]
+/deliveryiq:repo-audit <repository|url|module> [focus]
 ```
 
 ## Inputs
@@ -44,4 +44,4 @@ findings using the finding record, sample size and coverage statement, unavailab
 - Stops when: findings reviewed, sample bound reached, a required source is unavailable.
 - Follow-up skills: issue-triage, bug-fix, feature-implement.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

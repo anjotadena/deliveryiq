@@ -1,19 +1,19 @@
 ---
 sidebar_position: 11
-title: /asterweave:deliver
+title: /deliveryiq:deliver
 description: Run the full intake-to-pull-request delivery graph.
 ---
 
-# `/asterweave:deliver`
+# `/deliveryiq:deliver`
 
 ## Purpose
 
-Executes the complete issue-to-PR delivery workflow: intake, analysis, challenge, plan approval, implementation, tests, runtime verification, independent reviews, bounded repair loops, and PR submission. This is Asterweave's primary command — see [Architecture overview](/architecture/overview) for the full node-by-node contract.
+Executes the complete issue-to-PR delivery workflow: intake, analysis, challenge, plan approval, implementation, tests, runtime verification, independent reviews, bounded repair loops, and PR submission. This is DeliveryIQ's primary command — see [Architecture overview](/architecture/overview) for the full node-by-node contract.
 
 ## Syntax
 
 ```text
-/asterweave:deliver <goal|owner/repo#issue> [--auto-pr]
+/deliveryiq:deliver <goal|owner/repo#issue> [--auto-pr]
 ```
 
 ## Arguments
@@ -28,19 +28,32 @@ Executes the complete issue-to-PR delivery workflow: intake, analysis, challenge
 
 ## Prerequisites
 
-Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.claude/asterweave.json` blocks write stages until resolved (absence of a scaffold is fine). If unfinished workflow state exists for a different goal, it is summarized rather than silently overwritten.
+Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.claude/deliveryiq.json` blocks write stages until resolved (absence of a scaffold is fine). If unfinished workflow state exists for a different goal, it is summarized rather than silently overwritten.
 
 ## What happens
 
 Initializes or resumes durable state, then drives the full graph described in [Architecture overview](/architecture/overview#node-contracts): `intake → analyze → challenge → plan → approve → implement → test → verify → review → submit-pr → monitor-pipeline → resolve-review-comments → update-work-item → done`. A `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` failure routes back to `implement`, invalidating and re-running the stages after it. Pauses for explicit human approval after `plan`, and (unless `--auto-pr`) again before commit/push/PR.
 
+At the end of `implement`, `doc-intel.mjs impact --base <base branch>` checks the branch diff, plus uncommitted and untracked files, for documentation impact. Documentation is needed when one of these changed:
+- a public contract;
+- the database;
+- configuration;
+- deployment;
+- security;
+- the CLI;
+- a user-facing surface;
+- a dependency manifest, when it is the only thing that changed;
+- a file that an existing document cites.
+
+When documentation is needed, [`/deliveryiq:doc-coauthoring`](/commands/doc-coauthoring) runs in update mode, scoped to the reported categories and documents. The documentation then sits in the same diff that `test` and `review` examine, so it adds no review loop of its own. Otherwise documentation is recorded as not applicable.
+
 ## Agents used
 
-Across the full graph: `asterweave:repo-analyzer`, `asterweave:requirements-challenger`, `asterweave:architect`, `asterweave:implementer`, `asterweave:test-engineer`, `asterweave:verification-engineer`, `asterweave:staff-reviewer`, `asterweave:security-reviewer`, and `asterweave:pr-engineer` — or their routed project-specific equivalents per stage.
+Across the full graph: `deliveryiq:repo-analyzer`, `deliveryiq:requirements-challenger`, `deliveryiq:architect`, `deliveryiq:implementer`, `deliveryiq:test-engineer`, `deliveryiq:verification-engineer`, `deliveryiq:staff-reviewer`, `deliveryiq:security-reviewer`, and `deliveryiq:pr-engineer` — or their routed project-specific equivalents per stage.
 
 ## Files modified
 
-Source, test, and configuration files within the approved plan's scope; `.claude/asterweave/state.json` and `.claude/asterweave/events.jsonl` throughout.
+Source, test, and configuration files within the approved plan's scope, plus the documentation that `doc-intel.mjs impact` names; `.claude/deliveryiq/state.json` and `.claude/deliveryiq/events.jsonl` throughout.
 
 ## External side effects
 
@@ -53,11 +66,11 @@ A completed pull request whose evidence satisfies every node's contract, plus a 
 ## Examples
 
 ```text
-/asterweave:deliver owner/repository#123
+/deliveryiq:deliver owner/repository#123
 ```
 
 ```text
-/asterweave:deliver owner/repository#123 --auto-pr
+/deliveryiq:deliver owner/repository#123 --auto-pr
 ```
 
 ## Common errors
@@ -66,4 +79,4 @@ See [Starting new work](/usage/starting-new-work) and [Troubleshooting](/trouble
 
 ## Related commands
 
-Runs [`/asterweave:analyze`](/commands/analyze), [`/asterweave:challenge`](/commands/challenge), [`/asterweave:plan`](/commands/plan), [`/asterweave:implement`](/commands/implement), [`/asterweave:test`](/commands/test), [`/asterweave:verify`](/commands/verify), [`/asterweave:review`](/commands/review), and [`/asterweave:submit-pr`](/commands/submit-pr) as graph nodes. Interrupted work resumes with [`/asterweave:resume`](/commands/resume).
+Runs [`/deliveryiq:analyze`](/commands/analyze), [`/deliveryiq:challenge`](/commands/challenge), [`/deliveryiq:plan`](/commands/plan), [`/deliveryiq:implement`](/commands/implement), [`/deliveryiq:test`](/commands/test), [`/deliveryiq:verify`](/commands/verify), [`/deliveryiq:review`](/commands/review), and [`/deliveryiq:submit-pr`](/commands/submit-pr) as graph nodes. Interrupted work resumes with [`/deliveryiq:resume`](/commands/resume).

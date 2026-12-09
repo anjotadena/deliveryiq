@@ -17,7 +17,7 @@ const T0 = Date.parse("2026-01-01T00:00:00Z");
 function fixture(t) {
   const root = realpathSync.native(mkdtempSync(path.join(tmpdir(), "aw-pipeline-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const options = { env: { ASTERWEAVE_CONFIG_DIR: root } };
+  const options = { env: { DELIVERYIQ_CONFIG_DIR: root } };
   const dir = pipelineDir("github.com", "o/r", 5, options);
   return { root, options, dir };
 }

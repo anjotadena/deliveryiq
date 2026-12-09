@@ -128,7 +128,7 @@ function readSnapshot(dir, fs) {
     throw storeError(`${file} is not a valid pipeline state.`, "PIPELINE_STATE_CORRUPT", `Inspect ${file}; events.jsonl beside it is the audit trail.`);
   }
   if (data.schemaVersion > STATE_SCHEMA_VERSION) {
-    throw storeError(`${file} was written by a newer Asterweave (pipeline schema v${data.schemaVersion}; this version supports v${STATE_SCHEMA_VERSION}).`, "PIPELINE_SCHEMA_TOO_NEW", "Upgrade Asterweave to read it. It was left untouched.", EXIT.CONFIG);
+    throw storeError(`${file} was written by a newer DeliveryIQ (pipeline schema v${data.schemaVersion}; this version supports v${STATE_SCHEMA_VERSION}).`, "PIPELINE_SCHEMA_TOO_NEW", "Upgrade DeliveryIQ to read it. It was left untouched.", EXIT.CONFIG);
   }
   return data;
 }
@@ -185,7 +185,7 @@ export function openPipelineSession(dir, init, options = {}) {
   try {
     lock = acquireRunLock(dir, { fs, ...(options.lock ?? {}) });
   } catch (error) {
-    if (error?.code === "RUN_LOCKED") throw storeError("Another Asterweave process is monitoring this pull request.", "PIPELINE_LOCKED", "Wait for it to finish, or use `asterweave pipeline status` to read the recorded state.");
+    if (error?.code === "RUN_LOCKED") throw storeError("Another DeliveryIQ process is monitoring this pull request.", "PIPELINE_LOCKED", "Wait for it to finish, or use `deliveryiq pipeline status` to read the recorded state.");
     throw error;
   }
   const eventsFile = path.join(dir, EVENTS_FILE);
@@ -213,7 +213,7 @@ export function openPipelineSession(dir, init, options = {}) {
     const at = now();
     const seq = lastSeq + 1;
     const line = `${stringifyJson({ v: EVENT_VERSION, seq, at, ...rest })}\n`;
-    if (Buffer.byteLength(line) > cap) throw storeError(`A pipeline event is larger than ${cap / (1024 * 1024)} MiB.`, "PIPELINE_EVENT_TOO_LARGE", "This is a bug in Asterweave; nothing was written.");
+    if (Buffer.byteLength(line) > cap) throw storeError(`A pipeline event is larger than ${cap / (1024 * 1024)} MiB.`, "PIPELINE_EVENT_TOO_LARGE", "This is a bug in DeliveryIQ; nothing was written.");
     appendLine(fs, file, line);
     if (commit) lastSeq = seq;
     return { seq, at, event: JSON.parse(line) };

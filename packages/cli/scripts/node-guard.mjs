@@ -13,6 +13,6 @@ export function checkNodeVersion(version = process.versions.node) {
   if (Number.isInteger(major) && major >= MIN_NODE_MAJOR) return { ok: true };
   return {
     ok: false,
-    message: `The Asterweave CLI tests need Node.js ${MIN_NODE_MAJOR} or newer (this is Node.js ${version}). Install Node.js ${MIN_NODE_MAJOR}+ and run \`npm run test:cli\` again.`,
+    message: `The DeliveryIQ CLI tests need Node.js ${MIN_NODE_MAJOR} or newer (this is Node.js ${version}). Install Node.js ${MIN_NODE_MAJOR}+ and run \`npm run test:cli\` again.`,
   };
 }

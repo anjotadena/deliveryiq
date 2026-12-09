@@ -1,4 +1,4 @@
-// `asterweave run show|approve|abort` and the hidden `run start|resume`, in-process through runCli with real git
+// `deliveryiq run show|approve|abort` and the hidden `run start|resume`, in-process through runCli with real git
 // repositories, a real ledger in a temp user directory and (for the prompts) a fake terminal.
 
 import assert from "node:assert/strict";
@@ -29,7 +29,7 @@ const sink = () => {
 function cliEnv(userDir, extra = {}) {
   const env = {};
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
-  return { ...env, ASTERWEAVE_CONFIG_DIR: userDir, ...extra };
+  return { ...env, DELIVERYIQ_CONFIG_DIR: userDir, ...extra };
 }
 
 let sharedRepo;
@@ -175,8 +175,8 @@ test("run show text lists nodes, approvals with the subject prefix, budgets and 
   assert.match(out, new RegExp(`subject ${subject}`));
   assert.match(out, /^ {2}tokens {6}unavailable$/m);
   assert.ok(!/tokens\s+0\b/.test(out), "tokens are never rendered as 0");
-  assert.match(out, /^ {2}asterweave run approve run-1$/m, "the terminal command comes first");
-  assert.match(out, new RegExp(`asterweave run approve run-1 --approval ap-1 --subject ${subject} --nonce <nonce>`));
+  assert.match(out, /^ {2}deliveryiq run approve run-1$/m, "the terminal command comes first");
+  assert.match(out, new RegExp(`deliveryiq run approve run-1 --approval ap-1 --subject ${subject} --nonce <nonce>`));
   assert.ok(!out.includes(planApproval(fx).nonceHash), "the nonce hash is not shown either");
   assert.equal(CONTROL.test(out.replaceAll("\n", "")), false);
 });
@@ -295,7 +295,7 @@ test("run approve: a wrong, too short or missing subject grants nothing", async 
   assert.equal(inspectRunLock(fx.dir).state, "none");
 });
 
-test("run approve: unknown run, unknown approval, a live lock and ASTERWEAVE_RUN_ID are refused", async () => {
+test("run approve: unknown run, unknown approval, a live lock and DELIVERYIQ_RUN_ID are refused", async () => {
   const fx = await fixture();
   const approval = planApproval(fx);
   const missingRun = await cli(["run", "approve", "ghost", "--approval", "ap-1", "--subject", "abcdef12", "--nonce", fx.nonces.get("ap-1"), "--json"], fx);
@@ -314,7 +314,7 @@ test("run approve: unknown run, unknown approval, a live lock and ASTERWEAVE_RUN
     lock.release();
   }
 
-  const inside = await cli([...approveArgs(fx), "--json"], { ...fx, env: { ...fx.env, ASTERWEAVE_RUN_ID: "run-1" } });
+  const inside = await cli([...approveArgs(fx), "--json"], { ...fx, env: { ...fx.env, DELIVERYIQ_RUN_ID: "run-1" } });
   assert.equal(inside.code, 7);
   assert.equal(json(inside).error.code, "APPROVAL_FORBIDDEN_CONTEXT");
   assert.equal(loadRun(fx.dir).run.approvals[0].grantedAt, null);
@@ -484,10 +484,10 @@ function writeScript(dir, steps) {
   return file;
 }
 
-test("run start and run resume are refused without ASTERWEAVE_DEV_EXECUTORS=1 (exit 2, 'not available', no run created)", async () => {
+test("run start and run resume are refused without DELIVERYIQ_DEV_EXECUTORS=1 (exit 2, 'not available', no run created)", async () => {
   const userDir = tempDir("aw-rc-user-");
   const file = writeScript(userDir, script(deliveryGraph));
-  for (const extra of [{}, { ASTERWEAVE_DEV_EXECUTORS: "0" }, { ASTERWEAVE_DEV_EXECUTORS: "true" }, { ASTERWEAVE_DEV_EXECUTORS: "" }]) {
+  for (const extra of [{}, { DELIVERYIQ_DEV_EXECUTORS: "0" }, { DELIVERYIQ_DEV_EXECUTORS: "true" }, { DELIVERYIQ_DEV_EXECUTORS: "" }]) {
     const env = cliEnv(userDir, extra);
     for (const argv of [["run", "start", "--executor", "fake", "--script", file], ["run", "resume", "run-1", "--executor", "fake", "--script", file, "--json"]]) {
       const result = await cli(argv, { env });
@@ -501,7 +501,7 @@ test("run start and run resume are refused without ASTERWEAVE_DEV_EXECUTORS=1 (e
 
 test("run start with the fake executor: one JSON object, exit 6 at the plan approval, then run show finds it", async () => {
   const userDir = tempDir("aw-rc-user-");
-  const env = cliEnv(userDir, { ASTERWEAVE_DEV_EXECUTORS: "1" });
+  const env = cliEnv(userDir, { DELIVERYIQ_DEV_EXECUTORS: "1" });
   const file = writeScript(userDir, script(deliveryGraph));
   const started = await cli(["run", "start", "--executor", "fake", "--script", file, "--goal", "dev goal", "--run-id", "dev-1", "--json"], { env });
   assert.equal(started.code, 6, started.err + started.out);
@@ -534,7 +534,7 @@ test("run start with the fake executor: one JSON object, exit 6 at the plan appr
 
 test("run start validates its input before creating anything", async () => {
   const userDir = tempDir("aw-rc-user-");
-  const env = cliEnv(userDir, { ASTERWEAVE_DEV_EXECUTORS: "1" });
+  const env = cliEnv(userDir, { DELIVERYIQ_DEV_EXECUTORS: "1" });
   const file = writeScript(userDir, script(deliveryGraph));
   const bad = writeScript(tempDir("aw-rc-bad-"), { v: 1, steps: [{ node: "intake" }] });
   for (const argv of [
@@ -559,7 +559,7 @@ test("run start validates its input before creating anything", async () => {
 
 test("an aborted signal pauses a started run: exit 130, paused, lock released", async () => {
   const userDir = tempDir("aw-rc-user-");
-  const env = cliEnv(userDir, { ASTERWEAVE_DEV_EXECUTORS: "1" });
+  const env = cliEnv(userDir, { DELIVERYIQ_DEV_EXECUTORS: "1" });
   const file = writeScript(userDir, script(deliveryGraph));
   const result = await cli(["run", "start", "--executor", "fake", "--script", file, "--run-id", "sig-1", "--json"], { env, signal: AbortSignal.abort() });
   assert.equal(result.code, 130);
@@ -628,10 +628,10 @@ test("M4: a linked worktree and a repository with a separate git dir are still a
   assert.equal(separate.workspace, realpathSync.native(work));
 });
 
-test("M1: inside a run (ASTERWEAVE_RUN_ID set) run show hides the subject hashes and the approve command", async () => {
+test("M1: inside a run (DELIVERYIQ_RUN_ID set) run show hides the subject hashes and the approve command", async () => {
   const fx = await fixture();
   const subject = planApproval(fx).subjectHash.slice(0, 12);
-  const inRun = { ...fx, env: { ...fx.env, ASTERWEAVE_RUN_ID: "run-9" } };
+  const inRun = { ...fx, env: { ...fx.env, DELIVERYIQ_RUN_ID: "run-9" } };
   const asJson = json(await cli(["run", "show", "--json"], inRun));
   assert.deepEqual(asJson.run.approvals.map((entry) => entry.subject), ["hidden inside a run"]);
   const text = await cli(["run", "show"], inRun);
@@ -754,7 +754,7 @@ test("help lists exit codes 6 and 7 and the public run subcommands", async () =>
   const help = await cli(["help", "run"], { env: cliEnv(tempDir("aw-rc-user-")) });
   assert.equal(help.code, 0);
   for (const word of ["run show", "run approve", "run abort", "run start", "run resume", "--subject", "Exit codes:"]) assert.ok(help.out.includes(word), word);
-  assert.equal(JSON.stringify(helpText()).includes("ASTERWEAVE_DEV_EXECUTORS"), false);
+  assert.equal(JSON.stringify(helpText()).includes("DELIVERYIQ_DEV_EXECUTORS"), false);
 });
 
 // --- terminal-only approvals ------------------------------------------------------------------------------
@@ -803,9 +803,9 @@ test("TA3: a nonce is single use", async () => {
   assert.equal(json(again).error.code, "APPROVAL_ALREADY_GRANTED");
 });
 
-test("TA4: agent markers (ASTERWEAVE_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*) refuse both paths with exit 7", async () => {
+test("TA4: agent markers (DELIVERYIQ_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*) refuse both paths with exit 7", async () => {
   const fx = await fixture();
-  for (const marker of [{ ASTERWEAVE_SESSION_ID: "s1" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }]) {
+  for (const marker of [{ DELIVERYIQ_SESSION_ID: "s1" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }]) {
     const env = { ...fx.env, ...marker };
     const flags = await cli([...approveArgs(fx), "--json"], { ...fx, env });
     assert.equal(flags.code, 7, JSON.stringify(marker));
@@ -820,7 +820,7 @@ test("TA4: agent markers (ASTERWEAVE_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*) refu
 
 test("TA5: only a TTY supervisor shows the nonce, on its own stderr; it is in no file, no JSON and no stdout", async () => {
   const userDir = tempDir("aw-rc-user-");
-  const env = cliEnv(userDir, { ASTERWEAVE_DEV_EXECUTORS: "1" });
+  const env = cliEnv(userDir, { DELIVERYIQ_DEV_EXECUTORS: "1" });
   const file = writeScript(userDir, script(deliveryGraph));
   const term = fakeTerminal();
   const stdout = sink();
@@ -843,7 +843,7 @@ test("TA5: only a TTY supervisor shows the nonce, on its own stderr; it is in no
 
 test("TA6: a restarted TTY supervisor issues a fresh nonce (hash only) for a request an earlier headless one made", async () => {
   const userDir = tempDir("aw-rc-user-");
-  const env = cliEnv(userDir, { ASTERWEAVE_DEV_EXECUTORS: "1" });
+  const env = cliEnv(userDir, { DELIVERYIQ_DEV_EXECUTORS: "1" });
   const file = writeScript(userDir, script(deliveryGraph));
   assert.equal((await cli(["run", "start", "--executor", "fake", "--script", file, "--run-id", "ta6", "--json"], { env })).code, 6);
   const term = fakeTerminal();
@@ -878,7 +878,7 @@ test("TA7: a request without nonceHash (an old run) can only be approved at the 
 
 test("TA7b: a TTY supervisor that resumes does NOT issue a nonce for a legacy request without nonceHash; it stays terminal-only", async () => {
   const userDir = tempDir("aw-rc-user-");
-  const env = cliEnv(userDir, { ASTERWEAVE_DEV_EXECUTORS: "1" });
+  const env = cliEnv(userDir, { DELIVERYIQ_DEV_EXECUTORS: "1" });
   const file = writeScript(userDir, script(deliveryGraph));
   assert.equal((await cli(["run", "start", "--executor", "fake", "--script", file, "--run-id", "ta7b", "--json"], { env })).code, 6);
   const dir = runDir((await resolveRepo({ cwd: repoDir(), env })).key, "ta7b", { env });

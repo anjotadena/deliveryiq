@@ -11,7 +11,7 @@ import { createTerminal } from "../tui/terminal.mjs";
  * @param {{title: string, items: Array<{label: string, hint?: string}>, note?: string, header?: string}} view
  * @returns {Promise<{index: number} | {done: true, cancelled: true} | {done: true, interrupted: true}>}
  */
-export async function pickOne(ctx, { title, items, note = "", header = "Asterweave" }) {
+export async function pickOne(ctx, { title, items, note = "", header = "DeliveryIQ" }) {
   const terminal = createTerminal({ stdin: ctx.stdin, stdout: ctx.stdout, env: ctx.env });
   const style = createStyle({ env: ctx.env, isTTY: true });
   return withTerminal({ terminal, stdin: ctx.stdin, proc: ctx.proc ?? process }, ({ input, signal }) =>

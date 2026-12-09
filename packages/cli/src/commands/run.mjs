@@ -1,4 +1,4 @@
-// `asterweave run start|resume|show|approve|abort`. start and resume drive a run with the Claude runner (run-runner.mjs); the scripted fake
+// `deliveryiq run start|resume|show|approve|abort`. start and resume drive a run with the Claude runner (run-runner.mjs); the scripted fake
 // executor behind them is the only development-gated part.
 //
 // PUBLIC (listed in help):
@@ -9,7 +9,7 @@
 //   run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session id] [--runner claude|fake] [--worktree name] [--json]   (Claude runner: runner.md)
 //   run resume <runId> [--json]
 //
-// DEVELOPMENT ONLY (accepted only when ASTERWEAVE_DEV_EXECUTORS=1, otherwise exit 2 "not available"): the scripted fake executor
+// DEVELOPMENT ONLY (accepted only when DELIVERYIQ_DEV_EXECUTORS=1, otherwise exit 2 "not available"): the scripted fake executor
 //   run start  --executor fake --script <file> [--graph delivery@1|bugfix@1] [--goal text] [--run-id id]   (or --runner fake --script f <goal>)
 //   run resume <runId> --executor fake --script <file>
 // They drive the loop with the scripted fake executor and a SIMULATED tool dispatcher: no tool is carried out (hooks
@@ -23,10 +23,10 @@
 // process (`run start|resume`) printed on its OWN stderr when that was a TTY; only the nonce's hash is stored. Flags without a
 // valid nonce never grant (exit 2 without one, exit 7 with a wrong one; 5 wrong tries lock the request for 10 minutes).
 // Nothing is ever read from a file in the repository. The command also refuses to run (exit 7) when the environment
-// shows an agent context (ASTERWEAVE_RUN_ID, ASTERWEAVE_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*). Those markers are
+// shows an agent context (DELIVERYIQ_RUN_ID, DELIVERYIQ_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*). Those markers are
 // advisory (a child can unset them) and the nonce can be seen by a process that reaches the console; this is defence
 // in depth, NOT a sandbox: see approvals.mjs and website/docs/cli/policy-and-guards.md. As a cheap hardening, `run show`
-// hides the approval subject hashes when ASTERWEAVE_RUN_ID is set.
+// hides the approval subject hashes when DELIVERYIQ_RUN_ID is set.
 // Every write takes the per-run lock; a person is prompted BEFORE the lock is taken (no heartbeat is running
 // while a human thinks) and the grant is bound to the subject that was shown. Several approvals are granted
 // all-or-nothing: all are validated first, then written.
@@ -36,6 +36,7 @@ import { userInfo } from "node:os";
 import path from "node:path";
 import { CliError, EXIT, UsageError } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { envSource, envValue } from "../legacy.mjs";
 import { runBinary } from "../proc.mjs";
 import { sanitizeForTerminal, sanitizeLines } from "../redact.mjs";
 import { gitEnv } from "../repo.mjs";
@@ -67,12 +68,12 @@ export const runCommandMeta = Object.freeze({
   options: ["json", "yes", "approval", "subject", "nonce", "executor", "script", "graph", "goal", "run-id", "workflow", "session", "runner", "worktree", "image"],
 });
 
-const PUBLIC_USAGE = "Usage: asterweave run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session <id>] [--worktree <name>] [--image <path>]... | run resume <runId> | run show [runId] [--json] | run approve <runId> [--approval <id> --subject <hash> --nonce <code>] | run abort <runId> [--yes]";
+const PUBLIC_USAGE = "Usage: deliveryiq run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session <id>] [--worktree <name>] [--image <path>]... | run resume <runId> | run show [runId] [--json] | run approve <runId> [--approval <id> --subject <hash> --nonce <code>] | run abort <runId> [--yes]";
 const SUBJECT_SHOWN = 12;
 const GOAL_LINE = 400;
 const HIDDEN_SUBJECT = "hidden inside a run";
 const GOAL_MAX = 2000;
-const DEV_ENV = "ASTERWEAVE_DEV_EXECUTORS";
+const DEV_ENV = "DELIVERYIQ_DEV_EXECUTORS";
 
 const FLAGS = {
   show: ["json"],
@@ -177,10 +178,10 @@ function locateRun(ctx, repo, runId) {
 function graphOf(run) {
   const graph = getGraph(run.graph?.id, run.graph?.version);
   if (!graph || graphHash(graph) !== run.graph?.hash) {
-    throw new CliError(`This run uses the graph ${sanitizeForTerminal(`${run.graph?.id}@${run.graph?.version}`).slice(0, 80)}, which this Asterweave does not provide in the same form.`, {
+    throw new CliError(`This run uses the graph ${sanitizeForTerminal(`${run.graph?.id}@${run.graph?.version}`).slice(0, 80)}, which this DeliveryIQ does not provide in the same form.`, {
       code: "RUN_GRAPH_UNKNOWN",
       exitCode: EXIT.ERROR,
-      remediation: "Use the Asterweave version that created the run.",
+      remediation: "Use the DeliveryIQ version that created the run.",
     });
   }
   return graph;
@@ -240,7 +241,7 @@ function approvalState(approval) {
   return approval.grantedAt ? "granted" : "pending";
 }
 
-const insideRun = (ctx) => typeof ctx?.env?.ASTERWEAVE_RUN_ID === "string" && ctx.env.ASTERWEAVE_RUN_ID !== "";
+const insideRun = (ctx) => envSource(ctx?.env, "DELIVERYIQ_RUN_ID") !== null;
 
 /**
  * One approval as shown. The target is shown WHOLE (up to DISPLAY_LIMIT; the loop never requests a longer one), with
@@ -298,7 +299,7 @@ function attentionOf(run, events) {
  * { ok, run: { runId, graph:{id,version,hash}, goal, status, currentNode, repo:{realpath}, createdAt, updatedAt, lastSeq,
  *   eventsBehind, nodes:[{id,status,attempts,maxAttempts,outcome}],
  *   approvals:[{id,kind,scope:{operation,target},targetLength,displayable,state,valid,subject,requestedBy,by,requestedAt,
- *   grantedAt,invalidatedAt}]  (subject is "hidden inside a run" when ASTERWEAVE_RUN_ID is set),
+ *   grantedAt,invalidatedAt}]  (subject is "hidden inside a run" when DELIVERYIQ_RUN_ID is set),
  *   budgets:{iterations,toolCalls,tokens,wallMs: {used,limit}, tokens also has available},
  *   lock:{state,pid,ageMs}, policy:{mode,hash,currentHash,changed,error}, attention } }
  */
@@ -413,16 +414,16 @@ export function formatRun(view) {
   }
   const pending = view.approvals.filter((approval) => approval.state === "pending" && approval.displayable && approval.subject !== HIDDEN_SUBJECT);
   if (pending.length > 0) {
-    lines.push("", "Approve in a terminal (answer the prompt):", `  asterweave run approve ${view.runId}`);
+    lines.push("", "Approve in a terminal (answer the prompt):", `  deliveryiq run approve ${view.runId}`);
     lines.push("Or with flags, quoting the one-time nonce the supervising terminal printed:");
-    for (const approval of pending) lines.push(`  asterweave run approve ${view.runId} --approval ${approval.id} --subject ${approval.subject} --nonce <nonce>`);
+    for (const approval of pending) lines.push(`  deliveryiq run approve ${view.runId} --approval ${approval.id} --subject ${approval.subject} --nonce <nonce>`);
   }
   return lines;
 }
 
 async function showRun(ctx, rest) {
   const [runId, ...extra] = rest;
-  if (extra.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(extra[0]).slice(0, 40)}'.`, { remediation: "Usage: asterweave run show [runId] [--json]" });
+  if (extra.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(extra[0]).slice(0, 40)}'.`, { remediation: "Usage: deliveryiq run show [runId] [--json]" });
   const repo = await resolveRepo(ctx);
   const dir = locateRun(ctx, repo, runId);
   const view = describeRun(ctx, dir, viewRun(dir));
@@ -465,7 +466,7 @@ function assertRunOpen(run, what) {
 // run approve
 // ---------------------------------------------------------------------------------------------
 
-const approveRemediation = "Approve in a terminal: asterweave run approve <runId>. With flags: --approval <id> --subject <hash prefix from `run show`> --nonce <code printed by the supervising terminal>";
+const approveRemediation = "Approve in a terminal: deliveryiq run approve <runId>. With flags: --approval <id> --subject <hash prefix from `run show`> --nonce <code printed by the supervising terminal>";
 
 async function approveRun(ctx, rest) {
   assertHumanContext(ctx.env);
@@ -539,7 +540,7 @@ async function approveRun(ctx, rest) {
     for (const item of wanted) {
       const before = findApproval(current, item.id);
       if (item.subjectHash !== null && (!before || before.subjectHash !== item.subjectHash || before.grantedAt !== null || before.invalidatedAt !== null)) {
-        throw new CliError(`Approval ${sanitizeForTerminal(String(item.id)).slice(0, 40)} changed while you were deciding; nothing was granted.`, { code: "APPROVAL_CHANGED", exitCode: EXIT.ERROR, remediation: "Run `asterweave run show` and decide again." });
+        throw new CliError(`Approval ${sanitizeForTerminal(String(item.id)).slice(0, 40)} changed while you were deciding; nothing was granted.`, { code: "APPROVAL_CHANGED", exitCode: EXIT.ERROR, remediation: "Run `deliveryiq run show` and decide again." });
       }
       let result;
       try {
@@ -573,7 +574,7 @@ async function approveRun(ctx, rest) {
 
 async function abortRun(ctx, rest) {
   const [runId, ...extra] = rest;
-  const remediation = "Usage: asterweave run abort <runId> [--yes] [--json]";
+  const remediation = "Usage: deliveryiq run abort <runId> [--yes] [--json]";
   if (runId === undefined) throw new UsageError("run abort needs a run id.", { remediation });
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(extra[0]).slice(0, 40)}'.`, { remediation });
   const yes = ctx.options?.yes === true;
@@ -653,7 +654,7 @@ function report(ctx, summary) {
   if (summary.reason) lines.push(`Stopped: ${summary.reason}${summary.decision?.message ? ` - ${summary.decision.message.replace(/\s+/g, " ")}` : ""}`);
   if (summary.runnerFailure) lines.push(`Runner: ${summary.runnerFailure.class} - ${summary.runnerFailure.message}`, `Next: ${summary.runnerFailure.remediation}`);
   for (const approval of summary.pendingApprovals) lines.push(`Waiting for approval ${approval.id}: ${approval.kind} ${approval.scope.operation} (subject ${approval.subject})`);
-  if (summary.exitCode !== EXIT.OK) lines.push(`See: asterweave run show ${summary.runId}`);
+  if (summary.exitCode !== EXIT.OK) lines.push(`See: deliveryiq run show ${summary.runId}`);
   write(ctx.stdout, `${sanitizeLines(lines)}\n`);
 }
 
@@ -688,7 +689,7 @@ function nonceAnnouncer(ctx) {
   if (ctx.stderr?.isTTY !== true) return {};
   return {
     onApprovalNonce({ runId, approvalId, kind, nonce }) {
-      write(ctx.stderr, `${sanitizeLines([`Approval ${approvalId} (${kind}) of run ${runId} is waiting. One-time nonce: ${nonce}`, "Keep it to yourself; it is shown only here. Without it, answer the prompt of `asterweave run approve` in a terminal."])}\n`);
+      write(ctx.stderr, `${sanitizeLines([`Approval ${approvalId} (${kind}) of run ${runId} is waiting. One-time nonce: ${nonce}`, "Keep it to yourself; it is shown only here. Without it, answer the prompt of `deliveryiq run approve` in a terminal."])}\n`);
     },
   };
 }
@@ -729,7 +730,7 @@ async function drive(ctx, { loop, loopOptions, dir, graph, executor, policy, hoo
   }
 }
 
-/** The scripted fake executor is wanted: --executor / --script, or --runner fake. It needs ASTERWEAVE_DEV_EXECUTORS=1. */
+/** The scripted fake executor is wanted: --executor / --script, or --runner fake. It needs DELIVERYIQ_DEV_EXECUTORS=1. */
 function wantsFake(ctx) {
   const runner = ctx.options?.runner;
   if (runner !== undefined && runner !== "claude" && runner !== "fake") throw new UsageError("--runner must be claude or fake.", { remediation: PUBLIC_USAGE });
@@ -740,12 +741,12 @@ const KIT = () => ({ resolveRepo, currentBranch, drive, graphOf, fsOption, newRu
 
 async function startRun(ctx, rest, deps) {
   if (!wantsFake(ctx)) return startClaudeRun(ctx, rest, deps, KIT());
-  if (ctx.env?.[DEV_ENV] !== "1") throw notAvailable("start");
+  if (envValue(ctx.env, DEV_ENV) !== "1") throw notAvailable("start");
   if (ctx.options?.runner === "fake" && ctx.options?.executor === undefined && rest.length === 1 && ctx.options?.goal === undefined) {
     ctx = { ...ctx, options: { ...ctx.options, goal: rest[0] } }; // `run start <goal> --runner fake --script f`
     rest = [];
   }
-  const remediation = "Usage: asterweave run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session <id>] [--worktree <name>] [--json]";
+  const remediation = "Usage: deliveryiq run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session <id>] [--worktree <name>] [--json]";
   if (rest.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(rest[0]).slice(0, 40)}'.`, { remediation });
   const executor = requireFake(ctx, remediation);
   const graphName = stringOption(ctx, "graph", remediation) ?? "delivery@1";
@@ -780,8 +781,8 @@ async function driveWithMemory(ctx, deps, { executor, run, repo, branch, ...rest
 
 async function resumeRun(ctx, rest, deps) {
   if (!wantsFake(ctx)) return resumeClaudeRun(ctx, rest, deps, KIT());
-  if (ctx.env?.[DEV_ENV] !== "1") throw notAvailable("resume");
-  const remediation = "Usage: asterweave run resume <runId> --executor fake --script <file>";
+  if (envValue(ctx.env, DEV_ENV) !== "1") throw notAvailable("resume");
+  const remediation = "Usage: deliveryiq run resume <runId> --executor fake --script <file>";
   const [runId, ...extra] = rest;
   if (runId === undefined) throw new UsageError("run resume needs a run id.", { remediation });
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(extra[0]).slice(0, 40)}'.`, { remediation });
@@ -812,7 +813,7 @@ export function createRunCommand({ runLoopImpl = runLoop, loopOptions = {}, clau
     if (!Object.hasOwn(FLAGS, sub)) throw new UsageError(`Unknown run subcommand '${sanitizeForTerminal(sub).slice(0, 40)}'.`, { remediation: PUBLIC_USAGE });
     for (const key of Object.keys(ctx.options ?? {})) {
       if (key !== "help" && key !== "version" && !FLAGS[sub].includes(key)) {
-        throw new UsageError(`Option '--${sanitizeForTerminal(key).slice(0, 40)}' is not valid for 'run ${sub}'.`, { remediation: `Run \`asterweave help run\` to see the accepted options.` });
+        throw new UsageError(`Option '--${sanitizeForTerminal(key).slice(0, 40)}' is not valid for 'run ${sub}'.`, { remediation: `Run \`deliveryiq help run\` to see the accepted options.` });
       }
     }
     switch (sub) {
@@ -830,5 +831,5 @@ export function createRunCommand({ runLoopImpl = runLoop, loopOptions = {}, clau
   };
 }
 
-/** Handler for `asterweave run ...`. */
+/** Handler for `deliveryiq run ...`. */
 export const runCommand = createRunCommand();

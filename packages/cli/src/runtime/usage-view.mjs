@@ -1,4 +1,4 @@
-// The accounting view behind `asterweave context` and the TUI /context: PURE (no disk, no model, no clock).
+// The accounting view behind `deliveryiq context` and the TUI /context: PURE (no disk, no model, no clock).
 //
 // Three numbers, never merged:
 //   contextTokens   the latest MEASURED size of the working context (a gauge, not a sum); null = unknown
@@ -67,7 +67,7 @@ function attachmentsView(list) {
     bytes: ok ? total(items) : null,
     stagedBytes: ok ? total(staged) : null,
     sentOn: "first-turn",
-    note: "Staged images are sent once, with the first turn of a run started by asterweave run start --session <id>; images already sent are not sent again.",
+    note: "Staged images are sent once, with the first turn of a run started by deliveryiq run start --session <id>; images already sent are not sent again.",
     items,
   };
 }
@@ -208,7 +208,7 @@ const budgetShort = (label, line) => {
 
 const where = (view) => (view.source === "none" ? "no run yet" : view.source === "run" ? `run ${view.runId}${view.sessionId ? ` (session ${view.sessionId})` : ""}` : `session ${view.sessionId} (no run linked)`);
 
-/** The same three numbers in ten lines or fewer, for the interactive session (the full text is `asterweave context`). */
+/** The same three numbers in ten lines or fewer, for the interactive session (the full text is `deliveryiq context`). */
 export function formatAccountingCompact(view) {
   const c = view.contextTokens;
   const u = view.cumulative;
@@ -220,9 +220,9 @@ export function formatAccountingCompact(view) {
     `  window ${view.window.tokens === null ? "unknown (none documented)" : `${view.window.tokens} (static catalog)`}, used ${view.percentUsed === null ? "unknown" : `${view.percentUsed}%`}`,
     `Cumulative usage: in ${num(u.inputTokens)}, out ${num(u.outputTokens)}, cache read ${num(u.cacheReadTokens)}, cache creation ${num(u.cacheCreationTokens)}, total ${num(u.tokens)}`,
     `Budget remaining: ${budgetShort("tokens", view.budget.tokens)}; ${budgetShort("tool calls", view.budget.toolCalls)}; ${budgetShort("iterations", view.budget.iterations)}`,
-    view.attachments.count === null ? "Attachments: unknown" : `Attachments: ${attachmentSummary(view.attachments)}${view.attachments.staged > 0 ? "; staged images go out with: asterweave run start --session <id>" : ""}`,
+    view.attachments.count === null ? "Attachments: unknown" : `Attachments: ${attachmentSummary(view.attachments)}${view.attachments.staged > 0 ? "; staged images go out with: deliveryiq run start --session <id>" : ""}`,
     `Route: ${r.model ?? "(runner default)"}${r.effort ? `, effort ${r.effort}` : ""}${r.drifted ? ", DRIFTED since the run started" : ""}`,
-    "Full report: asterweave context",
+    "Full report: deliveryiq context",
   );
   return out;
 }
@@ -242,6 +242,6 @@ export function formatUsageCompact(view) {
   out.push(nodes.length === 0 ? "  nodes: no usage recorded" : `  nodes: ${nodes.slice(0, 6).map(([id, b]) => `${id} ${num(b.tokens)}`).join(" · ")}${nodes.length > 6 ? ` · +${nodes.length - 6} more` : ""}`);
   const models = Object.entries(view.byModel);
   out.push(models.length === 0 ? "  models: no usage recorded" : `  models: ${models.slice(0, 6).map(([id, b]) => `${id} ${num(b.tokens)}`).join(" · ")}${models.length > 6 ? ` · +${models.length - 6} more` : ""}`);
-  out.push(`  budget: ${budgetShort("tokens", view.budget.tokens)}; ${budgetShort("tool calls", view.budget.toolCalls)}`, "Full report: asterweave usage");
+  out.push(`  budget: ${budgetShort("tokens", view.budget.tokens)}; ${budgetShort("tool calls", view.budget.toolCalls)}`, "Full report: deliveryiq usage");
   return out;
 }

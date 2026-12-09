@@ -1,4 +1,4 @@
-// `asterweave model [show|explain <node>] [--json]`: which model each stage uses and why. Read-only, no network.
+// `deliveryiq model [show|explain <node>] [--json]`: which model each stage uses and why. Read-only, no network.
 //
 // The ACTIVE route is the one pinned by the newest run of this repository (a run keeps the route it started with);
 // without a pinned run it is the current configuration. `drift` says when the configuration changed after that run
@@ -17,7 +17,7 @@ import { resolveRepo } from "./run.mjs";
 import { seams } from "./shared.mjs";
 
 export const modelCommandMeta = Object.freeze({ summary: "Show which model each stage uses and why (read-only)", boolean: ["json"], options: ["json"] });
-const USAGE = "Usage: asterweave model [show | explain <node>] [--json]";
+const USAGE = "Usage: deliveryiq model [show | explain <node>] [--json]";
 const AUTH = "not checked";
 
 /** The newest readable run's pinned routing, or null (no repository, no run, unreadable run). */
@@ -84,7 +84,7 @@ function formatExplain(v, route) {
   return lines;
 }
 
-/** Handler for `asterweave model ...`. */
+/** Handler for `deliveryiq model ...`. */
 export async function modelCommand(ctx) {
   const [sub = "show", ...rest] = ctx.positionals ?? [];
   if (sub !== "show" && sub !== "explain") throw new UsageError(`Unknown model subcommand '${sanitizeForTerminal(sub).slice(0, 40)}'.`, { remediation: USAGE });

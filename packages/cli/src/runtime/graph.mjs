@@ -3,7 +3,7 @@
 // supplies `now`, persists the returned run and appends the returned effects to the audit trail
 // (event first, then the run.json snapshot).
 //
-// The delivery topology and its recovery semantics reproduce plugins/asterweave/scripts/graph-state.mjs
+// The delivery topology and its recovery semantics reproduce plugins/deliveryiq/scripts/graph-state.mjs
 // (see references/graph-contract.md), with the defects listed in the work-package spec fixed on purpose:
 //   - evidence counts only inside the CURRENT attempt (a re-run can never pass on stale evidence);
 //   - fail-replan raised before `plan` retries the same node instead of jumping forward;

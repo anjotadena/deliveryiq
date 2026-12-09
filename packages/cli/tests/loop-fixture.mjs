@@ -21,7 +21,7 @@ export function makeBox() {
   return {
     userDir,
     workspace,
-    env: { ASTERWEAVE_CONFIG_DIR: userDir },
+    env: { DELIVERYIQ_CONFIG_DIR: userDir },
     repo: { key: process.platform === "win32" ? "c:\\work\\loop\\.git" : "/work/loop/.git", realpath: workspace },
     now: () => new Date((tick += 10)).toISOString(),
   };

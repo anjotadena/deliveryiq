@@ -6,11 +6,11 @@ description: Global plugin policy vs. project-specific rules, and how they combi
 
 # Rules
 
-Asterweave should not be the place for every project coding convention, and a repository's `.claude/rules/` should not be the place to re-litigate Asterweave's safety policy. Two layers exist, and they don't overlap.
+DeliveryIQ should not be the place for every project coding convention, and a repository's `.claude/rules/` should not be the place to re-litigate DeliveryIQ's safety policy. Two layers exist, and they don't overlap.
 
 ## Global plugin policy (not editable per-repository)
 
-Baked into the plugin's skills, agents, and hooks — the same everywhere Asterweave runs:
+Baked into the plugin's skills, agents, and hooks — the same everywhere DeliveryIQ runs:
 
 - Evidence discipline: "Do not claim tests passed unless they were executed" (see [the evidence contract](/architecture/overview#evidence)).
 - Git and change safety: never work directly on a protected/default branch, never force-push, never bulk-discard user changes without consent.
@@ -21,7 +21,7 @@ A repository can **add** checks or **narrow** permissions on top of this. It can
 
 ## Project rules (`.claude/rules/*.md`)
 
-Specific to one repository: path-scoped conventions that `/asterweave:scaffold` generates or refreshes from real evidence, never invented.
+Specific to one repository: path-scoped conventions that `/deliveryiq:init` generates or refreshes from real evidence, never invented.
 
 ```text
 .claude/
@@ -35,7 +35,7 @@ Specific to one repository: path-scoped conventions that `/asterweave:scaffold` 
 
 Each rule file requires a `paths` frontmatter scope and stays cohesive — one topic per file, matching real paths rather than a catch-all glob.
 
-**Global example:** "Do not claim tests passed unless they were actually executed." — this is Asterweave policy; it does not belong in a repository rule file (it's already enforced).
+**Global example:** "Do not claim tests passed unless they were actually executed." — this is DeliveryIQ policy; it does not belong in a repository rule file (it's already enforced).
 
 **Project example:**
 
@@ -55,15 +55,15 @@ layer across command boundaries.
 From [the repository scaffolding contract](/repositories/scaffolding), conflicts resolve in this order:
 
 1. organization-managed security, permissions, and compliance;
-2. Asterweave's destructive-operation and evidence invariants;
+2. DeliveryIQ's destructive-operation and evidence invariants;
 3. existing repository instructions and verified CI policy;
 4. observed architecture and conventions;
 5. approved task requirements;
-6. Asterweave's stack defaults;
+6. DeliveryIQ's stack defaults;
 7. model judgment.
 
-A demonstrably insecure or incorrect existing repository pattern is never preserved as a rule merely because it's already there — Asterweave records the evidence, the risk, and a recommended decision instead of normalizing it.
+A demonstrably insecure or incorrect existing repository pattern is never preserved as a rule merely because it's already there — DeliveryIQ records the evidence, the risk, and a recommended decision instead of normalizing it.
 
 ## Related
 
-[Asterweave vs. the repository](/concepts/plugin-vs-repository), [Adding a project rule](/usage/repository-maintenance#adding-a-project-rule).
+[DeliveryIQ vs. the repository](/concepts/plugin-vs-repository), [Adding a project rule](/usage/repository-maintenance#adding-a-project-rule).

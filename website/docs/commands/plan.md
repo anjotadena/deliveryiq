@@ -1,10 +1,10 @@
 ---
 sidebar_position: 5
-title: /asterweave:plan
+title: /deliveryiq:plan
 description: Produce an approval-ready implementation DAG before any code changes.
 ---
 
-# `/asterweave:plan`
+# `/deliveryiq:plan`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Produces an approval-ready, repository-grounded implementation DAG with exact bo
 ## Syntax
 
 ```text
-/asterweave:plan <goal|issue>
+/deliveryiq:plan <goal|issue>
 ```
 
 ## Arguments
@@ -26,17 +26,17 @@ None.
 
 ## Prerequisites
 
-Most useful after `/asterweave:analyze` and `/asterweave:challenge`, so the plan is grounded in resolved requirements rather than open questions.
+Most useful after `/deliveryiq:analyze` and `/deliveryiq:challenge`, so the plan is grounded in resolved requirements rather than open questions.
 
 ## What happens
 
 1. Reads the graph contract, stack-discovery guidance, testing policy, the repository adapter, the context manifest (if present), and detected stack-specific references.
-2. Resolves the `plan` route, then delegates to the project agent or `asterweave:architect`, and validates the proposal against repository evidence itself.
+2. Resolves the `plan` route, then delegates to the project agent or `deliveryiq:architect`, and validates the proposal against repository evidence itself.
 3. Prefers the smallest production-ready change; does not add abstractions or dependencies without current business need.
 
 ## Agents used
 
-The project's routed `plan` agent, or `asterweave:architect` by default.
+The project's routed `plan` agent, or `deliveryiq:architect` by default.
 
 ## Files modified
 
@@ -62,7 +62,7 @@ None.
 ## Examples
 
 ```text
-/asterweave:plan owner/repo#123
+/deliveryiq:plan owner/repo#123
 ```
 
 ## Common errors
@@ -71,4 +71,4 @@ None.
 
 ## Related commands
 
-Followed by human approval (the `approve` graph node), then [`/asterweave:implement`](/commands/implement).
+Followed by human approval (the `approve` graph node), then [`/deliveryiq:implement`](/commands/implement).

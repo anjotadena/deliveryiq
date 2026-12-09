@@ -14,7 +14,7 @@ import { addFinding, selectTask, setFindingStatus } from "../src/runtime/contrib
 import { git, tempDir } from "./repo-fixture.mjs";
 
 export const FIXTURE_DIR = fileURLToPath(new URL("./fixtures/contrib-bug/", import.meta.url));
-export const BIN = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+export const BIN = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 export const SYMPTOM = "Search resets when I open a project and go back";
 
 export const REGRESSION_TEST = `import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ export function makeBox(prefix = "aw-contrib-") {
   git(repo, "init", "-b", "main");
   git(repo, "add", "-A");
   git(repo, "commit", "-m", "initial");
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir, ASTERWEAVE_DEV_EXECUTORS: "1", HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), LOCALAPPDATA: join(home, "AppData") };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir, DELIVERYIQ_DEV_EXECUTORS: "1", HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), LOCALAPPDATA: join(home, "AppData") };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   let counter = 0;
   const scriptFile = (script) => {
@@ -111,7 +111,7 @@ export function doFixWork(repo) {
 
 /** A required check that cannot run here: really attempted, really unavailable. */
 export function runUnavailableCheck(repo) {
-  const result = spawnSync("asterweave-fixture-lint-not-installed", ["--check"], { cwd: repo, encoding: "utf8", timeout: 10_000 });
+  const result = spawnSync("deliveryiq-fixture-lint-not-installed", ["--check"], { cwd: repo, encoding: "utf8", timeout: 10_000 });
   return { ran: result.error === undefined, reason: result.error ? String(result.error.code ?? result.error.message) : "ran" };
 }
 
@@ -130,7 +130,7 @@ export function contributeScript(work, { unavailable = null, slowImplement = fal
   if (slowImplement) all.push({ node: "implement", action: { v: 1, type: "tool", tool: { name: "read", input: { path: "src/nav.mjs" } } }, delayMs: 8_000 });
   all.push(...steps("implement", [["change", `src/nav.mjs goBack() keeps the stored view; changed: ${work.changedFiles.join(", ")}`, "pass"]], "pass"));
   if (unavailable) {
-    all.push(...steps("test-verify", [["regression-test", `focused suite ${tests(work.afterFix)}; required check asterweave-fixture-lint could not run (${unavailable.reason})`, "info"]], "blocked", { signature: "check-unavailable:lint" }));
+    all.push(...steps("test-verify", [["regression-test", `focused suite ${tests(work.afterFix)}; required check deliveryiq-fixture-lint could not run (${unavailable.reason})`, "info"]], "blocked", { signature: "check-unavailable:lint" }));
   } else {
     all.push(...steps("test-verify", [["regression-test", `after the fix: ${tests(work.afterFix)}; before the fix it failed (${tests(work.beforeFix)})`, work.afterFix.ok ? "pass" : "fail"]], "pass"));
     all.push(...steps("pr-review", [["code-review", `diff reviewed: ${work.changedFiles.join(", ")}; no secrets, no generated noise, no weakened tests`, work.diffClean ? "pass" : "fail"]], "pass"));
