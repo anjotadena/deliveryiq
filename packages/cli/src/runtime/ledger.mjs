@@ -83,16 +83,16 @@ function readRun(dir, fs, supported) {
   const file = path.join(dir, RUN_FILE);
   const run = readJson(file, { fallback: null, fs });
   if (run === null) {
-    throw ledgerError(`No run found at ${dir}.`, "RUN_NOT_FOUND", "List runs with `asterweave run show` or check the run id.");
+    throw ledgerError(`No run found at ${dir}.`, "RUN_NOT_FOUND", "List runs with `deliveryiq run show` or check the run id.");
   }
   if (!isObject(run) || !Number.isInteger(run.v) || run.v < 1 || typeof run.runId !== "string" || !isValidRunId(run.runId)) {
     throw ledgerError(`${file} is not a valid run snapshot.`, "RUN_CORRUPT", `Inspect ${file}; events.jsonl next to it is the audit trail and is never rewritten.`);
   }
   if (run.v > supported) {
     throw ledgerError(
-      `${file} was written by a newer Asterweave (run schema v${run.v}; this version supports up to v${supported}).`,
+      `${file} was written by a newer DeliveryIQ (run schema v${run.v}; this version supports up to v${supported}).`,
       "RUN_SCHEMA_TOO_NEW",
-      "Upgrade Asterweave to open this run. It was left untouched.",
+      "Upgrade DeliveryIQ to open this run. It was left untouched.",
       EXIT.CONFIG,
     );
   }
@@ -345,7 +345,7 @@ export function createRun(repoKey, run, options = {}) {
   if (!isObject(run)) throw new TypeError("run must be an object");
   const dir = runDir(repoKey, run.runId, options);
   if ((run.v ?? RUN_SCHEMA_VERSION) > supportedOf(options)) {
-    throw ledgerError(`Run schema v${run.v} is newer than this Asterweave supports.`, "RUN_SCHEMA_TOO_NEW", "Upgrade Asterweave.", EXIT.CONFIG);
+    throw ledgerError(`Run schema v${run.v} is newer than this DeliveryIQ supports.`, "RUN_SCHEMA_TOO_NEW", "Upgrade DeliveryIQ.", EXIT.CONFIG);
   }
   try {
     fs.mkdirSync(path.dirname(dir), { recursive: true, mode: 0o700 });
@@ -354,7 +354,7 @@ export function createRun(repoKey, run, options = {}) {
     if (error?.code === "EEXIST") {
       throw ledgerError(`Run ${run.runId} already exists.`, "RUN_EXISTS", "Choose another run id; existing runs are never overwritten.");
     }
-    throw ledgerError(`Cannot create ${dir}: ${error?.message ?? error}`, "RUN_CREATE_FAILED", "Check that the Asterweave user directory is writable.");
+    throw ledgerError(`Cannot create ${dir}: ${error?.message ?? error}`, "RUN_CREATE_FAILED", "Check that the DeliveryIQ user directory is writable.");
   }
   const at = now();
   const snapshot = redactDeep({ ...run, v: run.v ?? RUN_SCHEMA_VERSION, lastSeq: 0, createdAt: run.createdAt ?? at, updatedAt: at }).value;

@@ -17,7 +17,7 @@ after(cleanupTemp);
 
 const exitSessionKeys = "/exit" + String.fromCharCode(13);
 
-const TRUST_WARNING = "trust store unreadable: run asterweave trust revoke/grant to recreate";
+const TRUST_WARNING = "trust store unreadable: run deliveryiq trust revoke/grant to recreate";
 
 test("launch with a corrupt trust.json still reaches the session, untrusted, with a warning; the file is untouched", async () => {
   const { env, clone, files, configDir } = setup({ connected: true });
@@ -96,7 +96,7 @@ test("trust decisions still fail closed: `trust status` on a corrupt trust.json 
   const sandbox = makeSandbox();
   const repo = tempDir("aw-degrade-");
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "u", command: "echo x", source: "t" }] } }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "u", command: "echo x", source: "t" }] } }));
   writeFileSync(join(sandbox.userDir, "trust.json"), "{ broken");
   assert.equal((await run(["trust", "status", "--path", repo], sandbox)).code, 1);
   const config = JSON.parse((await run(["config", "show", "--json", "--path", repo], sandbox)).out);

@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: WordPress
-description: What Asterweave applies automatically for WordPress plugins, themes, and blocks.
+description: What DeliveryIQ applies automatically for WordPress plugins, themes, and blocks.
 ---
 
 # WordPress
 
-Applied together with the [PHP rules](/guides/php). Asterweave first detects whether the change is a plugin, theme, block, multisite component, or full site, and preserves whichever structure is already established.
+Applied together with the [PHP rules](/guides/php). DeliveryIQ first detects whether the change is a plugin, theme, block, multisite component, or full site, and preserves whichever structure is already established.
 
 - Uses WordPress APIs for capabilities, nonces, sanitization, validation, escaping, database access, options, metadata, cron, and hooks.
 - Checks capabilities and object ownership on every privileged action — nonces mitigate CSRF, they are **not** authorization.
@@ -18,5 +18,5 @@ Applied together with the [PHP rules](/guides/php). Asterweave first detects whe
 - Tests with the existing WordPress test suite, PHPUnit, WP-CLI harness, JS tests, and E2E tooling, verifying REST permissions, admin actions, nonces, escaping, and upgrade paths.
 
 :::warning
-Asterweave never edits WordPress core or third-party plugin/theme code as the feature implementation.
+DeliveryIQ never edits WordPress core or third-party plugin/theme code as the feature implementation.
 :::

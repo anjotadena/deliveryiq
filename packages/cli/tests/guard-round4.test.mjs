@@ -21,8 +21,8 @@ const gone = () => {
   throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
 };
 const contexts = {
-  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/asterweave", homedir: () => "/home/u", realpath: (value) => value, readdir: gone, lstat: gone },
-  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\asterweave", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone, lstat: gone },
+  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/deliveryiq", homedir: () => "/home/u", realpath: (value) => value, readdir: gone, lstat: gone },
+  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\deliveryiq", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone, lstat: gone },
 };
 /** The (dialect, platform) readings a command can get. */
 const MATRIX = [

@@ -1,10 +1,10 @@
 ---
 sidebar_position: 18
-title: /asterweave:complete-project
+title: /deliveryiq:complete-project
 description: Audit an existing repository end to end and drive its remaining modules to completion with dependency-ordered parallel workstreams.
 ---
 
-# `/asterweave:complete-project`
+# `/deliveryiq:complete-project`
 
 ## Purpose
 
@@ -19,20 +19,20 @@ for the full phase-by-phase detail this command follows.
 ## Syntax
 
 ```text
-/asterweave:complete-project [--max-workers <n>] [--dry-run] [--resume]
+/deliveryiq:complete-project [--max-workers <n>] [--dry-run] [--resume]
 ```
 
 ## Options
 
 | Flag | Effect |
 | --- | --- |
-| `--max-workers <n>` | Overrides the concurrency limit for this run (default 3, or the repository's `.claude/asterweave.json` `completion.parallelism.maxWorkers`). Never launches more workers than there are independent workstreams in the current wave regardless of this setting. |
+| `--max-workers <n>` | Overrides the concurrency limit for this run (default 3, or the repository's `.claude/deliveryiq.json` `completion.parallelism.maxWorkers`). Never launches more workers than there are independent workstreams in the current wave regardless of this setting. |
 | `--dry-run` | Stops after presenting the wave plan for approval, without launching any worker. |
 | `--resume` | Explicit resume; also happens automatically when an unfinished run is detected. |
 
 ## Prerequisites
 
-Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.claude/asterweave.json` blocks write stages until resolved (absence of a scaffold is fine). If an unfinished completion run exists (`.claude/asterweave/completion/<runId>/`), it is summarized and resumed rather than duplicated.
+Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.claude/deliveryiq.json` blocks write stages until resolved (absence of a scaffold is fine). If an unfinished completion run exists (`.claude/deliveryiq/completion/<runId>/`), it is summarized and resumed rather than duplicated.
 
 ## What happens
 
@@ -42,15 +42,15 @@ Each writing workstream runs in its own isolated Git worktree and branch. A work
 
 ## Agents used
 
-`asterweave:repo-analyzer` (discovery), `asterweave:architect` (gap audit, dependency graph, wave planning), `asterweave:requirements-challenger` (ambiguous business behavior), `asterweave:implementer` (one per workstream), `asterweave:staff-reviewer` and `asterweave:security-reviewer` (parallel read-only review once a workstream stabilizes), `asterweave:verification-engineer` (integration verification), and `asterweave:pr-engineer` (per-workstream PR submission) — or their routed project-specific equivalents.
+`deliveryiq:repo-analyzer` (discovery), `deliveryiq:architect` (gap audit, dependency graph, wave planning), `deliveryiq:requirements-challenger` (ambiguous business behavior), `deliveryiq:implementer` (one per workstream), `deliveryiq:staff-reviewer` and `deliveryiq:security-reviewer` (parallel read-only review once a workstream stabilizes), `deliveryiq:verification-engineer` (integration verification), and `deliveryiq:pr-engineer` (per-workstream PR submission) — or their routed project-specific equivalents.
 
 ## Files modified
 
-Source, test, and configuration files within each workstream's approved write boundary, inside that workstream's own worktree; `.claude/asterweave/completion/<runId>/` (run state, module/dependency-graph/wave/worker/lock/integration/audit records) in the main working tree.
+Source, test, and configuration files within each workstream's approved write boundary, inside that workstream's own worktree; `.claude/deliveryiq/completion/<runId>/` (run state, module/dependency-graph/wave/worker/lock/integration/audit records) in the main working tree.
 
 ## External side effects
 
-Optionally one Git branch/commit/push and pull-request per completed workstream, via `asterweave:pr-engineer` — every write previewed, confirmed, and read back, same as `deliver`.
+Optionally one Git branch/commit/push and pull-request per completed workstream, via `deliveryiq:pr-engineer` — every write previewed, confirmed, and read back, same as `deliver`.
 
 ## Output
 
@@ -59,11 +59,11 @@ A completion report: modules discovered/completed/partial, before/after completi
 ## Examples
 
 ```text
-/asterweave:complete-project
+/deliveryiq:complete-project
 ```
 
 ```text
-/asterweave:complete-project --max-workers 2 --dry-run
+/deliveryiq:complete-project --max-workers 2 --dry-run
 ```
 
 ## Common errors
@@ -72,4 +72,4 @@ An ownership-overlap or concurrency-limit error at worker initialization means t
 
 ## Related commands
 
-Delegates bounded per-workstream implementation through the same [`asterweave:implementer`](/agents/implementer) loop [`/asterweave:deliver`](/commands/deliver) uses for a single issue. Interrupted runs resume with the same command; [`/asterweave:resume`](/commands/resume) is for a single-issue `deliver` graph, not a completion run. [`/asterweave:doctor`](/commands/doctor) diagnoses plugin/hook health if the ownership guard isn't behaving as expected.
+Delegates bounded per-workstream implementation through the same [`deliveryiq:implementer`](/agents/implementer) loop [`/deliveryiq:deliver`](/commands/deliver) uses for a single issue. Interrupted runs resume with the same command; [`/deliveryiq:resume`](/commands/resume) is for a single-issue `deliver` graph, not a completion run. [`/deliveryiq:doctor`](/commands/doctor) diagnoses plugin/hook health if the ownership guard isn't behaving as expected.

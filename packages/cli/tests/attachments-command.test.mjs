@@ -28,7 +28,7 @@ function world() {
   writeFileSync(join(repo, "README.md"), "hello\n");
   git(repo, "add", "README.md");
   git(repo, "commit", "-m", "initial");
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   const files = tempDir("aw-ac-img-");
   const file = (name, bytes) => { writeFileSync(join(files, name), bytes); return join(files, name); };

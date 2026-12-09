@@ -60,7 +60,7 @@ export function openSession(mem, input, settings) {
   try {
     if (cfg.enabled === false) return { ok: true, saved: false, status: "disabled" };
     if (input.identity?.ambiguous) {
-      return { ok: false, saved: false, status: "repo_ambiguous", message: "The repository's remote changed and has not been resolved; run `asterweave memory repo resolve`." };
+      return { ok: false, saved: false, status: "repo_ambiguous", message: "The repository's remote changed and has not been resolved; run `deliveryiq memory repo resolve`." };
     }
     const repoId = input.repoId ?? input.identity?.repoId ?? null;
     if (!repoId) return { ok: false, saved: false, status: "rejected", reason: "repo_unknown", message: "A session needs a resolved repository." };

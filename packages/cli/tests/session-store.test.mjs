@@ -217,7 +217,7 @@ test("a session written by a newer schema is a clear read-only error and is left
   const file = join(sessionDir(REPO, s.id, opts), "session.json");
   const future = `${JSON.stringify({ schemaVersion: 3, id: s.id, repoKey: REPO })}\n`;
   writeFileSync(file, future);
-  assert.throws(() => loadSession(REPO, s.id, opts), (e) => e.code === "SESSION_SCHEMA_TOO_NEW" && e.exitCode === 1 && /newer asterweave/.test(e.message));
+  assert.throws(() => loadSession(REPO, s.id, opts), (e) => e.code === "SESSION_SCHEMA_TOO_NEW" && e.exitCode === 1 && /newer deliveryiq/.test(e.message));
   assert.throws(() => archiveSession(REPO, s.id, opts), (e) => e.code === "SESSION_SCHEMA_TOO_NEW");
   assert.equal(readFileSync(file, "utf8"), future);
   const listing = listSessions(REPO, opts);
@@ -321,10 +321,10 @@ test("files over the size cap are never loaded: an oversize snapshot is rebuilt 
 
 test("fork of a worktree session: the worktree branch is not inherited as a resume expectation", () => {
   const { opts } = fixture();
-  const parent = make(opts, { branch: "asterweave/w1", worktree: { path: "/wt/w1", branch: "asterweave/w1", base: "abc", created: true } });
+  const parent = make(opts, { branch: "deliveryiq/w1", worktree: { path: "/wt/w1", branch: "deliveryiq/w1", base: "abc", created: true } });
   const child = forkSession(REPO, parent.id, opts).session;
   assert.deepEqual([child.branch, child.worktree], [null, null]);
-  assert.equal(readLines(join(sessionDir(REPO, child.id, opts), "events.jsonl"))[0].forkedFromBranch, "asterweave/w1");
+  assert.equal(readLines(join(sessionDir(REPO, child.id, opts), "events.jsonl"))[0].forkedFromBranch, "deliveryiq/w1");
   const plain = forkSession(REPO, make(opts).id, opts).session;
   assert.equal(plain.branch, "main", "without a worktree the branch is inherited");
 });

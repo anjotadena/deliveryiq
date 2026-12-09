@@ -1,4 +1,4 @@
-// `asterweave session ...` (handler called directly: the lead registers it), real git repo and real ledger in temp dirs.
+// `deliveryiq session ...` (handler called directly: the lead registers it), real git repo and real ledger in temp dirs.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,7 +20,7 @@ const sink = () => {
   return { write: (text) => chunks.push(String(text)), text: () => chunks.join("") };
 };
 const envFor = (userDir) => {
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   return env;
 };
@@ -155,7 +155,7 @@ test("start --worktree uses the worktree module through a seam; the session reco
   const worktree = {
     planWorktree: async (input) => {
       calls.push(["plan", input.name, input.base]);
-      return { path: join(w.userDir, "wt", input.name), branch: `asterweave/${input.name}`, base: "main" };
+      return { path: join(w.userDir, "wt", input.name), branch: `deliveryiq/${input.name}`, base: "main" };
     },
     createWorktree: async (plan) => {
       calls.push(["create", plan.path]);
@@ -164,8 +164,8 @@ test("start --worktree uses the worktree module through a seam; the session reco
   };
   const body = (await w.call(["start"], { options: { json: true, worktree: "feat-a" }, seams: { worktree } })).json();
   assert.deepEqual(calls.map((c) => c[0]), ["plan", "create"]);
-  assert.deepEqual(body.session.worktree, { path: join(w.userDir, "wt", "feat-a"), branch: "asterweave/feat-a", base: "c0ffee".repeat(6) + "abcd", created: true }, "the record uses what createWorktree returned");
-  assert.equal(body.session.branch, "asterweave/feat-a");
+  assert.deepEqual(body.session.worktree, { path: join(w.userDir, "wt", "feat-a"), branch: "deliveryiq/feat-a", base: "c0ffee".repeat(6) + "abcd", created: true }, "the record uses what createWorktree returned");
+  assert.equal(body.session.branch, "deliveryiq/feat-a");
   const seen = [];
   const spy = { planWorktree: async (input) => { seen.push(input); return worktree.planWorktree(input); }, createWorktree: async (plan, options) => { seen.push(options); return worktree.createWorktree(plan); } };
   const spawn = () => assert.fail("not used by the fake");
@@ -173,7 +173,7 @@ test("start --worktree uses the worktree module through a seam; the session reco
   await w.call(["start"], { options: { worktree: "feat-b" }, seams: { worktree: spy }, extra: { spawn, signal: ac.signal, platform: process.platform } });
   assert.equal(seen.length, 2, "both plan and create got the options");
   for (const given of seen) {
-    assert.equal(given.env.ASTERWEAVE_CONFIG_DIR, w.userDir, "the worktree module gets the command's environment");
+    assert.equal(given.env.DELIVERYIQ_CONFIG_DIR, w.userDir, "the worktree module gets the command's environment");
     assert.equal(given.spawn, spawn);
     assert.equal(given.signal, ac.signal);
     assert.equal(given.platform, process.platform);
@@ -192,7 +192,7 @@ test("resume: ready prints the plan and the next command; a changed branch or ar
   const s = (await w.call(["start"], { options: { json: true, run: true } })).json().session;
   const ready = await w.call(["resume", s.id], { options: { json: true } });
   assert.equal(ready.code, 0);
-  assert.deepEqual([ready.json().ok, ready.json().plan.ok, ready.json().plan.problems, ready.json().nextCommand], [true, true, [], "asterweave run show run-s1"]);
+  assert.deepEqual([ready.json().ok, ready.json().plan.ok, ready.json().plan.problems, ready.json().nextCommand], [true, true, [], "deliveryiq run show run-s1"]);
   assert.equal(ready.json().plan.checks.repository, "ok");
   assert.equal(ready.json().plan.checks.branch, "ok");
   const types = readFileSync(join(sessionDir((await resolveRepo({ cwd: w.repo, env: w.env })).key, s.id, { userDir: w.userDir }), "events.jsonl"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l).type);
@@ -200,7 +200,7 @@ test("resume: ready prints the plan and the next command; a changed branch or ar
 
   const text = await w.call(["resume", s.id]);
   assert.match(text.out, /ready/);
-  assert.match(text.out, /asterweave run show run-s1/);
+  assert.match(text.out, /deliveryiq run show run-s1/);
   assert.match(text.out, /does not start anything/);
 
   git(w.repo, "checkout", "-b", "other");
@@ -279,7 +279,7 @@ test("clean on a terminal asks y/N: n keeps everything, y deletes", async () => 
   }
 });
 
-test("a session written by a newer asterweave: show and list report it (exit 1 / listed as a problem), file untouched", async () => {
+test("a session written by a newer deliveryiq: show and list report it (exit 1 / listed as a problem), file untouched", async () => {
   const w = world();
   const s = (await w.call(["start"], { options: { json: true } })).json().session;
   const file = join(sessionDir((await resolveRepo({ cwd: w.repo, env: w.env })).key, s.id, { userDir: w.userDir }), "session.json");
@@ -287,7 +287,7 @@ test("a session written by a newer asterweave: show and list report it (exit 1 /
   writeFileSync(file, future);
   const shown = await w.call(["show", s.id], { options: { json: true } });
   assert.equal(shown.code, 1);
-  assert.match(shown.error.message, /newer asterweave/);
+  assert.match(shown.error.message, /newer deliveryiq/);
   const listed = await w.call(["list"], { options: { json: true } });
   assert.deepEqual([listed.code, listed.json().problems.map((p) => p.error)], [0, ["SESSION_SCHEMA_TOO_NEW"]]);
   assert.equal(readFileSync(file, "utf8"), future);

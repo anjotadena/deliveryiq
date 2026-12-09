@@ -4,7 +4,7 @@ title: scaffold-architect
 description: Designs the minimum repository-specific Claude Code scaffold.
 ---
 
-# `asterweave:scaffold-architect`
+# `deliveryiq:scaffold-architect`
 
 ## Role
 
@@ -16,11 +16,11 @@ Separates stable universal facts, path-specific conventions, reusable workflows,
 
 ## When invoked
 
-During `/asterweave:scaffold`'s "design the minimum scaffold" phase, delegated the raw inventory rather than a predetermined file list.
+During `/deliveryiq:scaffold`'s "design the minimum scaffold" phase, delegated the raw inventory rather than a predetermined file list.
 
 ## Inputs
 
-The repository inventory and evidence gathered by `asterweave:repo-analyzer`, including existing `.claude/agents/*.md` classifications.
+The repository inventory and evidence gathered by `deliveryiq:repo-analyzer`, including existing `.claude/agents/*.md` classifications.
 
 ## Context received
 
@@ -32,7 +32,7 @@ The full scaffold-design assignment: repository evidence, existing instructions,
 
 ## Writes allowed?
 
-No direct file writes — it produces the transient `.claude/asterweave/scaffold-proposal.json` proposal object, which `scaffold-repo.mjs apply` later writes only after human approval.
+No direct file writes — it produces the transient `.claude/deliveryiq/scaffold-proposal.json` proposal object, which `scaffold-repo.mjs apply` later writes only after human approval.
 
 ## Output format
 
@@ -44,4 +44,4 @@ A scaffold proposal against `scaffold-blueprint.schema.json`: proposed `CLAUDE.m
 
 ## Related skills
 
-[`/asterweave:scaffold`](/commands/scaffold)
+[`/deliveryiq:scaffold`](/commands/scaffold)

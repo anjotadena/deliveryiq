@@ -1,4 +1,4 @@
-// `asterweave usage` (handler called directly: the lead registers it), against a real ledger in a temp user directory.
+// `deliveryiq usage` (handler called directly: the lead registers it), against a real ledger in a temp user directory.
 
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -31,7 +31,7 @@ function repoDir() {
 }
 
 const envFor = (userDir) => {
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   return env;
 };

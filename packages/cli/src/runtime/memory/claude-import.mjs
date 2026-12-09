@@ -27,9 +27,9 @@
 //     skipped and reported, and the watermark moves past them (they cannot become valid later).
 //   - Capture's rules apply: redaction before persistence, tombstones (forgotten ids never come back), expiry from the SOURCE
 //     time (an event already past retention is skipped, never stored as "new"), order by file offset, private visibility.
-//   - NO ECHO OF ASTERWEAVE'S OWN MEMORY: Claude sessions driven by an asterweave run of THIS repository (their `provider.session`
-//     ids in the run ledgers) are skipped per record ('asterweave-run'): they hold the injected memory section, so a forgotten
-//     item would otherwise return under a new id. As defence in depth any `<asterweave-memory>…</asterweave-memory>` block (case
+//   - NO ECHO OF DELIVERYIQ'S OWN MEMORY: Claude sessions driven by a deliveryiq run of THIS repository (their `provider.session`
+//     ids in the run ledgers) are skipped per record ('deliveryiq-run'): they hold the injected memory section, so a forgotten
+//     item would otherwise return under a new id. As defence in depth any `<deliveryiq-memory>…</deliveryiq-memory>` block (case
 //     and spacing tolerated; an unclosed one runs to the end of the text) is stripped from every imported text before capture.
 //   - THE LIVE PIPELINE'S TOOL-OUTPUT POLICY: memory.toolResultExcerptChars = 0 stores a content-free marker per tool result;
 //     otherwise a text-only excerpt, redacted then cut, with the same header and source metadata. A tool call is stored as its
@@ -109,14 +109,14 @@ const sourceId = (value) => (typeof value === "string" && SOURCE_ID.test(value) 
 export const MAX_LINE_BYTES = 8 * 1024 * 1024;
 
 /**
- * Remove every asterweave memory section from `text`: open-to-close pairs, then everything from an unclosed opening tag, then
+ * Remove every deliveryiq memory section from `text`: open-to-close pairs, then everything from an unclosed opening tag, then
  * stray closing tags. Case and whitespace inside the tags are tolerated. Linear: each tag is searched for once.
  * @returns {{text: string, sections: number}}
  */
 export function stripMemorySections(text) {
-  if (typeof text !== "string" || !/asterweave-memory/i.test(text)) return { text, sections: 0 };
-  const open = /<\s*asterweave-memory\b/gi;
-  const close = /<\s*\/\s*asterweave-memory\s*>/gi;
+  if (typeof text !== "string" || !/deliveryiq-memory/i.test(text)) return { text, sections: 0 };
+  const open = /<\s*deliveryiq-memory\b/gi;
+  const close = /<\s*\/\s*deliveryiq-memory\s*>/gi;
   let out = "";
   let pos = 0;
   let sections = 0;
@@ -165,7 +165,7 @@ const TOOL_NAME_MAX = 100;
  *    timestamp: string, cwd: string|null, gitBranch: string|null, model: string|null, isSidechain: boolean, hiddenBlocks: number, memorySections: number,
  *    blocks: Array<{type:'text', text:string} | {type:'tool_use', id:string|null, name:string, input:unknown} | {type:'tool_result', toolUseId:string|null, content:string|Array<{type:'text', text:string}>, isError:boolean}>}}
  *   `uuid` on a skip is null unless it is UUID-shaped (it may become a watermark). A message's sessionId and uuid are always
- *   UUID-shaped (else 'malformed', reason 'id'); its texts have their asterweave memory sections stripped (`memorySections` counts them).
+ *   UUID-shaped (else 'malformed', reason 'id'); its texts have their deliveryiq memory sections stripped (`memorySections` counts them).
  */
 export function parseClaudeLine(line, { includeSidechains = false } = {}) {
   let record;
@@ -429,7 +429,7 @@ function watermarkHolds(fs, fd, mark, size) {
 
 export const IMPORT_META_KEY = "claude_import_last_at";
 const TITLE_MAX = 80;
-const SKIP_KEYS = ["expired", "tombstoned", "malformed", "unsupported-type", "sidechain", "other-repo", "asterweave-run", "predates-clone", "meta", "hidden-reasoning", "empty", "missing-id", "no-timestamp", "already-imported", "rejected", "symlink", "oversized-line"];
+const SKIP_KEYS = ["expired", "tombstoned", "malformed", "unsupported-type", "sidechain", "other-repo", "deliveryiq-run", "predates-clone", "meta", "hidden-reasoning", "empty", "missing-id", "no-timestamp", "already-imported", "rejected", "symlink", "oversized-line"];
 
 const memorySessionId = (repoId, claudeSessionId) => `ms_cc_${createHash("sha256").update(`claude:${repoId}:${claudeSessionId}`).digest("hex").slice(0, 24)}`;
 const fileKey = (file, platform) => (platform === "win32" ? file.toLowerCase() : file);
@@ -439,11 +439,11 @@ const fileKey = (file, platform) => (platform === "win32" ? file.toLowerCase() :
  */
 export const watermarkKey = (repoId, file, platform = process.platform) => `${repoId}|${fileKey(file, platform)}`;
 
-/** Bounds of the read-only scan of this repository's run ledgers for the Claude sessions asterweave itself drove. */
+/** Bounds of the read-only scan of this repository's run ledgers for the Claude sessions deliveryiq itself drove. */
 export const RUN_SCAN_LIMITS = Object.freeze({ maxRuns: 10_000, maxLedgerBytes: 64 * 1024 * 1024 });
 
 /**
- * Claude session ids recorded by asterweave runs of the repository `repoKey` (`provider.session` events in
+ * Claude session ids recorded by deliveryiq runs of the repository `repoKey` (`provider.session` events in
  * <runsRoot>/<repoDir>/<runId>/events.jsonl), lower-cased. Read-only and tolerant: a missing, corrupt or symlinked ledger is
  * skipped, never an error; at most RUN_SCAN_LIMITS.maxRuns runs and maxLedgerBytes per ledger are read (`truncated` says a
  * bound was hit).
@@ -451,7 +451,7 @@ export const RUN_SCAN_LIMITS = Object.freeze({ maxRuns: 10_000, maxLedgerBytes: 
  * @param {{env?: object, platform?: string, homedir?: Function, fs?: typeof nodeFs}} [options]  as for ledger.runsRoot
  * @returns {{ids: Set<string>, runs: number, truncated: boolean}}
  */
-export function asterweaveRunSessions(repoKey, options = {}) {
+export function deliveryiqRunSessions(repoKey, options = {}) {
   const fs = options.fs ?? nodeFs;
   const ids = new Set();
   let runs = 0;
@@ -548,8 +548,8 @@ function listNested(fs, projectDir) {
  *   slugPrefixLength?: number, runSessions?: Iterable<string>, notBefore?: string|null}} input
  *   `mem` may be null only for a dry run on a machine with no store yet. `maxBytes` is the per-run read budget (default
  *   IMPORT_MAX_BYTES.default). `slugPrefixLength` overrides CLAUDE_FORMAT.longSlugPrefix (internal: tests only, no flag).
- *   `runSessions`: Claude session ids driven by asterweave runs (asterweaveRunSessions): every record of them is skipped
- *   ('asterweave-run'). `notBefore` (ISO time): records older than it are skipped ('predates-clone'); null/absent: no cutoff.
+ *   `runSessions`: Claude session ids driven by deliveryiq runs (deliveryiqRunSessions): every record of them is skipped
+ *   ('deliveryiq-run'). `notBefore` (ISO time): records older than it are skipped ('predates-clone'); null/absent: no cutoff.
  */
 export async function importClaude(input) {
   const { mem, claudeDir, roots, sameRepo, repoId, owner } = input;
@@ -716,9 +716,9 @@ async function importFile(c) {
         skipped[parsed.reason] = (skipped[parsed.reason] ?? 0) + (parsed.reason === "hidden-reasoning" ? parsed.hiddenBlocks : 1);
         continue;
       }
-      // A Claude session asterweave itself drove holds the injected memory section and full tool output: never re-imported.
+      // A Claude session deliveryiq itself drove holds the injected memory section and full tool output: never re-imported.
       if (c.runSessions.has(parsed.sessionId.toLowerCase())) {
-        skipped["asterweave-run"] += 1;
+        skipped["deliveryiq-run"] += 1;
         continue;
       }
       if (c.notBefore && parsed.timestamp < c.notBefore) {

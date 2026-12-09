@@ -49,7 +49,7 @@ test("branch and base validation", async () => {
     await rejects(planWorktree({ root, name: "w1", base, ...opts }), "WORKTREE_BASE_INVALID");
   }
   const plan = await planWorktree({ root, name: "w1", base: "dev", ...opts });
-  assert.equal(plan.branch, "asterweave/w1");
+  assert.equal(plan.branch, "deliveryiq/w1");
   assert.equal(plan.base.commit, git(root, "rev-parse", "dev").trim());
 });
 
@@ -75,10 +75,10 @@ test("create: new branch from the pinned base, repository stays clean, nothing e
   const plan = await planWorktree({ root, name: "alpha", base: "dev", ...opts });
   const made = await createWorktree(plan, opts);
   assert.equal(made.created, true);
-  assert.equal(made.branch, "asterweave/alpha");
+  assert.equal(made.branch, "deliveryiq/alpha");
   assert.ok(made.path.startsWith(userDir));
   assert.ok(existsSync(join(made.path, "README.md")));
-  assert.equal(git(made.path, "rev-parse", "--abbrev-ref", "HEAD").trim(), "asterweave/alpha");
+  assert.equal(git(made.path, "rev-parse", "--abbrev-ref", "HEAD").trim(), "deliveryiq/alpha");
   assert.equal(git(made.path, "rev-parse", "HEAD").trim(), git(root, "rev-parse", "dev").trim());
 
   const after = snapshot(root);
@@ -86,7 +86,7 @@ test("create: new branch from the pinned base, repository stays clean, nothing e
   assert.equal(after.status, before.status);
   assert.equal(after.head, before.head);
   assert.equal(after.branch, before.branch);
-  assert.match(after.branches, /asterweave\/alpha/);
+  assert.match(after.branches, /deliveryiq\/alpha/);
   assert.equal(git(root, "config", "--local", "--list"), before.config);
   assert.equal(git(root, "status", "--porcelain", "--ignored").trim(), "", "no .gitignore edit or untracked output");
   assert.equal(existsSync(join(root, ".claude")), false);
@@ -98,13 +98,13 @@ test("create writes the marker inside git's admin directory, never in the work t
   assert.equal(existsSync(join(made.path, WORKTREE_MARKER_FILE)), false);
   const admin = git(made.path, "rev-parse", "--absolute-git-dir").trim();
   const marker = JSON.parse(readFileSync(join(admin, WORKTREE_MARKER_FILE), "utf8"));
-  assert.equal(marker.createdBy, "asterweave");
+  assert.equal(marker.createdBy, "deliveryiq");
   assert.equal(marker.name, "alpha");
-  assert.equal(marker.branch, "asterweave/alpha");
+  assert.equal(marker.branch, "deliveryiq/alpha");
   assert.equal(marker.base.commit, git(root, "rev-parse", "HEAD").trim());
 });
 
-test("list: main first, created worktree flagged asterweave, foreign worktree not flagged", async () => {
+test("list: main first, created worktree flagged deliveryiq, foreign worktree not flagged", async () => {
   const { root, opts } = setup();
   const foreign = join(tempDir("aw-foreign-"), "f");
   git(root, "worktree", "add", "-b", "foreign", foreign);
@@ -112,15 +112,15 @@ test("list: main first, created worktree flagged asterweave, foreign worktree no
   const list = await listWorktrees(root, opts);
   assert.equal(list.length, 3);
   assert.equal(list[0].main, true);
-  assert.equal(list[0].asterweave, false);
+  assert.equal(list[0].deliveryiq, false);
   assert.equal(list[0].branch, "main");
   const ours = list.find((item) => item.path === made.path);
-  assert.equal(ours.asterweave, true);
+  assert.equal(ours.deliveryiq, true);
   assert.equal(ours.name, "alpha");
-  assert.equal(ours.branch, "asterweave/alpha");
+  assert.equal(ours.branch, "deliveryiq/alpha");
   assert.equal(ours.locked, false);
   const other = list.find((item) => item.branch === "foreign");
-  assert.equal(other.asterweave, false);
+  assert.equal(other.deliveryiq, false);
   // listing from inside a linked worktree sees the same set
   assert.equal((await listWorktrees(made.path, opts)).length, 3);
 });
@@ -130,9 +130,9 @@ test("a forged marker for another path or repository is not trusted", async () =
   const foreign = join(tempDir("aw-foreign-"), "f");
   git(root, "worktree", "add", "-b", "foreign", foreign);
   const admin = git(foreign, "rev-parse", "--absolute-git-dir").trim();
-  writeFileSync(join(admin, WORKTREE_MARKER_FILE), JSON.stringify({ schemaVersion: 1, createdBy: "asterweave", name: "f", branch: "foreign", base: { commit: "0".repeat(40) }, path: "/elsewhere", repoKey: "other" }));
+  writeFileSync(join(admin, WORKTREE_MARKER_FILE), JSON.stringify({ schemaVersion: 1, createdBy: "deliveryiq", name: "f", branch: "foreign", base: { commit: "0".repeat(40) }, path: "/elsewhere", repoKey: "other" }));
   const item = (await listWorktrees(root, opts)).find((entry) => entry.branch === "foreign");
-  assert.equal(item.asterweave, false);
+  assert.equal(item.deliveryiq, false);
 });
 
 test("path containment: custom paths inside the repo, .git or another worktree are refused", async () => {
@@ -190,7 +190,7 @@ test("a pre-existing symlink at the target path is refused, not followed", async
 test("create refuses an existing branch and an existing directory, and leaves nothing behind", async () => {
   const { root, opts } = setup();
   const plan = await planWorktree({ root, name: "alpha", ...opts });
-  git(root, "branch", "asterweave/alpha"); // appears between plan and create
+  git(root, "branch", "deliveryiq/alpha"); // appears between plan and create
   await rejects(createWorktree(plan, opts), "WORKTREE_BRANCH_EXISTS");
   assert.equal(existsSync(plan.path), false);
   await rejects(createWorktree({ ok: true }, opts), "WORKTREE_PLAN_INVALID");
@@ -232,7 +232,7 @@ test("concurrent create of the same name: exactly one wins, the repository stays
     assert.equal(lost.length, 1);
     assert.match(lost[0].reason.code, /^WORKTREE_(PATH_EXISTS|BRANCH_EXISTS|CREATE_FAILED)$/);
     const list = await listWorktrees(root, opts);
-    assert.equal(list.filter((item) => item.asterweave).length, 1);
+    assert.equal(list.filter((item) => item.deliveryiq).length, 1);
     assert.equal(list.length, 2);
     assert.equal(git(root, "status", "--porcelain").trim(), "");
     git(root, "worktree", "list");
@@ -256,7 +256,7 @@ test("an aborted signal creates nothing", async () => {
   controller.abort();
   await assert.rejects(createWorktree(plan, { ...opts, signal: controller.signal }), (error) => error.exitCode === 130);
   assert.equal(existsSync(plan.path), false);
-  assert.equal(git(root, "branch", "--list", "asterweave/alpha").trim(), "");
+  assert.equal(git(root, "branch", "--list", "deliveryiq/alpha").trim(), "");
 });
 
 test("not a git repository: clear error", async () => {
@@ -265,7 +265,7 @@ test("not a git repository: clear error", async () => {
   await rejects(listWorktrees(dir, {}), "REPO_NOT_GIT");
 });
 
-for (const [label, condition] of [["onbranch", "includeIf.onbranch:asterweave/**.path"], ["gitdir", "includeIf.gitdir:**/worktrees/**.path"], ["plain include", "include.path"]]) {
+for (const [label, condition] of [["onbranch", "includeIf.onbranch:deliveryiq/**.path"], ["gitdir", "includeIf.gitdir:**/worktrees/**.path"], ["plain include", "include.path"]]) {
   test(`conditional include (${label}) that defines a smudge filter is refused before anything runs`, async () => {
     const { root, opts } = setup();
     const dir = tempDir("aw-filter-");
@@ -282,7 +282,7 @@ for (const [label, condition] of [["onbranch", "includeIf.onbranch:asterweave/**
     assert.equal(existsSync(marker), false, "the smudge filter must not have run");
     assert.equal(existsSync(plan.path), false, "target directory absent");
     assert.equal(git(root, "worktree", "list"), listBefore, "no new worktree entry");
-    assert.equal(git(root, "branch", "--list", "asterweave/alpha").trim(), "");
+    assert.equal(git(root, "branch", "--list", "deliveryiq/alpha").trim(), "");
   });
 }
 
@@ -317,7 +317,7 @@ test("a filter that only becomes visible inside the new worktree is caught there
   assert.equal(existsSync(marker), false);
   assert.equal(existsSync(plan.path), false);
   assert.equal(git(root, "worktree", "list"), listBefore);
-  assert.equal(git(root, "branch", "--list", "asterweave/alpha").trim(), "");
+  assert.equal(git(root, "branch", "--list", "deliveryiq/alpha").trim(), "");
   assert.equal(git(root, "status", "--porcelain").trim(), "");
 });
 
@@ -333,7 +333,7 @@ test("any directory inside the work tree works as root (subdirectory), and still
   const made = await createWorktree(plan, opts);
   const list = await listWorktrees(sub, opts);
   assert.equal(list.length, 2);
-  assert.ok(list.some((item) => item.path === made.path && item.asterweave));
+  assert.ok(list.some((item) => item.path === made.path && item.deliveryiq));
   // from a subdirectory of the LINKED worktree too
   mkdirSync(join(made.path, "x"), { recursive: true });
   assert.equal((await listWorktrees(join(made.path, "x"), opts)).length, 2);

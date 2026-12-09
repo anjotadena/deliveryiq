@@ -1,5 +1,5 @@
-// delivery@1: the Asterweave delivery workflow as data. Node order, attempt budgets and required
-// evidence mirror NODE_ORDER / NODE_CONTRACTS in plugins/asterweave/scripts/graph-state.mjs (a parity test
+// delivery@1: the DeliveryIQ delivery workflow as data. Node order, attempt budgets and required
+// evidence mirror NODE_ORDER / NODE_CONTRACTS in plugins/deliveryiq/scripts/graph-state.mjs (a parity test
 // compares them; this module never imports the plugin).
 //
 // Edges: every node passes to the next one (the last passes to `done`).

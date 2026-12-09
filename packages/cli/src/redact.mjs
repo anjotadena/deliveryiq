@@ -1,5 +1,5 @@
 // Secret redaction and email masking. The patterns mirror `redactText` in
-// plugins/asterweave/scripts/handoff-state.mjs (copied, never imported); tests/redact-parity.test.mjs
+// plugins/deliveryiq/scripts/handoff-state.mjs (copied, never imported); tests/redact-parity.test.mjs
 // proves every shape it redacts is also redacted here. Differences from the plugin, by design:
 //   - token-shaped values keep only their well-known prefix: `ghp_…`, `sk-ant-…`, `eyJ…`
 //   - email addresses are masked (`an***@g***.com`) instead of replaced wholesale

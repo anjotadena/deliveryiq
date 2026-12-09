@@ -32,7 +32,7 @@ export async function resumeSession(repoKey, idOrPrefix, options = {}) {
     }
   };
 
-  if (session.status === "archived") problem("SESSION_ARCHIVED", "The session is archived.", `Fork it instead: asterweave session fork ${session.id}`);
+  if (session.status === "archived") problem("SESSION_ARCHIVED", "The session is archived.", `Fork it instead: deliveryiq session fork ${session.id}`);
 
   let workspaceOk = false;
   try {
@@ -86,7 +86,7 @@ export async function resumeSession(repoKey, idOrPrefix, options = {}) {
     if (typeof options.runStatus === "function") {
       const info = await attempt(options.runStatus, session.runId);
       if (info.failed || !isObject(info.value)) {
-        problem("RUN_MISSING", "The run linked to this session cannot be read.", "Check `asterweave run show` for the run id; it may belong to another repository.");
+        problem("RUN_MISSING", "The run linked to this session cannot be read.", "Check `deliveryiq run show` for the run id; it may belong to another repository.");
         checks.run = "failed";
       } else {
         // An "active" run with nobody driving it was interrupted mid-step; events past the snapshot or a torn tail also need folding.

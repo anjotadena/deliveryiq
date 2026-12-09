@@ -52,14 +52,14 @@ test("every command rejects an unknown flag with exit 2, names it, and runs no s
     if (argv[0] !== "repo" || argv[1] !== "status") {
       assert.match(err, new RegExp(`Unknown option '--${argv.find((a) => a.startsWith("--") && !["--path"].includes(a)).slice(2)}'`), argv.join(" "));
     }
-    assert.match(err, /asterweave help|only applies to repo connect/, argv.join(" "));
+    assert.match(err, /deliveryiq help|only applies to repo connect/, argv.join(" "));
   }
 });
 
 test("a mistyped boolean flag is not silently ignored: `doctor --jsno` exits 2 instead of running", async () => {
   const { code, err, spawn } = await run(["doctor", "--jsno"], makeSandbox());
   assert.equal(code, 2);
-  assert.match(err, /Unknown option '--jsno' for 'asterweave doctor'/);
+  assert.match(err, /Unknown option '--jsno' for 'deliveryiq doctor'/);
   assert.equal(spawn.calls.length, 0);
 });
 
@@ -71,7 +71,7 @@ test("unknown flag in --json mode yields the JSON envelope on stdout", async () 
   assert.equal(body.ok, false);
   assert.equal(body.error.code, "USAGE");
   assert.match(body.error.message, /--jsno/);
-  assert.match(body.error.remediation, /asterweave help doctor/);
+  assert.match(body.error.remediation, /deliveryiq help doctor/);
 });
 
 test("control characters in an unknown flag name are stripped from the message", async () => {
@@ -106,7 +106,7 @@ test("config show --path layers that repository in with the same trust rules", a
   const sandbox = makeSandbox();
   const repo = makeClone();
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "unit", command: "echo hi", source: "t" }] } }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "unit", command: "echo hi", source: "t" }] } }));
   const { code, out } = await run(["config", "show", "--json", "--path", repo], sandbox);
   assert.equal(code, 0);
   const view = JSON.parse(out);
@@ -137,7 +137,7 @@ test("auth login --host 'bad host!' exits 2 before any picker or hand-off", asyn
 // --- S2: github.host --------------------------------------------------------------------------------
 
 function ghe(sandbox) {
-  return { ...sandbox.env, TERM: "xterm", ASTERWEAVE_GITHUB_HOST: "ghe.example.com" };
+  return { ...sandbox.env, TERM: "xterm", DELIVERYIQ_GITHUB_HOST: "ghe.example.com" };
 }
 
 test("launch fails fast on a non-github.com github.host: exit 5, nothing probed, no terminal entered", async () => {
@@ -149,7 +149,7 @@ test("launch fails fast on a non-github.com github.host: exit 5, nothing probed,
   assert.equal(spawn.calls.length, 0);
   assert.equal(term.stdin.rawCalls.length, 0);
   const text = term.errText();
-  assert.match(text, /launch and repo connect support github\.com only in this build; github\.host is ghe\.example\.com \(origin: env:ASTERWEAVE_GITHUB_HOST\)/);
+  assert.match(text, /launch and repo connect support github\.com only in this build; github\.host is ghe\.example\.com \(origin: env:DELIVERYIQ_GITHUB_HOST\)/);
   assert.match(text, /Unset github\.host/);
 });
 
@@ -176,7 +176,7 @@ test("a github.host from the user config file is reported with its origin; githu
   assert.match(JSON.parse(out).error.message, /github\.host is git\.corp\.example \(origin: user:.*config\.json\)/);
 
   const allowed = makeSandbox();
-  const result = await run(["repo", "connect", "--repo", "acme/widgets", "--branch", "main", "--json"], { ...allowed, env: { ...allowed.env, ASTERWEAVE_GITHUB_HOST: "github.com" } }, { env: { ...allowed.env, ASTERWEAVE_GITHUB_HOST: "github.com" } });
+  const result = await run(["repo", "connect", "--repo", "acme/widgets", "--branch", "main", "--json"], { ...allowed, env: { ...allowed.env, DELIVERYIQ_GITHUB_HOST: "github.com" } }, { env: { ...allowed.env, DELIVERYIQ_GITHUB_HOST: "github.com" } });
   assert.notEqual(JSON.parse(result.out).error?.code, "GITHUB_HOST_UNSUPPORTED");
 });
 
@@ -199,10 +199,10 @@ test("ui.color=never removes color from doctor on a TTY; auto keeps it; NO_COLOR
   assert.equal(never.text.includes("\x1b"), false, "ui.color=never in config.json");
 
   rmConfig(sandbox);
-  const viaEnv = await doctorOnTty(sandbox, { ...sandbox.env, ASTERWEAVE_UI_COLOR: "never" });
-  assert.equal(viaEnv.text.includes("\x1b"), false, "ASTERWEAVE_UI_COLOR=never");
+  const viaEnv = await doctorOnTty(sandbox, { ...sandbox.env, DELIVERYIQ_UI_COLOR: "never" });
+  assert.equal(viaEnv.text.includes("\x1b"), false, "DELIVERYIQ_UI_COLOR=never");
 
-  const noColor = await doctorOnTty(sandbox, { ...sandbox.env, NO_COLOR: "1", ASTERWEAVE_UI_COLOR: "always" });
+  const noColor = await doctorOnTty(sandbox, { ...sandbox.env, NO_COLOR: "1", DELIVERYIQ_UI_COLOR: "always" });
   assert.equal(noColor.text.includes("\x1b"), false, "NO_COLOR always wins");
 });
 
@@ -214,7 +214,7 @@ test("ui.color=always colors doctor output even when stdout is not a TTY", async
   const sandbox = makeSandbox();
   const { text } = await (async () => {
     const out = sink();
-    const code = await runCli(["doctor"], { stdout: out, stderr: sink(), stdin: sink(), env: { ...sandbox.env, ASTERWEAVE_UI_COLOR: "always" }, cwd: sandbox.root, homedir: () => sandbox.root, spawn: okSpawn(), exists });
+    const code = await runCli(["doctor"], { stdout: out, stderr: sink(), stdin: sink(), env: { ...sandbox.env, DELIVERYIQ_UI_COLOR: "always" }, cwd: sandbox.root, homedir: () => sandbox.root, spawn: okSpawn(), exists });
     return { code, text: out.text() };
   })();
   assert.ok(text.includes("\x1b["));

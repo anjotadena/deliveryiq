@@ -1,5 +1,5 @@
 // `run start <goal>` and `run resume <runId>` with the Claude runner (the public path). Called from run.mjs, which passes its helpers in
-// `kit` (no import cycle). The scripted fake executor path stays in run.mjs behind ASTERWEAVE_DEV_EXECUTORS=1; it uses the same memory
+// `kit` (no import cycle). The scripted fake executor path stays in run.mjs behind DELIVERYIQ_DEV_EXECUTORS=1; it uses the same memory
 // wiring (startMemory, memoryInfoOf, withMemoryFinish, exported here) through attachMemory, so dev runs capture and inject identically.
 //
 // Before anything is created: the repository must be trusted (exit 4), claude must be installed and recent enough (exit 1 with a
@@ -41,8 +41,8 @@ const WORKFLOWS = ["delivery", "bugfix", "contribute", "audit", "auto"];
 const WORKFLOW_SKILL = Object.freeze({ audit: { skill: "repo-audit", scope: "discovery" }, contribute: { skill: "contribute", scope: "implement" }, bugfix: { skill: "bug-fix", scope: "implement" } });
 /** One claude turn may take minutes: the loop's per-step deadline is raised well above its 2 minute default. */
 export const RUNNER_STEP_MS = 40 * 60_000;
-export const START_USAGE = "Usage: asterweave run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session <id>] [--runner claude|fake] [--worktree <name>] [--image <path>]... [--json]";
-export const RESUME_USAGE = "Usage: asterweave run resume <runId> [--json]";
+export const START_USAGE = "Usage: deliveryiq run start <goal> [--workflow delivery|bugfix|contribute|audit|auto] [--session <id>] [--runner claude|fake] [--worktree <name>] [--image <path>]... [--json]";
+export const RESUME_USAGE = "Usage: deliveryiq run resume <runId> [--json]";
 
 const safe = (text, limit = 200) => sanitizeForTerminal(String(text ?? "")).slice(0, limit);
 const storeOptions = (ctx) => ({ ...seams(ctx), ...(ctx.now ? { now: ctx.now } : {}), ...(ctx.userDir ? { userDir: ctx.userDir } : {}) });
@@ -52,7 +52,7 @@ function requireClaude(ctx, deps, cwd) {
   return checkClaude({ ...deps.claude, env: ctx.env, ...(ctx.platform ? { platform: ctx.platform } : {}), ...(ctx.exists ? { exists: ctx.exists } : {}), cwd, signal: ctx.signal }).then((checked) => {
     if (checked.ok) return checked;
     const described = describeFailure(checked.failure.class);
-    throw new CliError(`${described.message}${checked.failure.detail ? `: ${safe(checked.failure.detail, 300)}` : ""}.`, { code: `RUNNER_${checked.failure.class.toUpperCase().replace(/-/g, "_")}`, exitCode: EXIT.ERROR, remediation: `${described.remediation} Run \`asterweave doctor\` to check.` });
+    throw new CliError(`${described.message}${checked.failure.detail ? `: ${safe(checked.failure.detail, 300)}` : ""}.`, { code: `RUNNER_${checked.failure.class.toUpperCase().replace(/-/g, "_")}`, exitCode: EXIT.ERROR, remediation: `${described.remediation} Run \`deliveryiq doctor\` to check.` });
   });
 }
 
@@ -76,7 +76,7 @@ async function requireSameClone(ctx, kit, repo, workspace, what, { fresh = false
   if (key !== repo.key) {
     throw new CliError(`The workspace of ${what} (${safe(workspace, 120)}) is not part of the trusted repository ${safe(repo.workspace, 120)}.`, {
       code: "RUNNER_WORKSPACE_MISMATCH", exitCode: EXIT.TRUST,
-      remediation: "Use a session or run of this repository, or run the command from the repository the workspace belongs to (and trust it with `asterweave trust grant`).",
+      remediation: "Use a session or run of this repository, or run the command from the repository the workspace belongs to (and trust it with `deliveryiq trust grant`).",
     });
   }
   // Same clone is not the same trust: claude reads the workspace's own .claude/settings*.json and .mcp.json. A worktree created by this very
@@ -247,9 +247,9 @@ export async function startClaudeRun(ctx, rest, deps, kit) {
     const known = new Set(session.attachments.map((item) => item.sha256));
     const added = new Set(inspectedImages.map((item) => item.result.image.sha256));
     for (const item of staged) added.add(item.sha256);
-    if (added.size > IMAGE_LIMITS.perMessage) throw new UsageError(`This run would send ${added.size} images; at most ${IMAGE_LIMITS.perMessage} fit in one message.`, { code: "TOO_MANY", remediation: "Detach some with: asterweave session detach <id> <attachmentId>" });
+    if (added.size > IMAGE_LIMITS.perMessage) throw new UsageError(`This run would send ${added.size} images; at most ${IMAGE_LIMITS.perMessage} fit in one message.`, { code: "TOO_MANY", remediation: "Detach some with: deliveryiq session detach <id> <attachmentId>" });
     const fresh = new Set(inspectedImages.map((item) => item.result.image.sha256).filter((sha) => !known.has(sha)));
-    if (session.attachments.length + fresh.size > IMAGE_LIMITS.perSession) throw new UsageError(`The session would hold more than ${IMAGE_LIMITS.perSession} images.`, { code: "TOO_MANY", remediation: "Detach some with: asterweave session detach <id> <attachmentId>" });
+    if (session.attachments.length + fresh.size > IMAGE_LIMITS.perSession) throw new UsageError(`The session would hold more than ${IMAGE_LIMITS.perSession} images.`, { code: "TOO_MANY", remediation: "Detach some with: deliveryiq session detach <id> <attachmentId>" });
     if (session.worktree?.path) {
       await requireSameClone(ctx, kit, repo, (ctx.fs ?? nodeFs).existsSync(session.worktree.path) ? (await kit.resolveRepo({ ...ctx, cwd: session.worktree.path })).workspace : session.worktree.path, "the session");
       workspace = (await kit.resolveRepo({ ...ctx, cwd: session.worktree.path })).workspace;
@@ -279,7 +279,7 @@ export async function startClaudeRun(ctx, rest, deps, kit) {
       try {
         sessionId = createSession({ repoKey: repo.key, workspace: repo.workspace, branch, title: goal.slice(0, 100), goal: goal.slice(0, 400) }, options).session.id;
       } catch (error) {
-        throw new CliError(`The session that holds the images could not be recorded: ${safe(error.message)}`, { code: error.code ?? "SESSION_CREATE_FAILED", remediation: "Check that the Asterweave user directory is writable." });
+        throw new CliError(`The session that holds the images could not be recorded: ${safe(error.message)}`, { code: error.code ?? "SESSION_CREATE_FAILED", remediation: "Check that the DeliveryIQ user directory is writable." });
       }
     }
     if (sessionId !== null) {
@@ -287,14 +287,14 @@ export async function startClaudeRun(ctx, rest, deps, kit) {
       let named = [];
       if (inspectedImages.length > 0) {
         const attached = attachInspected(sessionId, inspectedImages, ctx, repo.key); // all or nothing
-        if (attached.problem) throw storeProblemError(attached.problem, "Detach an image first (asterweave session detach), or send fewer images.");
+        if (attached.problem) throw storeProblemError(attached.problem, "Detach an image first (deliveryiq session detach), or send fewer images.");
         named = attached.attachments.map((item) => item.id);
       }
       // The list that will ACTUALLY be sent is read once, here; the model check and the per-message cap are applied to it.
       const all = (deps.imageStore?.listAttachments ?? listAttachments)(sessionId, store);
       const pending = new Set(pendingAttachmentsOf(all, repo.key, store).map((item) => item.id));
       attachments = all.filter((item) => pending.has(item.id) || named.includes(item.id));
-      if (attachments.length > IMAGE_LIMITS.perMessage) throw new UsageError(`This run would send ${attachments.length} images; at most ${IMAGE_LIMITS.perMessage} fit in one message.`, { code: "TOO_MANY", remediation: "Detach some with: asterweave session detach <id> <attachmentId>" });
+      if (attachments.length > IMAGE_LIMITS.perMessage) throw new UsageError(`This run would send ${attachments.length} images; at most ${IMAGE_LIMITS.perMessage} fit in one message.`, { code: "TOO_MANY", remediation: "Detach some with: deliveryiq session detach <id> <attachmentId>" });
       if (attachments.length > 0) {
         checkModel();
         // Claimed before the first turn (cannot be detached while this run is open); compare-and-set: an image held by ANOTHER open run is skipped unless named.
@@ -325,7 +325,7 @@ export async function startClaudeRun(ctx, rest, deps, kit) {
 /** The run exists already when an image step fails after it: say how to get rid of it (the error keeps its code and exit code). */
 function withRunHint(error, runId) {
   if (!(error instanceof CliError)) throw error;
-  return new CliError(error.message, { code: error.code, exitCode: error.exitCode, remediation: `${error.remediation ?? "Fix the problem."} The run ${runId} was created but never started; abort it with: asterweave run abort ${runId} --yes` });
+  return new CliError(error.message, { code: error.code, exitCode: error.exitCode, remediation: `${error.remediation ?? "Fix the problem."} The run ${runId} was created but never started; abort it with: deliveryiq run abort ${runId} --yes` });
 }
 
 /** Print exactly what will be sent BEFORE the first turn (text mode) and return the summary for the JSON result. */

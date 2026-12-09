@@ -28,7 +28,7 @@ async function world() {
   writeFileSync(join(repo, "README.md"), "hello\n");
   git(repo, "add", "README.md");
   git(repo, "commit", "-m", "initial");
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   const identity = await resolveRepo({ cwd: repo, env });
   const session = createSession({ repoKey: identity.key, workspace: identity.workspace, title: "views" }, { env }).session;

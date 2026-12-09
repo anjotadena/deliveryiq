@@ -1,5 +1,5 @@
-// End to end: the real bin (`node bin/asterweave.mjs`) against a real git repository, with the fake executor
-// (ASTERWEAVE_DEV_EXECUTORS=1), a temp user directory and script files written by the test. Waiting is done on
+// End to end: the real bin (`node bin/deliveryiq.mjs`) against a real git repository, with the fake executor
+// (DELIVERYIQ_DEV_EXECUTORS=1), a temp user directory and script files written by the test. Waiting is done on
 // barriers (events.jsonl contents, process exit), never on sleeps. The destructive command string only exists in a
 // fixture file that the test builds at run time.
 
@@ -15,7 +15,7 @@ import { loadRun } from "../src/runtime/ledger.mjs";
 import { attempt, deliveryGraph, grantPending, script, tool } from "./loop-fixture.mjs";
 import { cleanupTemp, git, tempDir, waitFor } from "./repo-fixture.mjs";
 
-const bin = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const bin = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 const graph = deliveryGraph;
 const children = new Set();
 
@@ -36,7 +36,7 @@ function makeBox() {
   writeFileSync(join(repo, "README.md"), "hello\n");
   git(repo, "add", "README.md");
   git(repo, "commit", "-m", "initial");
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir, ASTERWEAVE_DEV_EXECUTORS: "1", HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), LOCALAPPDATA: join(home, "AppData") };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir, DELIVERYIQ_DEV_EXECUTORS: "1", HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), LOCALAPPDATA: join(home, "AppData") };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   let counter = 0;
   const scriptFile = (steps) => {

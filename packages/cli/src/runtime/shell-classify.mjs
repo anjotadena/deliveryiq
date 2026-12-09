@@ -1,4 +1,4 @@
-// Shell command classification for the Asterweave guard.
+// Shell command classification for the DeliveryIQ guard.
 //
 // `classifyShell(command, opts)` tokenizes a shell command (bash / PowerShell / cmd flavoured) with
 // a quote-aware tokenizer and returns `{segments, findings, operations, mutating}`. It never decides
@@ -25,7 +25,7 @@
 //   3. Path arguments are compared with the workspace root. NO file system or network call is made for text that
 //      is not lexically inside the workspace root (UNC, \\?\, \\.\, device names, ~user, $ and % expansions are
 //      decided by TEXT); inside the workspace a bounded realpath / lstat / readlink chain (which follows dangling links)
-//      resolves the real target. Secrets, protected files (.git, .claude settings, .mcp.json) and the Asterweave user
+//      resolves the real target. Secrets, protected files (.git, .claude settings, .mcp.json) and the DeliveryIQ user
 //      directory are protected by name and location.
 //
 // Shell dialects: `posix` (bash, the Claude Code Bash tool EVEN ON WINDOWS), `powershell` (backtick escapes, backslash
@@ -684,7 +684,7 @@ const ENV_DUMPERS = new Set(["printenv"]);
 /** `git -c key=value` / `git config key value` keys that cannot run commands, redirect remotes or change what a push updates. */
 const GIT_CONFIG_SAFE = /^(?:user\.(?:name|email)|core\.(?:quotepath|autocrlf|safecrlf|eol|longpaths|filemode|ignorecase|precomposeunicode|abbrev|whitespace)|color\.[a-z.-]+|advice\.[a-z]+|init\.defaultbranch|pull\.(?:rebase|ff)|fetch\.prune|diff\.(?:renames|algorithm|context)|log\.(?:abbrevcommit|date)|status\.(?:short|branch|showuntrackedfiles)|commit\.gpgsign)$/i;
 /** Environment variables whose assignment changes what a program executes or loads. */
-const DANGEROUS_ENV = /^(?:GIT_(?!(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL|DATE)$|TERMINAL_PROMPT$|OPTIONAL_LOCKS$)|LD_|DYLD_|BASH_ENV$|ENV$|PAGER$|MANPAGER$|EDITOR$|VISUAL$|PROMPT_COMMAND$|SHELLOPTS$|BASHOPTS$|PS4$|IFS$|PATH$|CDPATH$|NODE_OPTIONS$|NODE_PATH$|PYTHON(?:STARTUP|PATH|HOME)$|PERL5?OPT$|PERL5LIB$|RUBYOPT$|RUBYLIB$|HOME$|XDG_CONFIG_HOME$|SSH_ASKPASS$|SSH_AUTH_SOCK$|ASTERWEAVE_|CLAUDE_PROJECT_DIR$)/i;
+const DANGEROUS_ENV = /^(?:GIT_(?!(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL|DATE)$|TERMINAL_PROMPT$|OPTIONAL_LOCKS$)|LD_|DYLD_|BASH_ENV$|ENV$|PAGER$|MANPAGER$|EDITOR$|VISUAL$|PROMPT_COMMAND$|SHELLOPTS$|BASHOPTS$|PS4$|IFS$|PATH$|CDPATH$|NODE_OPTIONS$|NODE_PATH$|PYTHON(?:STARTUP|PATH|HOME)$|PERL5?OPT$|PERL5LIB$|RUBYOPT$|RUBYLIB$|HOME$|XDG_CONFIG_HOME$|SSH_ASKPASS$|SSH_AUTH_SOCK$|DELIVERYIQ_|CLAUDE_PROJECT_DIR$)/i;
 
 /** Basenames that hold secrets. `.env.example`-style templates are deliberately not secrets. */
 const SECRET_BASENAME = new RegExp(
@@ -1142,7 +1142,7 @@ function matchesAllowCommand(words, patterns) {
 
 /** Names whose analyzers can find a deny floor; they are also run on later words of a segment that is NOT understood (`exec -a x git push ...`). */
 const DEEP_NAMES = new Set([
-  "git", "gh", "find", "dd", "sed", "docker", "kubectl", "terraform", "tofu", "az", "gcloud", "aws", "dotnet", "asterweave",
+  "git", "gh", "find", "dd", "sed", "docker", "kubectl", "terraform", "tofu", "az", "gcloud", "aws", "dotnet", "deliveryiq",
   ...REMOVERS, ...WRITERS, ...NETWORK_COMMANDS, ...ALWAYS_NETWORK_RUNNERS, ...DEPLOYERS, ...Object.keys(PUBLISHERS), ...Object.keys(INSTALL_SUBCOMMANDS),
 ]);
 
@@ -1299,13 +1299,13 @@ const baseName = (word) => word.split(/[\\/]/).pop().toLowerCase();
 const CLAUDE_NAMES = new Set(["claude", "claude-code"]);
 /** Verbs that change MCP / plugin configuration (a deny floor; read-only verbs are absent on purpose). */
 const CONFIG_MUTATIONS = Object.freeze({
-  asterweave: { mcp: new Set(["add", "remove"]), plugin: new Set(["install", "uninstall", "enable", "disable"]) },
+  deliveryiq: { mcp: new Set(["add", "remove"]), plugin: new Set(["install", "uninstall", "enable", "disable"]) },
   claude: {
     mcp: new Set(["add", "remove", "rm", "add-json", "add-from-claude-desktop", "reset-project-choices"]),
     plugin: new Set(["install", "i", "uninstall", "remove", "rm", "enable", "disable", "update", "prune", "marketplace"]),
   },
 });
-/** Options of asterweave / claude that take a value: that value is not a verb (used only to FIND the area word). */
+/** Options of deliveryiq / claude that take a value: that value is not a verb (used only to FIND the area word). */
 const VALUE_OPTIONS = new Set(["path", "scope", "source", "approve", "transport", "env", "header", "config", "s", "t", "e", "h", "model", "mcp-config", "settings"]);
 /** `node .../node_modules/@anthropic-ai/claude-code/cli.js` IS claude. */
 const CLAUDE_CLI_PATH = /(?:^|[\/])claude-code[\/]cli.m?js$/i;
@@ -1324,7 +1324,7 @@ const plainWords = (list) => {
 };
 const UNRESOLVED_WORD = /[$%*?[`]/;
 /**
- * Does `list` (the words after asterweave / claude) run a mutating verb of one of the areas? The area is the first area word (known value
+ * Does `list` (the words after deliveryiq / claude) run a mutating verb of one of the areas? The area is the first area word (known value
  * options are skipped while looking for it). After it, options are skipped together with the one word that may be their value; the first
  * other word decides: a mutating verb, or a word that cannot be resolved (variable, glob: `mcp $V`, `mcp ad*`) is a mutation; a plain
  * word that is not a verb (`mcp test add`, `mcp x add`) is not.
@@ -1350,7 +1350,7 @@ function runsConfigMutation(list, table) {
 }
 const AREAS = ["mcp", "plugin", "plugins"];
 const TABLES = Object.freeze({
-  asterweave: { mcp: CONFIG_MUTATIONS.asterweave.mcp, plugin: CONFIG_MUTATIONS.asterweave.plugin },
+  deliveryiq: { mcp: CONFIG_MUTATIONS.deliveryiq.mcp, plugin: CONFIG_MUTATIONS.deliveryiq.plugin },
   claude: { mcp: CONFIG_MUTATIONS.claude.mcp, plugin: CONFIG_MUTATIONS.claude.plugin, plugins: CONFIG_MUTATIONS.claude.plugin },
 });
 const READ_ONLY_VERBS = new Set(["list", "get", "inspect", "validate", "test", "status", "help", "show"]);
@@ -1367,11 +1367,11 @@ export function unresolvedConfigMutation(text) {
   return false;
 }
 const UNRESOLVED_COMMAND_RULES = new Set(["command-variable", "invoke-expression", "eval"]);
-const ALL_VERBS = new Set([...CONFIG_MUTATIONS.asterweave.mcp, ...CONFIG_MUTATIONS.asterweave.plugin, ...CONFIG_MUTATIONS.claude.mcp, ...CONFIG_MUTATIONS.claude.plugin].filter((verb) => verb !== "i"));
-/** A line the classifier could not follow that still NAMES claude (or asterweave), an mcp/plugin area and a mutating verb. */
+const ALL_VERBS = new Set([...CONFIG_MUTATIONS.deliveryiq.mcp, ...CONFIG_MUTATIONS.deliveryiq.plugin, ...CONFIG_MUTATIONS.claude.mcp, ...CONFIG_MUTATIONS.claude.plugin].filter((verb) => verb !== "i"));
+/** A line the classifier could not follow that still NAMES claude (or deliveryiq), an mcp/plugin area and a mutating verb. */
 export function namesConfigMutation(text) {
   const lower = String(text).toLowerCase();
-  if (!/claude|asterweave/.test(lower)) return false;
+  if (!/claude|deliveryiq/.test(lower)) return false;
   const words = lower.split(/[^a-z0-9-]+/).filter(Boolean);
   return AREAS.some((area) => words.includes(area)) && words.some((word) => ALL_VERBS.has(word));
 }
@@ -1676,7 +1676,7 @@ export function classifyShell(command, options = {}) {
         if (next === undefined) {
           if (!creates) return ".claude";
         } else if (/^settings.*\.json$/.test(next)) return ".claude/settings";
-        else if (next === "asterweave.json") return ".claude/asterweave.json";
+        else if (next === "deliveryiq.json") return ".claude/deliveryiq.json";
         else if (next === "hooks") return ".claude/hooks";
       }
     }
@@ -1865,12 +1865,12 @@ export function classifyShell(command, options = {}) {
     }
     const resolved = tools.realResolve(absolute);
     if (tools.inside(runsDirReal, resolved) || tools.inside(p.join(userDirLexical, "runs"), resolved)) {
-      if (writer) add("APPROVAL_SELF_GRANT", "runs-dir-write", "writes under the Asterweave runs directory; approvals only come from a terminal or CLI flags");
-      else add("SECRET_ACCESS", "userdir-access", "touches the Asterweave user directory");
+      if (writer) add("APPROVAL_SELF_GRANT", "runs-dir-write", "writes under the DeliveryIQ runs directory; approvals only come from a terminal or CLI flags");
+      else add("SECRET_ACCESS", "userdir-access", "touches the DeliveryIQ user directory");
       return;
     }
     if (tools.inside(userDirReal, resolved) || tools.inside(userDirLexical, resolved)) {
-      add("SECRET_ACCESS", "userdir-access", "touches the Asterweave user directory");
+      add("SECRET_ACCESS", "userdir-access", "touches the DeliveryIQ user directory");
       return;
     }
     if (homeSecretRoots.some((entry) => tools.inside(entry, resolved)) || homeSecretLexical.some((entry) => tools.inside(entry, resolved))) {
@@ -2460,24 +2460,24 @@ export function classifyShell(command, options = {}) {
     if (["export", "declare", "typeset", "readonly", "local", "set-item"].includes(name)) {
       for (const arg of args) if (ASSIGNMENT.test(arg)) checkAssignment(arg);
     }
-    // `asterweave run approve` / `node .../asterweave.mjs run approve`: only a person at a terminal may approve.
+    // `deliveryiq run approve` / `node .../deliveryiq.mjs run approve`: only a person at a terminal may approve.
     const words = [rawWord, ...args];
-    const cli = words.findIndex((word) => commandName(word) === "asterweave");
+    const cli = words.findIndex((word) => commandName(word) === "deliveryiq");
     if (cli >= 0) {
       const plain = words.slice(cli + 1).filter((word) => !word.startsWith("-")).map((word) => word.toLowerCase());
       const run = plain.indexOf("run");
       if (run >= 0 && plain.slice(run + 1).includes("approve")) add("APPROVAL_SELF_GRANT", "run-approve", "approvals can only be granted by a person (terminal prompt or CLI flags), never by the run itself");
-      // `asterweave mcp test <server> --approve <hash>` records an MCP approval the same way.
+      // `deliveryiq mcp test <server> --approve <hash>` records an MCP approval the same way.
       const mcp = plain.indexOf("mcp");
       if (mcp >= 0 && plain.slice(mcp + 1).includes("test") && words.slice(cli + 1).some((word) => /^--approve(=|$)/i.test(word))) add("APPROVAL_SELF_GRANT", "mcp-approve", "MCP approvals can only be granted by a person (terminal prompt or CLI flags), never by the run itself");
     }
-    // Executable configuration (MCP servers, plugins) is changed by a person, whichever door is used: `asterweave mcp|plugin ...` or `claude mcp|plugin ...` directly.
+    // Executable configuration (MCP servers, plugins) is changed by a person, whichever door is used: `deliveryiq mcp|plugin ...` or `claude mcp|plugin ...` directly.
     // Words after the area are matched ANYWHERE (an option value such as `--path x add` must not hide the verb); read-only verbs (list, inspect, validate, test, get) stay allowed.
     const viaXargs = name === "xargs"; // the verb arrives on stdin: any mcp/plugin area is refused whatever the visible verb
     if (cli >= 0) {
       const plainAw = plainWords(words.slice(cli + 1));
-      if (viaXargs && AREAS.some((area) => plainAw.includes(area))) add("APPROVAL_SELF_GRANT", "config-mutation", "xargs feeds the verb of an asterweave mcp/plugin command: only a person changes executable configuration");
-      if (runsConfigMutation(words.slice(cli + 1), TABLES.asterweave)) add("APPROVAL_SELF_GRANT", "config-mutation", "MCP servers and plugins are executable configuration: only a person changes them (asterweave mcp add|remove, plugin install|uninstall|enable|disable), never the run itself");
+      if (viaXargs && AREAS.some((area) => plainAw.includes(area))) add("APPROVAL_SELF_GRANT", "config-mutation", "xargs feeds the verb of a deliveryiq mcp/plugin command: only a person changes executable configuration");
+      if (runsConfigMutation(words.slice(cli + 1), TABLES.deliveryiq)) add("APPROVAL_SELF_GRANT", "config-mutation", "MCP servers and plugins are executable configuration: only a person changes them (deliveryiq mcp add|remove, plugin install|uninstall|enable|disable), never the run itself");
     }
     const claudeAt = words.findIndex(isClaudeWord);
     if (claudeAt >= 0) {
@@ -2814,7 +2814,7 @@ export function classifyShell(command, options = {}) {
   }
   // A line the classifier could not resolve (a variable or substitution as the command word, ...) that still names claude, an area and a mutating verb.
   if (typeof options.asPath !== "string" && findings.some((finding) => finding.code === "UNPARSEABLE_COMMAND" && finding.ruleId !== "not-allow-listed") && !findings.some((finding) => finding.ruleId === "config-mutation") && namesConfigMutation(command)) {
-    add("APPROVAL_SELF_GRANT", "config-mutation", "the line names claude/asterweave, an mcp or plugin area and a mutating verb but cannot be followed; only a person changes executable configuration");
+    add("APPROVAL_SELF_GRANT", "config-mutation", "the line names claude/deliveryiq, an mcp or plugin area and a mutating verb but cannot be followed; only a person changes executable configuration");
   } else if (typeof options.asPath !== "string" && findings.some((finding) => UNRESOLVED_COMMAND_RULES.has(finding.ruleId)) && !findings.some((finding) => finding.ruleId === "config-mutation") && unresolvedConfigMutation(command)) {
     add("APPROVAL_SELF_GRANT", "config-mutation", "the command word cannot be resolved (a variable, Invoke-Expression, eval) and the line has an mcp or plugin area followed by something other than a read-only verb; only a person changes executable configuration");
   }

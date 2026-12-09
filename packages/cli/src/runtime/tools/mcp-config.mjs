@@ -5,7 +5,7 @@
 // Precedence between sources is NOT verified by this repository's docs or plugin files, so servers are never merged: every
 // definition is listed with its source, and a name defined in more than one source is reported as a duplicate.
 //
-// Env values must be REFERENCES, written `${cred:NAME}` (Asterweave's) or `${NAME}` (the form Claude Code expands from its own
+// Env values must be REFERENCES, written `${cred:NAME}` (DeliveryIQ's) or `${NAME}` (the form Claude Code expands from its own
 // environment; UNVERIFIED here); the value is resolved at spawn time from the caller's environment by the injected resolver.
 // A literal value (or a `${NAME:-default}`) is never passed to a server and is flagged by validate.
 //

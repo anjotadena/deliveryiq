@@ -13,7 +13,7 @@ const secret = ["ghp", "_", "Z".repeat(36)].join("");
 function setup(cloneOptions) {
   const configDir = tempDir("aw-cfg-");
   const clone = makeClone(cloneOptions);
-  const options = { env: { ...process.env, ASTERWEAVE_CONFIG_DIR: configDir } };
+  const options = { env: { ...process.env, DELIVERYIQ_CONFIG_DIR: configDir } };
   return { configDir, clone, options, recordFile: join(configDir, "repo.json") };
 }
 
@@ -265,7 +265,7 @@ test("repoStatus treats an unreadable trust.json as untrusted with a warning (tr
   assert.equal(status.ok, true);
   assert.equal(status.trust.trusted, false);
   assert.equal(status.trust.reason, "STORE_UNREADABLE");
-  assert.match(status.trust.warning, /^trust store unreadable: run asterweave trust revoke\/grant to recreate$/);
+  assert.match(status.trust.warning, /^trust store unreadable: run deliveryiq trust revoke\/grant to recreate$/);
   assert.equal(readFileSync(join(configDir, "trust.json"), "utf8"), "{ broken");
 });
 
@@ -274,7 +274,7 @@ test("repoStatus treats an unreadable trust.json as untrusted with a warning (tr
 function ghSetup(reply, extra = {}) {
   const configDir = tempDir("aw-cfg-");
   const spawn = fakeSpawn(reply);
-  return { configDir, spawn, options: { env: { PATH: configDir, ASTERWEAVE_CONFIG_DIR: configDir }, spawn, exists: () => true, ...extra } };
+  return { configDir, spawn, options: { env: { PATH: configDir, DELIVERYIQ_CONFIG_DIR: configDir }, spawn, exists: () => true, ...extra } };
 }
 
 test("listRepositories runs gh without a shell in the user dir and normalises the JSON", async () => {

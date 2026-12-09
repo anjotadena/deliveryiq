@@ -5,9 +5,9 @@
 //   <home>/.claude/plugins/known_marketplaces.json  marketplaces that were added to Claude Code
 //   <home>/.claude/settings.json                    `enabledPlugins` for the user scope        (global)
 //   <repo>/.claude/settings.json                    `enabledPlugins` for the project scope     (repo)
-//   <repo>/.claude/settings.local.json              `enabledPlugins` for the local scope       (shown, NOT managed by Asterweave)
+//   <repo>/.claude/settings.local.json              `enabledPlugins` for the local scope       (shown, NOT managed by DeliveryIQ)
 // Precedence between the scopes is UNVERIFIED: every scope is listed separately and never merged; a plugin declared differently in
-// two scopes is labelled a conflict. Asterweave maps global to Claude `user` and repo to Claude `project`; `local` is never written.
+// two scopes is labelled a conflict. DeliveryIQ maps global to Claude `user` and repo to Claude `project`; `local` is never written.
 
 import { createHash } from "node:crypto";
 import * as nodeFs from "node:fs";
@@ -36,7 +36,7 @@ export const show = (value, length = 200) => redactText(sanitizeForTerminal(Stri
 export const SCOPES = Object.freeze({ global: "user", repo: "project", local: "local" });
 const CLAUDE_TO_SCOPE = Object.freeze({ user: "global", project: "repo", local: "local" });
 
-/** Paths of the Claude Code files Asterweave reads. `home` is injectable (tests never touch the real one). */
+/** Paths of the Claude Code files DeliveryIQ reads. `home` is injectable (tests never touch the real one). */
 export function pluginPaths({ homedir = osHomedir, repoRoot } = {}) {
   const home = homedir();
   const claudeDir = path.join(home, ".claude");
@@ -193,7 +193,7 @@ export function readPluginState({ homedir, repoRoot, fs = nodeFs, platform = pro
         enabled: Object.hasOwn(declared[scope], id) ? declared[scope][id] : null,
         file: scope === "global" ? "~/.claude/settings.json" : scope === "repo" ? ".claude/settings.json" : ".claude/settings.local.json",
         managed: scope !== "local",
-        note: scope === "local" ? "local, not managed by asterweave" : scope === "repo" ? "declared in the repository: needs trust" : "user-level",
+        note: scope === "local" ? "local, not managed by deliveryiq" : scope === "repo" ? "declared in the repository: needs trust" : "user-level",
         trust: scope === "repo" ? (repoTrusted === null ? "unknown" : repoTrusted ? "trusted" : "untrusted") : null,
         installPath: install?.installPath ?? null,
       });

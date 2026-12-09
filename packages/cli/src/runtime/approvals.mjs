@@ -27,7 +27,7 @@
 //
 // WHAT THIS IS NOT. It is DEFENCE IN DEPTH, not a sandbox. A process that runs as the same OS user can read the
 // user's files, may attach to the console on Windows (AttachConsole / CONOUT$), or simply impersonate the terminal;
-// the environment markers checked by `agentContextMarker` (ASTERWEAVE_RUN_ID, ASTERWEAVE_SESSION_ID, CLAUDECODE,
+// the environment markers checked by `agentContextMarker` (DELIVERYIQ_RUN_ID, DELIVERYIQ_SESSION_ID, CLAUDECODE,
 // CLAUDE_CODE_*) are advisory because a child can unset them. Real isolation of dispatched processes needs OS-level
 // sandboxing, which this package does not provide.
 //
@@ -157,7 +157,7 @@ export function nonceHashOf(value) {
 /** Names of the environment markers that say "this process is driven by a run or an agent" (values never read out). */
 export function agentContextMarker(env = process.env) {
   if (!isObject(env)) return null;
-  for (const name of ["ASTERWEAVE_RUN_ID", "ASTERWEAVE_SESSION_ID", "CLAUDECODE"]) {
+  for (const name of ["DELIVERYIQ_RUN_ID", "DELIVERYIQ_SESSION_ID", "CLAUDECODE"]) {
     if (typeof env[name] === "string" && env[name] !== "") return name;
   }
   for (const [name, value] of Object.entries(env)) {
@@ -349,7 +349,7 @@ export function requestApproval(run, { kind, scope, now, artifact = null, subjec
   return { run: applyApprovalEvent(run, event), events: [event], approval, created: true, nonce };
 }
 
-const TERMINAL_HINT = "Approve in a terminal: run `asterweave run approve <runId>` with no flags and answer the prompt.";
+const TERMINAL_HINT = "Approve in a terminal: run `deliveryiq run approve <runId>` with no flags and answer the prompt.";
 
 /**
  * The nonce gate of a flag grant. Throws APPROVAL_TERMINAL_REQUIRED (exit 2: no nonce was ever issued to a person, or none
@@ -409,7 +409,7 @@ export function grantApproval(run, id, { by, now, subject, nonce, policyHash, en
     if (expected !== policyHash) fail(`Approval ${approval.id} was requested under a different policy.`, "APPROVAL_STALE", EXIT.ERROR, "Resume the run so it asks again under the current policy.");
   }
   if (approval.kind === "operation" && approval.artifact === null && approval.subjectHash !== scopeHash(approval.scope)) {
-    fail(`Approval ${approval.id} no longer matches what was bound when it was requested; it cannot be granted.`, "APPROVAL_SCOPE_MISMATCH", EXIT.ERROR, "Run `asterweave run show` and ask again.");
+    fail(`Approval ${approval.id} no longer matches what was bound when it was requested; it cannot be granted.`, "APPROVAL_SCOPE_MISMATCH", EXIT.ERROR, "Run `deliveryiq run show` and ask again.");
   }
   if (approval.kind === "operation" && displayProblem(approval.scope) !== null) {
     fail(`Approval ${approval.id} covers a scope that cannot be shown faithfully; it cannot be granted.`, "UNDISPLAYABLE_TARGET", EXIT.ERROR, "Nothing was approved; the request can only be refused.");

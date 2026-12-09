@@ -4,7 +4,7 @@ title: staff-reviewer
 description: Independent staff-level review of the complete diff.
 ---
 
-# `asterweave:staff-reviewer`
+# `deliveryiq:staff-reviewer`
 
 ## Role
 
@@ -16,7 +16,7 @@ Reviews as an owner of the codebase: reads complete touched files and traces con
 
 ## When invoked
 
-By default, at the `review` graph node's staff-review pass (or when `/asterweave:review` is run standalone), unless routed to a project-specific agent. Also the configured agent behind `/asterweave:retro`.
+By default, at the `review` graph node's staff-review pass (or when `/deliveryiq:review` is run standalone), unless routed to a project-specific agent. Also the configured agent behind `/deliveryiq:retro`.
 
 ## Inputs
 
@@ -40,8 +40,8 @@ Per issue: severity (`Critical`, `High`, `Medium`, `Low`), file/location, eviden
 
 ## Typical workflow
 
-Runs inside every [`/asterweave:review`](/commands/review) alongside the independent security pass; also runs [`/asterweave:retro`](/commands/retro) after a delivery to review the workflow itself.
+Runs inside every [`/deliveryiq:review`](/commands/review) alongside the independent security pass; also runs [`/deliveryiq:retro`](/commands/retro) after a delivery to review the workflow itself.
 
 ## Related skills
 
-[`/asterweave:review`](/commands/review), [`/asterweave:retro`](/commands/retro)
+[`/deliveryiq:review`](/commands/review), [`/deliveryiq:retro`](/commands/retro)

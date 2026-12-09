@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after } from "node:test";
-import * as plugin from "../../../plugins/asterweave/scripts/graph-state.mjs";
+import * as plugin from "../../../plugins/deliveryiq/scripts/graph-state.mjs";
 import { GraphError, initialRun, transition } from "../src/runtime/graph.mjs";
 import { bugfixGraph, deliveryGraph } from "../src/runtime/graphs/index.mjs";
 
@@ -229,7 +229,7 @@ test("parity: the same signature twice on one node is a stable failure; the same
   assert.equal(p.run.status, "blocked");
   assert.equal(p.state.status, "blocked");
   assert.equal(p.run.nodes.implement.attempts, 2, "blocked by the signature, not by the budget (3)");
-  const logged = readFileSync(join(p.cwd, ".claude", "asterweave", "events.jsonl"), "utf8");
+  const logged = readFileSync(join(p.cwd, ".claude", "deliveryiq", "events.jsonl"), "utf8");
   assert.match(logged, /node\.stable-failure/);
   const stable = p.effects.at(-1);
   assert.equal(stable.type, "node.completed");
@@ -443,7 +443,7 @@ test("divergence 6: after a routed exhaustion the plugin resumes into the old no
 test("divergence 7: initialize truncates the plugin's audit trail; the CLI reducer only ever produces effects to append", () => {
   const p = pair();
   p.advanceTo("plan");
-  const eventsFile = join(p.cwd, ".claude", "asterweave", "events.jsonl");
+  const eventsFile = join(p.cwd, ".claude", "deliveryiq", "events.jsonl");
   const before = readFileSync(eventsFile, "utf8").trim().split("\n").length;
   assert.ok(before > 10);
   plugin.initialize({ goal: "again", force: true, cwd: p.cwd });
@@ -462,7 +462,7 @@ test("divergence 7: initialize truncates the plugin's audit trail; the CLI reduc
 
 test("divergence 8: the plugin persists state before the event, so a failed audit write leaves state ahead of the trail", () => {
   const p = pair();
-  const eventsPath = join(p.cwd, ".claude", "asterweave", "events.jsonl");
+  const eventsPath = join(p.cwd, ".claude", "deliveryiq", "events.jsonl");
   const linesBefore = readFileSync(eventsPath, "utf8").trim().split("\n").length;
   rmSync(eventsPath);
   mkdirSync(eventsPath); // appending to it now fails

@@ -46,7 +46,7 @@ function spy() {
 
 const hostileEnv = (configDir) => ({
   ...process.env,
-  ASTERWEAVE_CONFIG_DIR: configDir,
+  DELIVERYIQ_CONFIG_DIR: configDir,
   GH_TOKEN: SENTINEL,
   GITHUB_TOKEN: SENTINEL,
   ANTHROPIC_API_KEY: SENTINEL,

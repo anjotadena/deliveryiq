@@ -7,7 +7,7 @@ import { resolveUserDir } from "../paths.mjs";
 import { resolveBinary, runInherited } from "../proc.mjs";
 
 /**
- * Working directory for provider probes: the Asterweave user directory, so a repository's
+ * Working directory for provider probes: the DeliveryIQ user directory, so a repository's
  * `.claude/settings.json` / `.mcp.json` is never loaded by `claude`. Created if missing. Fails
  * closed (CliError USER_DIR_UNAVAILABLE) when it cannot be created: the shared OS temp directory
  * is never used, because another local user could plant `.claude/settings.json` or `.mcp.json` there.
@@ -18,10 +18,10 @@ export function probeCwd({ env = process.env, platform = process.platform, homed
     mkdir(directory, { recursive: true, mode: 0o700 });
     return directory;
   } catch (error) {
-    throw new CliError(`Cannot use the Asterweave user directory ${directory} (${error?.code ?? "unavailable"}).`, {
+    throw new CliError(`Cannot use the DeliveryIQ user directory ${directory} (${error?.code ?? "unavailable"}).`, {
       code: "USER_DIR_UNAVAILABLE",
       exitCode: EXIT.ERROR,
-      remediation: `Make ${directory} writable, or set ASTERWEAVE_CONFIG_DIR to a writable absolute directory.`,
+      remediation: `Make ${directory} writable, or set DELIVERYIQ_CONFIG_DIR to a writable absolute directory.`,
       cause: error,
     });
   }
@@ -68,7 +68,7 @@ export async function handoffLogin({ binary, args, label, codes, installRemediat
   const resolution = resolveBinary(binary, { env, platform, exists });
   if (!resolution.path) {
     const shim = resolution.reason === "SHELL_SHIM_ONLY";
-    throw new CliError(shim ? `${binary} is only installed as a shell shim, which Asterweave does not run.` : `${binary} was not found on PATH.`, {
+    throw new CliError(shim ? `${binary} is only installed as a shell shim, which DeliveryIQ does not run.` : `${binary} was not found on PATH.`, {
       code: shim ? codes.shim : codes.notInstalled,
       exitCode: EXIT.AUTH,
       remediation: installRemediation,

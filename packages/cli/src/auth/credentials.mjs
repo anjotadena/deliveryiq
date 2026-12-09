@@ -1,5 +1,5 @@
 // Credential REFERENCE store (credentials.json in the user directory). It records which provider
-// sign-in Asterweave relies on - never a token. Every reference is checked against a closed
+// sign-in DeliveryIQ relies on - never a token. Every reference is checked against a closed
 // schema and scanned with the redactor before it is written; anything token-shaped is refused.
 
 import { CliError, EXIT } from "../exit-codes.mjs";
@@ -7,13 +7,13 @@ import { userFilePath } from "../paths.mjs";
 import { redactText } from "../redact.mjs";
 import { readJson, writeJsonAtomic } from "../store.mjs";
 
-export const PLANES = Object.freeze(["asterweave", "github", "model"]);
+export const PLANES = Object.freeze(["deliveryiq", "github", "model"]);
 
 // provider/source are fixed per plane; `fields` is the complete list of other keys; `required` must be strings.
 const SCHEMAS = Object.freeze({
   github: { provider: "github", source: "gh-cli", fields: ["host", "account", "verifiedAt"], required: ["host", "verifiedAt"] },
   model: { provider: "model", source: "claude-cli", fields: ["account", "authMethod"], required: [] },
-  asterweave: { provider: "asterweave", source: undefined, fields: ["state"], required: ["state"] },
+  deliveryiq: { provider: "deliveryiq", source: undefined, fields: ["state"], required: ["state"] },
 });
 
 function invalid(message, code = "CREDENTIAL_REFERENCE_INVALID") {
@@ -49,7 +49,7 @@ export function normalizeReference(plane, reference) {
     }
     result[field] = value;
   }
-  if (plane === "asterweave" && result.state !== "unavailable") throw invalid("The asterweave credential reference state must be 'unavailable'.");
+  if (plane === "deliveryiq" && result.state !== "unavailable") throw invalid("The deliveryiq credential reference state must be 'unavailable'.");
   return result;
 }
 

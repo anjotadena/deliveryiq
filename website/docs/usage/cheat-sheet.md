@@ -9,70 +9,70 @@ description: The scannable, copy-paste version of everything on this page.
 **First time in a repository**
 
 ```text
-/asterweave:scaffold
+/deliveryiq:scaffold
 ```
 
 **Normal ticket**
 
 ```text
-/asterweave:deliver <id>
+/deliveryiq:deliver <id>
 ```
 
 **Finish a half-built repository, module by module**
 
 ```text
-/asterweave:complete-project
+/deliveryiq:complete-project
 ```
 
 **Understand a ticket before committing to it**
 
 ```text
-/asterweave:analyze <id>
-/asterweave:challenge <id>
+/deliveryiq:analyze <id>
+/deliveryiq:challenge <id>
 ```
 
 **Review changes you wrote manually (staff + security)**
 
 ```text
-/asterweave:review
+/deliveryiq:review
 ```
 
 **Resume interrupted work**
 
 ```text
-/asterweave:resume
+/deliveryiq:resume
 ```
 
 **Hand a long session to a fresh one**
 
 ```text
-/asterweave:handoff
-claude "/asterweave:handoff resume --task <slug>"
-/asterweave:handoff status
+/deliveryiq:handoff
+claude "/deliveryiq:handoff resume --task <slug>"
+/deliveryiq:handoff status
 ```
 
 **Check repository alignment without changing anything**
 
 ```text
-/asterweave:scaffold --check
+/deliveryiq:scaffold --check
 ```
 
 **Triage today**
 
 ```text
-/asterweave:daily
+/deliveryiq:daily
 ```
 
 **Health check**
 
 ```text
-/asterweave:doctor
+/deliveryiq:doctor
 ```
 
 **Learn from a finished or blocked workflow**
 
 ```text
-/asterweave:retro
+/deliveryiq:retro
 ```
 
 :::note

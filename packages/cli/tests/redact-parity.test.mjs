@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
-import { redactText as pluginRedact } from "../../../plugins/asterweave/scripts/handoff-state.mjs";
+import { redactText as pluginRedact } from "../../../plugins/deliveryiq/scripts/handoff-state.mjs";
 import { isSecretKeyName, maskEmail, maskToken, redactDeep, redactText } from "../src/redact.mjs";
 
 const rep = (text, times) => text.repeat(times);

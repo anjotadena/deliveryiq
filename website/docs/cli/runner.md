@@ -1,16 +1,16 @@
 ---
 sidebar_position: 10
 title: The Claude runner
-description: "asterweave run start and run resume with the Claude runner (Phase D-b): what runs, how it is guarded, the environment allow-list, failure classes and exit codes, sessions and worktrees, and what is still unverified."
+description: "deliveryiq run start and run resume with the Claude runner (Phase D-b): what runs, how it is guarded, the environment allow-list, failure classes and exit codes, sessions and worktrees, and what is still unverified."
 ---
 
 # The Claude runner
 
-`asterweave run start <goal>` drives the delivery or bugfix workflow with headless `claude` turns. This page says what runs, what guards it, and, just as important, what does **not** guard it. Read [Policy and guards](/cli/policy-and-guards) and [Runs](/cli/runs) first.
+`deliveryiq run start <goal>` drives the delivery or bugfix workflow with headless `claude` turns. This page says what runs, what guards it, and, just as important, what does **not** guard it. Read [Policy and guards](/cli/policy-and-guards) and [Runs](/cli/runs) first.
 
 ```text
-asterweave run start <goal> [--workflow delivery|bugfix] [--session <id>] [--worktree <name>] [--runner claude] [--json]
-asterweave run resume <runId> [--json]
+deliveryiq run start <goal> [--workflow delivery|bugfix] [--session <id>] [--worktree <name>] [--runner claude] [--json]
+deliveryiq run resume <runId> [--json]
 ```
 
 :::warning Unverified against a live claude
@@ -35,7 +35,7 @@ The loop still validates every action, runs the guard and the hooks, and writes 
 | --- | --- |
 | Repository trust | `run start` and `run resume` need a trusted repository (exit 4 otherwise), like other executable repository config. |
 | `--allowedTools` | A node-scoped request list (read-only nodes get read tools; `implement` adds edit tools; test nodes add test commands). |
-| `PreToolUse` hook | The generated settings file (`<run dir>/claude/settings.json`, mode 0600) registers `asterweave hook pre-tool-use` for every tool. It runs the [guard](/cli/policy-and-guards) in supervised mode and answers deny or ask. |
+| `PreToolUse` hook | The generated settings file (`<run dir>/claude/settings.json`, mode 0600) registers `deliveryiq hook pre-tool-use` for every tool. It runs the [guard](/cli/policy-and-guards) in supervised mode and answers deny or ask. |
 | Loop checks | Action schema, guard, hooks, evidence rules, budgets, approvals, the run lock. |
 | Process control | A deadline per turn, an output cap, a tree kill on abort, and no orphan processes. |
 
@@ -51,7 +51,7 @@ The nonce rules, exactly: a supervisor with a terminal on stderr prints a one-ti
 
 ## Environment of the claude process
 
-The child gets an allow-list, not your environment: `PATH`, `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `SystemRoot`, `windir`, `TEMP`, `TMP`, `TMPDIR`, `LANG`, `LC_*`, `TERM`, `NO_COLOR`, proxy variables, `PATHEXT`, `ComSpec`, `HOMEDRIVE`, `HOMEPATH`, `ANTHROPIC_*` and `CLAUDE_*`. AWS or Google variables are passed only when `CLAUDE_CODE_USE_BEDROCK` or `CLAUDE_CODE_USE_VERTEX` selects that provider. `GITHUB_TOKEN`, `GH_TOKEN`, `NPM_TOKEN`, `SSH_AUTH_SOCK` and every `ASTERWEAVE_*` value are dropped, except the three correlation variables `ASTERWEAVE_RUN_ID`, `ASTERWEAVE_SESSION_ID` and `ASTERWEAVE_CONFIG_DIR`, which the hook needs. Provider login lives in claude's own store; Asterweave stores no provider credential. Because `ASTERWEAVE_RUN_ID` is set, `run approve` and `mcp test --approve` refuse to run inside that process.
+The child gets an allow-list, not your environment: `PATH`, `HOME`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `SystemRoot`, `windir`, `TEMP`, `TMP`, `TMPDIR`, `LANG`, `LC_*`, `TERM`, `NO_COLOR`, proxy variables, `PATHEXT`, `ComSpec`, `HOMEDRIVE`, `HOMEPATH`, `ANTHROPIC_*` and `CLAUDE_*`. AWS or Google variables are passed only when `CLAUDE_CODE_USE_BEDROCK` or `CLAUDE_CODE_USE_VERTEX` selects that provider. `GITHUB_TOKEN`, `GH_TOKEN`, `NPM_TOKEN`, `SSH_AUTH_SOCK` and every `DELIVERYIQ_*` value are dropped, except the three correlation variables `DELIVERYIQ_RUN_ID`, `DELIVERYIQ_SESSION_ID` and `DELIVERYIQ_CONFIG_DIR`, which the hook needs. Provider login lives in claude's own store; DeliveryIQ stores no provider credential. Because `DELIVERYIQ_RUN_ID` is set, `run approve` and `mcp test --approve` refuse to run inside that process.
 
 ## Failures and exit codes
 
@@ -64,7 +64,7 @@ A turn that fails is classified from its exit code and bounded, redacted stderr/
 | `output-limit`, `crashed` | The child is stopped or died. The node is blocked with signature `runner:<class>`; exit 1. |
 | `killed` | You interrupted the run (Ctrl+C, SIGTERM): the whole claude process tree is killed, the run is **paused**, exit 130. |
 
-A blocked run is resumable: fix the cause (log in with claude itself, update claude, raise a budget) and run `asterweave run resume <runId>`. Other exit codes: 6 waiting for an approval, 7 policy denied, 4 untrusted repository, 5 invalid configuration, 2 usage. A missing or too-old claude is reported **before** a run is created (exit 1). The minimum version, 2.1.0, is a conservative guess; `asterweave doctor` shows a `claude.runner` check (a WARN when claude is missing or old, never a FAIL).
+A blocked run is resumable: fix the cause (log in with claude itself, update claude, raise a budget) and run `deliveryiq run resume <runId>`. Other exit codes: 6 waiting for an approval, 7 policy denied, 4 untrusted repository, 5 invalid configuration, 2 usage. A missing or too-old claude is reported **before** a run is created (exit 1). The minimum version, 2.1.0, is a conservative guess; `deliveryiq doctor` shows a `claude.runner` check (a WARN when claude is missing or old, never a FAIL).
 
 Budgets apply as in [Runs](/cli/runs): tool calls reported by claude and measured tokens count, and an exhausted budget blocks the node with `budget:<name>`.
 

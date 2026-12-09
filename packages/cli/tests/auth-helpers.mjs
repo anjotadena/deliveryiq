@@ -23,7 +23,7 @@ export function makeSandbox() {
   const userDir = join(root, "user");
   const binDir = join(root, "bin");
   mkdirSync(userDir, { recursive: true });
-  const env = { PATH: binDir, ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { PATH: binDir, DELIVERYIQ_CONFIG_DIR: userDir };
   return { root, userDir, binDir, env, credentialsFile: join(userDir, "credentials.json") };
 }
 

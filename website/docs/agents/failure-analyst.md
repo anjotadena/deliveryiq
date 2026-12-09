@@ -4,7 +4,7 @@ title: failure-analyst
 description: Diagnoses repeated build, test, verification, CI, or review failures.
 ---
 
-# `asterweave:failure-analyst`
+# `deliveryiq:failure-analyst`
 
 ## Role
 
@@ -44,4 +44,4 @@ A node fails repeatedly with the same signature → `failure-analyst` is invoked
 
 ## Related skills
 
-Invoked from within [`/asterweave:deliver`](/commands/deliver)'s repair loop; also useful for [`/asterweave:retro`](/commands/retro).
+Invoked from within [`/deliveryiq:deliver`](/commands/deliver)'s repair loop; also useful for [`/deliveryiq:retro`](/commands/retro).

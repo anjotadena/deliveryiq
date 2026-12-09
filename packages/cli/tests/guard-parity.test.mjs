@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import test, { after, before } from "node:test";
-import { evaluateCommand, evaluatePush, runHook } from "../../../plugins/asterweave/scripts/hook-guard.mjs";
+import { evaluateCommand, evaluatePush, runHook } from "../../../plugins/deliveryiq/scripts/hook-guard.mjs";
 import { runCli } from "../src/cli.mjs";
 import { evaluate, rank } from "./guard-fixture.mjs";
 
@@ -34,7 +34,7 @@ const pluginRank = (command, branch) => {
 const cliDecision = (command, branch) =>
   evaluate({ type: "tool", tool: { name: "shell", input: { command } } }, { workspaceRoot: root, cwd: root, mode: "supervised", userDir, homedir: () => home, env: {}, branchOf: () => branch, remotesOf: () => ["origin"] });
 
-// Fixtures copied from plugins/asterweave/tests/hooks.test.mjs.
+// Fixtures copied from plugins/deliveryiq/tests/hooks.test.mjs.
 const PLUGIN_DENY = ["git reset --hard HEAD~1", "rm -rf /", "git clean -fdx"];
 const PLUGIN_ALLOW = ["dotnet test App.sln"];
 const PLUGIN_PUSH = [
@@ -117,7 +117,7 @@ const STRICTER = [
   ["bash -c 'echo hi'", "feat/x", "unparseable inline shell"],
   ["echo $(date)", "feat/x", "command substitution"],
   ["cat .env", "feat/x", "secret access"],
-  ["asterweave run approve r1", "feat/x", "approval self-grant"],
+  ["deliveryiq run approve r1", "feat/x", "approval self-grant"],
   ["curl https://example.invalid", "feat/x", "network egress"],
   ["git merge feat/y", "feat/x", "merge needs approval"],
 ];
@@ -183,7 +183,7 @@ test("hook output parity: for each plugin deny / ask fixture the CLI hook answer
       stdin: Readable.from([Buffer.from(JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd }))]),
       stdout: { write: (text) => chunks.push(String(text)) },
       stderr: { write: () => {} },
-      env: { ASTERWEAVE_CONFIG_DIR: userDir, CLAUDE_PROJECT_DIR: root },
+      env: { DELIVERYIQ_CONFIG_DIR: userDir, CLAUDE_PROJECT_DIR: root },
       cwd: root,
       homedir: () => home,
     });

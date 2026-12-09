@@ -1,17 +1,17 @@
 ---
 sidebar_position: 1
 title: Prerequisites
-description: What you need before installing Asterweave.
+description: What you need before installing DeliveryIQ.
 ---
 
 # Prerequisites
 
 | Requirement | Why |
 | --- | --- |
-| Claude Code 2.1.218+ | Plugin, skill, and hook APIs Asterweave uses |
+| Claude Code 2.1.218+ | Plugin, skill, and hook APIs DeliveryIQ uses |
 | Node.js 18+ | Deterministic hooks and state scripts run as plain Node.js |
 | Git | Issue-to-PR delivery |
-| A fine-grained GitHub token | Scoped to the repositories and operations you allow Asterweave to use |
+| A fine-grained GitHub token | Scoped to the repositories and operations you allow DeliveryIQ to use |
 | Node.js 20+ (only if using Azure DevOps) | Required by the official Azure DevOps MCP server |
 | Azure DevOps org + PAT (optional) | Only needed when `provider.workItems: azure-devops` |
 

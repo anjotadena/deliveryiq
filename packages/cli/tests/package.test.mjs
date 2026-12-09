@@ -30,7 +30,7 @@ test("npm pack --dry-run ships only bin/ and src/ (no tests) plus package metada
   assert.equal(result.status, 0, result.stderr);
   const [pack] = JSON.parse(result.stdout);
   const files = pack.files.map((file) => file.path.split("\\").join("/"));
-  assert.ok(files.includes("bin/asterweave.mjs"));
+  assert.ok(files.includes("bin/deliveryiq.mjs"));
   assert.ok(files.includes("src/cli.mjs"));
   assert.equal(files.some((file) => file.startsWith("tests/") || file.startsWith("scripts/")), false, `unexpected files: ${files.filter((f) => /^(tests|scripts)\//.test(f))}`);
   const allowed = (file) => file.startsWith("bin/") || file.startsWith("src/") || file === "package.json" || /^(README|LICENSE|CHANGELOG)/i.test(file);

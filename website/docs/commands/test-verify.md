@@ -1,21 +1,21 @@
 ---
 sidebar_position: 35
-title: /asterweave:test-verify
+title: /deliveryiq:test-verify
 description: Validate a change or investigate a failing check.
 ---
 
-# `/asterweave:test-verify`
+# `/deliveryiq:test-verify`
 
 ## Purpose
 
 Validate a change or investigate a failing check. Runs the appropriate checks, reports actual results, attributes failures, and states unresolved limitations.
 
-Aliases: `/asterweave:verify-change`.
+Aliases: `/deliveryiq:verify-change`.
 
 ## Syntax
 
 ```text
-/asterweave:test-verify [scope|failing-check]
+/deliveryiq:test-verify [scope|failing-check]
 ```
 
 ## Inputs
@@ -43,4 +43,4 @@ checks run with real results, failure attribution (pre-existing or introduced), 
 - Stops when: a check cannot run (report it as blocked, not passed).
 - Follow-up skills: bug-fix, feature-implement, pr-review.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

@@ -1,10 +1,10 @@
 ---
 sidebar_position: 32
-title: /asterweave:issue-triage
+title: /deliveryiq:issue-triage
 description: Evaluate existing issues or audit findings for action.
 ---
 
-# `/asterweave:issue-triage`
+# `/deliveryiq:issue-triage`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Evaluate existing issues or audit findings for action. Checks duplicates and act
 ## Syntax
 
 ```text
-/asterweave:issue-triage <issue-url|issue-number|finding-id>
+/deliveryiq:issue-triage <issue-url|issue-number|finding-id>
 ```
 
 ## Inputs
@@ -42,4 +42,4 @@ duplicate check, reproduction status, scope, dependencies, acceptance criteria, 
 - Stops when: decision recorded, or tracker access missing (state it).
 - Follow-up skills: bug-fix, feature-implement, repo-audit.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

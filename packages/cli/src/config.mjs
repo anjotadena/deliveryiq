@@ -1,10 +1,10 @@
 // Layered effective configuration with per-key origin.
 //
 // Precedence (lowest to highest):
-//   default < user config.json < trusted repo .claude/asterweave.json < ASTERWEAVE_* env < flags
+//   default < user config.json < trusted repo .claude/deliveryiq.json < DELIVERYIQ_* env < flags
 //
 // Only the explicit keys in KNOWN_KEYS participate. Repository config follows the existing
-// adapter schema (plugins/asterweave/schemas/repository-adapter.schema.json) and is READ-ONLY here;
+// adapter schema (plugins/deliveryiq/schemas/repository-adapter.schema.json) and is READ-ONLY here;
 // this module does a light structural validation of it and never imports the plugin's loader.
 // Executable repository fields (quality-gate commands) are only applied for a trusted repository;
 // for an untrusted one only non-executable fields are read and the skipped keys are reported.
@@ -53,40 +53,40 @@ const MEMORY_SCOPES = ["user", "repository", "session"];
  * @property {boolean} [userSettable]  Defaults to true; false for repo-only keys.
  */
 
-/** Env variable of a stage model: model.stages.submit-pr -> ASTERWEAVE_MODEL_STAGE_SUBMIT_PR. */
-const stageEnv = (node) => `ASTERWEAVE_MODEL_STAGE_${node.toUpperCase().replaceAll("-", "_")}`;
+/** Env variable of a stage model: model.stages.submit-pr -> DELIVERYIQ_MODEL_STAGE_SUBMIT_PR. */
+const stageEnv = (node) => `DELIVERYIQ_MODEL_STAGE_${node.toUpperCase().replaceAll("-", "_")}`;
 
 /** The complete set of configuration keys. Keys not listed here are not configurable. */
 export const KNOWN_KEYS = Object.freeze({
-  runner: { type: "enum", values: ["local"], default: "local", env: "ASTERWEAVE_RUNNER", description: "Where agent work runs. Phase A supports only 'local'." },
-  "github.host": { type: "string", pattern: HOST, default: "github.com", env: "ASTERWEAVE_GITHUB_HOST", description: "GitHub host used for sign-in and repository listing." },
-  "ui.color": { type: "enum", values: ["auto", "always", "never"], default: "auto", env: "ASTERWEAVE_UI_COLOR", description: "Colored output. NO_COLOR and non-TTY output always disable color." },
-  "provider.workItems": { type: "enum", values: WORK_ITEM_PROVIDERS, default: "none", env: "ASTERWEAVE_PROVIDER_WORKITEMS", repo: true, description: "Work-item provider (repository adapter field)." },
+  runner: { type: "enum", values: ["local"], default: "local", env: "DELIVERYIQ_RUNNER", description: "Where agent work runs. Phase A supports only 'local'." },
+  "github.host": { type: "string", pattern: HOST, default: "github.com", env: "DELIVERYIQ_GITHUB_HOST", description: "GitHub host used for sign-in and repository listing." },
+  "ui.color": { type: "enum", values: ["auto", "always", "never"], default: "auto", env: "DELIVERYIQ_UI_COLOR", description: "Colored output. NO_COLOR and non-TTY output always disable color." },
+  "provider.workItems": { type: "enum", values: WORK_ITEM_PROVIDERS, default: "none", env: "DELIVERYIQ_PROVIDER_WORKITEMS", repo: true, description: "Work-item provider (repository adapter field)." },
   // Model routing (routing.mjs). User config and environment only: a repository must not choose where its prompts go.
-  "model.default": { type: "string", pattern: MODEL_ID_PATTERN, default: null, env: "ASTERWEAVE_MODEL", description: "Default model id for every stage (unset: the runner's own default)." },
-  "model.effort": { type: "enum", values: EFFORTS, default: null, env: "ASTERWEAVE_MODEL_EFFORT", description: "Reasoning effort requested from the model (unset: the runner's own default)." },
-  "model.fallback": { type: "modelList", default: null, env: "ASTERWEAVE_MODEL_FALLBACK", description: `Comma-separated model ids to fall back to on transient failures (at most ${MAX_FALLBACK}).` },
+  "model.default": { type: "string", pattern: MODEL_ID_PATTERN, default: null, env: "DELIVERYIQ_MODEL", description: "Default model id for every stage (unset: the runner's own default)." },
+  "model.effort": { type: "enum", values: EFFORTS, default: null, env: "DELIVERYIQ_MODEL_EFFORT", description: "Reasoning effort requested from the model (unset: the runner's own default)." },
+  "model.fallback": { type: "modelList", default: null, env: "DELIVERYIQ_MODEL_FALLBACK", description: `Comma-separated model ids to fall back to on transient failures (at most ${MAX_FALLBACK}).` },
   ...Object.fromEntries(STAGE_NODES.map((node) => [`model.stages.${node}`, { type: "string", pattern: MODEL_ID_PATTERN, default: null, env: stageEnv(node), description: `Model id for the '${node}' stage (overrides model.default).` }])),
   "qualityGates.required": { type: "gates", default: [], repo: true, executable: true, userSettable: false, description: "Quality-gate commands from the repository adapter. EXECUTABLE: applied only when the repository is trusted." },
   // Conversation memory (runtime/memory). USER CONFIG AND ENVIRONMENT ONLY: no key here has `repo: true`, and the repository adapter schema
   // has no 'memory' property, so a repository can neither raise retention nor switch on import / semantic services. The two service
   // switches have no environment variable either (a repository's own tooling often controls the environment).
-  "memory.enabled": { type: "boolean", default: true, env: "ASTERWEAVE_MEMORY_ENABLED", description: "Capture conversation history into the local memory store. false stops FUTURE capture only; stored data is kept (delete it with 'memory forget')." },
-  "memory.defaultScope": { type: "enum", values: MEMORY_SCOPES, default: "repository", env: "ASTERWEAVE_MEMORY_DEFAULT_SCOPE", description: "Default scope of a new memory item: user, repository or session." },
-  "memory.historyRetentionDays": { type: "integer", min: 1, max: 3650, default: 365, env: "ASTERWEAVE_MEMORY_HISTORY_RETENTION_DAYS", description: "Days a captured event is kept, counted from its event time (never renewed by reading or searching)." },
-  "memory.summaryRetentionDays": { type: "integer", min: 1, max: 3650, default: 365, env: "ASTERWEAVE_MEMORY_SUMMARY_RETENTION_DAYS", description: "Days a checkpoint summary or unconfirmed memory item is kept (confirmed items are durable until forgotten)." },
-  "memory.idleRefreshMinutes": { type: "integer", min: 1, max: 1440, default: 15, env: "ASTERWEAVE_MEMORY_IDLE_REFRESH_MINUTES", description: "Idle minutes after which a session's working context is refreshed (used by the context builder)." },
-  "memory.coldResumeMinutes": { type: "integer", min: 1, max: 10080, default: 60, env: "ASTERWEAVE_MEMORY_COLD_RESUME_MINUTES", description: "Idle minutes after which a resumed session is treated as a cold resume. Must be at least memory.idleRefreshMinutes." },
-  "memory.contextTokenBudget": { type: "integer", min: 256, max: 200000, default: 4000, env: "ASTERWEAVE_MEMORY_CONTEXT_TOKEN_BUDGET", description: "Token budget for memory injected into a request (used by the context builder)." },
-  "memory.retrievalLimit": { type: "integer", min: 1, max: 50, default: 8, env: "ASTERWEAVE_MEMORY_RETRIEVAL_LIMIT", description: "Most memory items or events returned to a request by retrieval." },
-  "memory.summaryMinNewEvents": { type: "integer", min: 1, max: 10000, default: 20, env: "ASTERWEAVE_MEMORY_SUMMARY_MIN_NEW_EVENTS", description: "New (uncovered) events a session needs before its compact summary is refreshed. Refreshes happen only then or on a meaningful state change, never on an idle timer." },
-  "memory.summaryDebounceMinutes": { type: "integer", min: 0, max: 1440, default: 10, env: "ASTERWEAVE_MEMORY_SUMMARY_DEBOUNCE_MINUTES", description: "Minimum minutes between two threshold-triggered summary refreshes of one session (a meaningful state change is not debounced)." },
+  "memory.enabled": { type: "boolean", default: true, env: "DELIVERYIQ_MEMORY_ENABLED", description: "Capture conversation history into the local memory store. false stops FUTURE capture only; stored data is kept (delete it with 'memory forget')." },
+  "memory.defaultScope": { type: "enum", values: MEMORY_SCOPES, default: "repository", env: "DELIVERYIQ_MEMORY_DEFAULT_SCOPE", description: "Default scope of a new memory item: user, repository or session." },
+  "memory.historyRetentionDays": { type: "integer", min: 1, max: 3650, default: 365, env: "DELIVERYIQ_MEMORY_HISTORY_RETENTION_DAYS", description: "Days a captured event is kept, counted from its event time (never renewed by reading or searching)." },
+  "memory.summaryRetentionDays": { type: "integer", min: 1, max: 3650, default: 365, env: "DELIVERYIQ_MEMORY_SUMMARY_RETENTION_DAYS", description: "Days a checkpoint summary or unconfirmed memory item is kept (confirmed items are durable until forgotten)." },
+  "memory.idleRefreshMinutes": { type: "integer", min: 1, max: 1440, default: 15, env: "DELIVERYIQ_MEMORY_IDLE_REFRESH_MINUTES", description: "Idle minutes after which a session's working context is refreshed (used by the context builder)." },
+  "memory.coldResumeMinutes": { type: "integer", min: 1, max: 10080, default: 60, env: "DELIVERYIQ_MEMORY_COLD_RESUME_MINUTES", description: "Idle minutes after which a resumed session is treated as a cold resume. Must be at least memory.idleRefreshMinutes." },
+  "memory.contextTokenBudget": { type: "integer", min: 256, max: 200000, default: 4000, env: "DELIVERYIQ_MEMORY_CONTEXT_TOKEN_BUDGET", description: "Token budget for memory injected into a request (used by the context builder)." },
+  "memory.retrievalLimit": { type: "integer", min: 1, max: 50, default: 8, env: "DELIVERYIQ_MEMORY_RETRIEVAL_LIMIT", description: "Most memory items or events returned to a request by retrieval." },
+  "memory.summaryMinNewEvents": { type: "integer", min: 1, max: 10000, default: 20, env: "DELIVERYIQ_MEMORY_SUMMARY_MIN_NEW_EVENTS", description: "New (uncovered) events a session needs before its compact summary is refreshed. Refreshes happen only then or on a meaningful state change, never on an idle timer." },
+  "memory.summaryDebounceMinutes": { type: "integer", min: 0, max: 1440, default: 10, env: "DELIVERYIQ_MEMORY_SUMMARY_DEBOUNCE_MINUTES", description: "Minimum minutes between two threshold-triggered summary refreshes of one session (a meaningful state change is not debounced)." },
   "memory.semanticSearchEnabled": { type: "boolean", default: false, description: "Allow an optional semantic retriever to rank memory. Off by default; user config only." },
   "memory.toolResultExcerptChars": { type: "integer", min: 0, max: 16000, default: 2000, description: "Characters of each tool result's TEXT output kept in memory as bounded evidence (redacted, then cut; at most 16000, the size of one stored tool event). 0 keeps only a content-free marker. User config only." },
   "memory.claudeImportEnabled": { type: "boolean", default: false, description: "Allow importing Claude Code transcripts into memory. Off by default; user config only." },
 });
 
-/** Environment variable name for each key that has one: { 'github.host': 'ASTERWEAVE_GITHUB_HOST', ... }. */
+/** Environment variable name for each key that has one: { 'github.host': 'DELIVERYIQ_GITHUB_HOST', ... }. */
 export const ENV_NAMES = Object.freeze(Object.fromEntries(Object.entries(KNOWN_KEYS).filter(([, def]) => def.env).map(([key, def]) => [key, def.env])));
 
 // ---------------------------------------------------------------------------------------------
@@ -244,10 +244,10 @@ function validateAdapter(data, file) {
  * @returns {{file: string, values: Record<string, unknown>} | null}
  */
 function readRepoLayer(repoRoot, adapter) {
-  const file = path.join(repoRoot, ".claude", "asterweave.json");
+  const file = path.join(repoRoot, ".claude", "deliveryiq.json");
   const origin = `repo:${file}`;
   if (!adapter || typeof adapter !== "object" || !("state" in adapter)) {
-    throw new ConfigError(`${file} cannot be read: the trust check did not provide the file content that was hashed.`, { origin, remediation: "Rerun the command. If this persists, it is a bug in Asterweave." });
+    throw new ConfigError(`${file} cannot be read: the trust check did not provide the file content that was hashed.`, { origin, remediation: "Rerun the command. If this persists, it is a bug in DeliveryIQ." });
   }
   if (adapter.state === "unreadable") {
     throw new ConfigError(`${file} cannot be read (it is not a readable file).`, { origin, remediation: `Make ${file} a readable regular file, or remove it.` });
@@ -328,7 +328,7 @@ export function resolveConfig(options = {}) {
     }
     repo = {
       path: status.realpath,
-      file: path.join(status.realpath, ".claude", "asterweave.json"),
+      file: path.join(status.realpath, ".claude", "deliveryiq.json"),
       hasAdapter: adapter !== null,
       trusted: status.trusted,
       trustReason: status.reason,

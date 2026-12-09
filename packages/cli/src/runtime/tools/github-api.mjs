@@ -106,10 +106,10 @@ export function createGithubTools({ host = "github.com", getToken, fetch, now = 
     } catch {
       token = "";
     }
-    if (typeof token !== "string" || token === "") throw new ToolError("GITHUB_AUTH_MISSING", "no GitHub credential is available; sign in with `asterweave auth login github`");
+    if (typeof token !== "string" || token === "") throw new ToolError("GITHUB_AUTH_MISSING", "no GitHub credential is available; sign in with `deliveryiq auth login github`");
     let response;
     try {
-      response = await fetch(url, { method: "GET", redirect: "error", signal, headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "User-Agent": "asterweave-cli", "X-GitHub-Api-Version": "2022-11-28" } });
+      response = await fetch(url, { method: "GET", redirect: "error", signal, headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "User-Agent": "deliveryiq-cli", "X-GitHub-Api-Version": "2022-11-28" } });
     } catch (error) {
       if (error?.name === "AbortError" || signal?.aborted) throw new ToolError("TOOL_ABORTED", "the request was cancelled");
       throw new ToolError("GITHUB_NETWORK", "the GitHub request failed", { transient: true });

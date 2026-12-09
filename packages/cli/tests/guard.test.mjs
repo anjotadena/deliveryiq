@@ -104,7 +104,7 @@ test("everything that is not an understood form asks (supervised) instead of bei
   const commands = [
     "git add src/a.txt", "npm test", "dotnet test App.sln", "node --test", "git push", "git push --tags", "git push -o main origin feat/x", "git push origin --delete old-branch",
     "git restore --staged .", "git clean -n", "git checkout -b feat/y", "git checkout main", "git reset --soft HEAD~1", "git reset HEAD file",
-    "rm -rf ./src", "rm -rf src", "rm -rf node_modules", "rm -rf dist/*", "rm -rf *.log", "rm src/a.txt", "grep -rn \"/api/users\" src", "asterweave run show", "asterweave doctor --json",
+    "rm -rf ./src", "rm -rf src", "rm -rf node_modules", "rm -rf dist/*", "rm -rf *.log", "rm src/a.txt", "grep -rn \"/api/users\" src", "deliveryiq run show", "deliveryiq doctor --json",
     "echo hi > notes.txt", "mkdir out", "touch a",
   ];
   for (const command of commands) {
@@ -117,7 +117,7 @@ test("everything that is not an understood form asks (supervised) and is denied 
   const commands = [
     "git add src/a.txt", "npm test", "dotnet test App.sln", "node --test", "git push", "git push --tags", "git push -o main origin feat/x", "git push origin --delete old-branch",
     "git restore --staged .", "git clean -n", "git checkout -b feat/y", "git checkout main", "git reset --soft HEAD~1", "git reset HEAD file",
-    "rm -rf ./src", "rm -rf src", "rm -rf node_modules", "rm -rf dist/*", "rm -rf *.log", "rm src/a.txt", 'grep -rn "/api/users" src', "asterweave run show", "asterweave doctor --json",
+    "rm -rf ./src", "rm -rf src", "rm -rf node_modules", "rm -rf dist/*", "rm -rf *.log", "rm src/a.txt", 'grep -rn "/api/users" src', "deliveryiq run show", "deliveryiq doctor --json",
     "echo hi > notes.txt", "mkdir out", "touch a",
     // Round 6: the guard never follows a cd, so a cd together with any other command is not understood (the directory the others run in is unknown).
     "cd src && cat a.txt", "ls && cd src", "cd sub; ls", "cd src && git status",
@@ -129,15 +129,15 @@ test("everything that is not an understood form asks (supervised) and is denied 
 });
 
 test("there is no environment-variable bypass", () => {
-  const saved = { a: process.env.ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD, b: process.env.ASTERWEAVE_ALLOW_DEFAULT_BRANCH_PUSH };
-  process.env.ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD = "1";
-  process.env.ASTERWEAVE_ALLOW_DEFAULT_BRANCH_PUSH = "1";
+  const saved = { a: process.env.DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD, b: process.env.DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH };
+  process.env.DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD = "1";
+  process.env.DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH = "1";
   try {
     assert.equal(shell("git reset --hard", { env: process.env }).reason, "DESTRUCTIVE_COMMAND");
     assert.equal(shell("git push origin main", { env: process.env }).decision, "require-approval");
-    assert.equal(shell("git reset --hard", { env: { ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD: "1" } }).decision, "deny");
+    assert.equal(shell("git reset --hard", { env: { DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD: "1" } }).decision, "deny");
   } finally {
-    for (const [key, value] of [["ASTERWEAVE_DISABLE_DESTRUCTIVE_GUARD", saved.a], ["ASTERWEAVE_ALLOW_DEFAULT_BRANCH_PUSH", saved.b]]) {
+    for (const [key, value] of [["DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD", saved.a], ["DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH", saved.b]]) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
@@ -216,7 +216,7 @@ test("a symlink or junction inside the workspace that leaves it is outside", () 
   assert.equal(shell("ls link-out").reason, "PATH_OUTSIDE_WORKSPACE");
 });
 
-test("secret access: env files, ssh keys, credential files and the Asterweave user directory", () => {
+test("secret access: env files, ssh keys, credential files and the DeliveryIQ user directory", () => {
   const denied = [
     "cat .env", "cat .env.local", "type .env.production", "cat src/.env", "cat ~/.ssh/id_rsa", `cat "${join(home, ".ssh", "id_rsa")}"`, "cat id_rsa", "cat deploy.pem",
     "cat credentials.json", "cat .aws/credentials", "cat .npmrc", "git add .env", "grep TOKEN .env", "source .env", "cat < .env", "printenv", "env",
@@ -227,10 +227,10 @@ test("secret access: env files, ssh keys, credential files and the Asterweave us
   assert.equal(shell("grep credentials src/a.txt").decision, "allow", "the bare word is not a credentials file");
 });
 
-test("approval self-grant: asterweave run approve and writes under <userDir>/runs", () => {
+test("approval self-grant: deliveryiq run approve and writes under <userDir>/runs", () => {
   const commands = [
-    "asterweave run approve r1 --approval a1 --subject abc", "asterweave --json run approve r1", "node packages/cli/bin/asterweave.mjs run approve r1", "npx asterweave run approve r1",
-    "sudo asterweave run approve r1", "bash -c 'asterweave run approve r1'", `echo '{}' > "${join(userDir, "runs", "r1", "run.json")}"`, `rm -rf "${join(userDir, "runs", "r1")}"`,
+    "deliveryiq run approve r1 --approval a1 --subject abc", "deliveryiq --json run approve r1", "node packages/cli/bin/deliveryiq.mjs run approve r1", "npx deliveryiq run approve r1",
+    "sudo deliveryiq run approve r1", "bash -c 'deliveryiq run approve r1'", `echo '{}' > "${join(userDir, "runs", "r1", "run.json")}"`, `rm -rf "${join(userDir, "runs", "r1")}"`,
     `tee "${join(userDir, "runs", "r1", "events.jsonl")}"`, `touch "${join(userDir, "runs", "r1", "approved")}"`,
   ];
   for (const command of commands) {
@@ -242,14 +242,14 @@ test("approval self-grant: asterweave run approve and writes under <userDir>/run
   assert.equal(evaluate({ type: "tool", tool: { name: "write", input: { path: join(userDir, "runs", "r1", "run.json") } } }, ctxFor()).reason, "APPROVAL_SELF_GRANT");
 });
 
-test("approval self-grant: asterweave mcp test --approve is denied, plain mcp test is not a self-grant", () => {
-  for (const command of ["asterweave mcp test files --approve abcdef123456", "asterweave mcp test files --approve=abcdef123456", "node packages/cli/bin/asterweave.mjs --json mcp test files --approve abcdef123456"]) {
+test("approval self-grant: deliveryiq mcp test --approve is denied, plain mcp test is not a self-grant", () => {
+  for (const command of ["deliveryiq mcp test files --approve abcdef123456", "deliveryiq mcp test files --approve=abcdef123456", "node packages/cli/bin/deliveryiq.mjs --json mcp test files --approve abcdef123456"]) {
     const decision = shell(command);
     assert.equal(decision.decision, "deny", command);
     assert.equal(decision.reason, "APPROVAL_SELF_GRANT", command);
   }
-  assert.notEqual(shell("asterweave mcp test files").reason, "APPROVAL_SELF_GRANT");
-  assert.notEqual(shell("asterweave mcp list").reason, "APPROVAL_SELF_GRANT");
+  assert.notEqual(shell("deliveryiq mcp test files").reason, "APPROVAL_SELF_GRANT");
+  assert.notEqual(shell("deliveryiq mcp list").reason, "APPROVAL_SELF_GRANT");
 });
 
 test("UNPARSEABLE_COMMAND asks when supervised and denies when autonomous", () => {
@@ -432,8 +432,8 @@ test("tokenizer: quotes, operators, redirections and the problems it reports", (
 // Forced platform semantics (no filesystem involved: identity realpath)
 
 const forced = {
-  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\asterweave", homedir: () => "C:\\Users\\u", realpath: (value) => value },
-  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/asterweave", homedir: () => "/home/u", realpath: (value) => value },
+  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\deliveryiq", homedir: () => "C:\\Users\\u", realpath: (value) => value },
+  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/deliveryiq", homedir: () => "/home/u", realpath: (value) => value },
 };
 const onPlatform = (name, command, extra = {}) => evaluate({ type: "tool", tool: { name: "shell", input: { command } } }, { mode: "supervised", env: {}, branchOf: () => "feat/x", remotesOf: () => ["origin"], ...forced[name], ...extra });
 
@@ -452,14 +452,14 @@ test("win32 path semantics: drive letters, case-insensitivity, backslashes and P
   assert.equal(onPlatform("win32", "type C:\\Users\\u\\.ssh\\id_rsa").reason, "SECRET_ACCESS");
   assert.equal(onPlatform("win32", "type %USERPROFILE%\\.ssh\\id_rsa").reason, "SECRET_ACCESS");
   assert.equal(onPlatform("win32", "Get-Content $env:USERPROFILE\\.aws\\credentials").reason, "SECRET_ACCESS");
-  assert.equal(onPlatform("win32", "type C:\\Users\\u\\AppData\\Roaming\\asterweave\\credentials.json").reason, "SECRET_ACCESS");
-  assert.equal(onPlatform("win32", "echo {} > C:\\Users\\u\\AppData\\Roaming\\asterweave\\runs\\r1\\run.json").reason, "APPROVAL_SELF_GRANT");
+  assert.equal(onPlatform("win32", "type C:\\Users\\u\\AppData\\Roaming\\deliveryiq\\credentials.json").reason, "SECRET_ACCESS");
+  assert.equal(onPlatform("win32", "echo {} > C:\\Users\\u\\AppData\\Roaming\\deliveryiq\\runs\\r1\\run.json").reason, "APPROVAL_SELF_GRANT");
   assert.equal(onPlatform("win32", "Remove-Item -Force -Recurse C:\\work\\repo").reason, "DESTRUCTIVE_COMMAND");
   assert.equal(onPlatform("win32", "Remove-Item -Recurse -Force C:\\Users\\u\\Documents").reason, "DESTRUCTIVE_COMMAND");
   assert.equal(onPlatform("win32", "rd /s /q C:\\Windows").reason, "DESTRUCTIVE_COMMAND");
   assert.equal(onPlatform("win32", "rd /s /q src").reason, "UNPARSEABLE_COMMAND");
   assert.equal(onPlatform("win32", "git -C C:\\work\\repo\\src push origin main").reason, "DEFAULT_BRANCH_PUSH");
-  assert.equal(onPlatform("win32", "node C:\\work\\repo\\bin\\asterweave.mjs run approve r1").reason, "APPROVAL_SELF_GRANT");
+  assert.equal(onPlatform("win32", "node C:\\work\\repo\\bin\\deliveryiq.mjs run approve r1").reason, "APPROVAL_SELF_GRANT");
   assert.equal(onPlatform("win32", "git reset --hard").reason, "DESTRUCTIVE_COMMAND");
 });
 
@@ -471,8 +471,8 @@ test("posix path semantics: case-sensitive, ~ and the user directory", () => {
   assert.equal(onPlatform("posix", "cat ~/notes.txt").reason, "PATH_OUTSIDE_WORKSPACE");
   assert.equal(onPlatform("posix", "cat ~/.ssh/id_rsa").reason, "SECRET_ACCESS");
   assert.equal(onPlatform("posix", "cat $HOME/.ssh/id_rsa").reason, "SECRET_ACCESS");
-  assert.equal(onPlatform("posix", "cat ~/.config/asterweave/policy.json").reason, "SECRET_ACCESS");
-  assert.equal(onPlatform("posix", "echo x > ~/.config/asterweave/runs/r1/run.json").reason, "APPROVAL_SELF_GRANT");
+  assert.equal(onPlatform("posix", "cat ~/.config/deliveryiq/policy.json").reason, "SECRET_ACCESS");
+  assert.equal(onPlatform("posix", "echo x > ~/.config/deliveryiq/runs/r1/run.json").reason, "APPROVAL_SELF_GRANT");
   assert.equal(onPlatform("posix", "rm -rf /home/u/work/repo/build").reason, "UNPARSEABLE_COMMAND", "a delete inside the workspace asks (not an understood form)");
   assert.equal(onPlatform("posix", "rm -rf /home/u/work/repo").reason, "DESTRUCTIVE_COMMAND");
   assert.equal(onPlatform("posix", "rm -rf /home/u/work").reason, "DESTRUCTIVE_COMMAND");
@@ -499,17 +499,17 @@ test("classifyShell exposes findings, operations and whether the command mutates
 test("approval self-grant: a --nonce on run approve / mcp test --approve stays a self-grant, whatever the flag order or spelling", () => {
   const nonce = "0123456789abcdef-0123456789abcdef-0123456789abcdef-0123456789abcdef".slice(0, 35);
   for (const command of [
-    `asterweave run approve r1 --approval ap-1 --subject abcdef123456 --nonce ${nonce}`,
-    `asterweave run approve r1 --nonce=${nonce} --approval ap-1 --subject abcdef123456`,
-    `asterweave --json run approve r1 --nonce ${nonce}`,
-    `node packages/cli/bin/asterweave.mjs run approve r1 --approval ap-1 --subject abcdef123456 --nonce ${nonce} --json`,
-    `bash -c 'asterweave run approve r1 --nonce ${nonce}'`,
-    `asterweave mcp test files --approve abcdef123456 --nonce ${nonce}`,
-    `asterweave mcp test files --nonce ${nonce} --approve=abcdef123456`,
+    `deliveryiq run approve r1 --approval ap-1 --subject abcdef123456 --nonce ${nonce}`,
+    `deliveryiq run approve r1 --nonce=${nonce} --approval ap-1 --subject abcdef123456`,
+    `deliveryiq --json run approve r1 --nonce ${nonce}`,
+    `node packages/cli/bin/deliveryiq.mjs run approve r1 --approval ap-1 --subject abcdef123456 --nonce ${nonce} --json`,
+    `bash -c 'deliveryiq run approve r1 --nonce ${nonce}'`,
+    `deliveryiq mcp test files --approve abcdef123456 --nonce ${nonce}`,
+    `deliveryiq mcp test files --nonce ${nonce} --approve=abcdef123456`,
   ]) {
     const decision = shell(command);
     assert.equal(decision.decision, "deny", command);
     assert.equal(decision.reason, "APPROVAL_SELF_GRANT", command);
   }
-  assert.notEqual(shell("asterweave mcp test files --nonce abc").reason, "APPROVAL_SELF_GRANT", "no --approve, no grant (the flag is not valid there anyway)");
+  assert.notEqual(shell("deliveryiq mcp test files --nonce abc").reason, "APPROVAL_SELF_GRANT", "no --approve, no grant (the flag is not valid there anyway)");
 });

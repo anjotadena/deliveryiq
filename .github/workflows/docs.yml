@@ -5,12 +5,12 @@ on:
     branches: [main]
     paths:
       - "website/**"
-      - "plugins/asterweave/**"
+      - "plugins/deliveryiq/**"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "website/**"
-      - "plugins/asterweave/**"
+      - "plugins/deliveryiq/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch: {}
 

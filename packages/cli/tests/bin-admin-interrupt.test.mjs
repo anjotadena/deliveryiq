@@ -1,4 +1,4 @@
-// Ctrl-C at the real bin during `asterweave mcp add`: the claude tree is killed, no orphan is left, the neutral temp dir is removed,
+// Ctrl-C at the real bin during `deliveryiq mcp add`: the claude tree is killed, no orphan is left, the neutral temp dir is removed,
 // the message says what may have changed and the exit code is 130. POSIX only (a signal sent to a Windows child ends it without running
 // handlers). A `claude` executable on PATH is a tiny script that runs the scripted fake in admin mode (hang). Isolated HOME/USERPROFILE/APPDATA.
 
@@ -12,7 +12,7 @@ import { alive, cleanup, FAKE_CLAUDE, readJsonFile, tempDir } from "./admin-fixt
 import { waitFor } from "./repo-fixture.mjs";
 
 after(cleanup);
-const BIN = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const BIN = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 
 for (const scope of ["global", "repo"]) {
   test(`SIGINT at the real bin during mcp add --scope ${scope}: exit 130, no orphan, temp dir removed`, { skip: process.platform === "win32" ? "signals cannot be delivered to a Windows child" : false }, async () => {
@@ -29,7 +29,7 @@ for (const scope of ["global", "repo"]) {
     const shim = join(bindir, "claude");
     writeFileSync(shim, `#!${process.execPath}\nprocess.argv.splice(2, 0, "--fake-scenario", ${JSON.stringify(scenario)});\nimport(${JSON.stringify(pathToFileURL(FAKE_CLAUDE).href)});\n`);
     chmodSync(shim, 0o755);
-    const env = { PATH: `${bindir}${delimiter}${process.env.PATH ?? ""}`, HOME: home, USERPROFILE: home, APPDATA: appdata, ASTERWEAVE_CONFIG_DIR: userDir };
+    const env = { PATH: `${bindir}${delimiter}${process.env.PATH ?? ""}`, HOME: home, USERPROFILE: home, APPDATA: appdata, DELIVERYIQ_CONFIG_DIR: userDir };
     const child = spawn(process.execPath, [BIN, "mcp", "add", "h", "--scope", scope, "--yes", "--", "node"], { cwd: repo, env, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr.on("data", (chunk) => { err += chunk; });

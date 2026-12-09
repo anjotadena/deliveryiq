@@ -72,7 +72,7 @@ export function assertGithubComOnly(ctx) {
     {
       code: "GITHUB_HOST_UNSUPPORTED",
       exitCode: EXIT.CONFIG,
-      remediation: "Unset github.host (config file or ASTERWEAVE_GITHUB_HOST), or use `asterweave auth status` / `asterweave doctor` for that host.",
+      remediation: "Unset github.host (config file or DELIVERYIQ_GITHUB_HOST), or use `deliveryiq auth status` / `deliveryiq doctor` for that host.",
     },
   );
 }

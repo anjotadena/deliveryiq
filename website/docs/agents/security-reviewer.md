@@ -4,7 +4,7 @@ title: security-reviewer
 description: Independently reviews a change for security defects.
 ---
 
-# `asterweave:security-reviewer`
+# `deliveryiq:security-reviewer`
 
 ## Role
 
@@ -16,7 +16,7 @@ Performs an evidence-based security review of the diff and affected call paths, 
 
 ## When invoked
 
-Always, as a second and independent pass inside the `review` graph node (or `/asterweave:review`), alongside the staff-review pass — never skipped, and never told the staff reviewer's expected findings in advance.
+Always, as a second and independent pass inside the `review` graph node (or `/deliveryiq:review`), alongside the staff-review pass — never skipped, and never told the staff reviewer's expected findings in advance.
 
 ## Inputs
 
@@ -40,8 +40,8 @@ Per finding: severity, CWE/OWASP category when confident, file/location, attack 
 
 ## Typical workflow
 
-Runs automatically inside every [`/asterweave:review`](/commands/review), independently of the staff-engineering pass.
+Runs automatically inside every [`/deliveryiq:review`](/commands/review), independently of the staff-engineering pass.
 
 ## Related skills
 
-[`/asterweave:review`](/commands/review)
+[`/deliveryiq:review`](/commands/review)

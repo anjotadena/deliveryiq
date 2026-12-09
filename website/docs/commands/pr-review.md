@@ -1,21 +1,21 @@
 ---
 sidebar_position: 36
-title: /asterweave:pr-review
+title: /deliveryiq:pr-review
 description: Review a diff or pull request and report prioritized, actionable findings with file references, evidence, impact and a suggested resolution.
 ---
 
-# `/asterweave:pr-review`
+# `/deliveryiq:pr-review`
 
 ## Purpose
 
 Review a diff or pull request and report prioritized, actionable findings with file references, evidence, impact and a suggested resolution.
 
-Aliases: `/asterweave:review-pr`.
+Aliases: `/deliveryiq:review-pr`.
 
 ## Syntax
 
 ```text
-/asterweave:pr-review [pr-url|pr-number|base-branch]
+/deliveryiq:pr-review [pr-url|pr-number|base-branch]
 ```
 
 ## Inputs
@@ -43,4 +43,4 @@ findings by severity with file:line, evidence, impact, suggested resolution; ver
 - Stops when: verdict given.
 - Follow-up skills: bug-fix, feature-implement, pr-prepare.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

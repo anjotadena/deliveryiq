@@ -1,12 +1,12 @@
 ---
 sidebar_position: 11
 title: Pull request and pipeline monitoring
-description: "Asterweave CLI Phase E: poll a pull request and its workflow runs, decide when a task is closable, and produce an explicit diagnosis packet. Polling only, read-only, zero model calls. Everything is fixture-verified; live GitHub is unverified."
+description: "DeliveryIQ CLI Phase E: poll a pull request and its workflow runs, decide when a task is closable, and produce an explicit diagnosis packet. Polling only, read-only, zero model calls. Everything is fixture-verified; live GitHub is unverified."
 ---
 
 # Pull request and pipeline monitoring
 
-`asterweave pipeline` watches a pull request and the checks that run after it merges, and answers one question: **is this task closable?** It is polling only (no webhooks, no server), read-only (GitHub `GET` requests only) and makes **no model calls**: nothing under `src/runtime/pipeline/` or in the command imports the Claude runner, and a test fails if that changes.
+`deliveryiq pipeline` watches a pull request and the checks that run after it merges, and answers one question: **is this task closable?** It is polling only (no webhooks, no server), read-only (GitHub `GET` requests only) and makes **no model calls**: nothing under `src/runtime/pipeline/` or in the command imports the Claude runner, and a test fails if that changes.
 
 :::caution Unverified against live GitHub
 Every path described here was verified against an in-process fake of the GitHub REST API (`packages/cli/tests/fixtures/fake-github.mjs`), never against github.com or a GitHub Enterprise server. The response shapes are written from memory of the REST API. See [Unverified assumptions](#unverified-assumptions).
@@ -15,9 +15,9 @@ Every path described here was verified against an in-process fake of the GitHub 
 ## Commands
 
 ```text
-asterweave pipeline status   <pr> [--repo owner/name] [--refresh] [--json]
-asterweave pipeline watch    <pr> [--repo owner/name] [--timeout 30m] [--interval 15s] [--run <runId>] [--json]
-asterweave pipeline diagnose <pr> [--repo owner/name] [--check <key>] [--json]
+deliveryiq pipeline status   <pr> [--repo owner/name] [--refresh] [--json]
+deliveryiq pipeline watch    <pr> [--repo owner/name] [--timeout 30m] [--interval 15s] [--run <runId>] [--json]
+deliveryiq pipeline diagnose <pr> [--repo owner/name] [--check <key>] [--json]
 ```
 
 The repository defaults to the GitHub `origin` remote of the current directory; `--repo` (validated as `owner/name`) overrides it. The local clone is used (for the repository adapter) only when its origin really is that repository. Unknown flags for a subcommand exit 2.
@@ -115,7 +115,7 @@ The union, in this precedence order, deduplicated:
    ```
 
    This is the only source of `allowSkipped`, `deployment`, `detectionWindowMs` and `trigger`, so a repository cannot loosen the policy. An invalid file is `PIPELINE_CONFIG_INVALID` (exit 5).
-2. **Repository adapter** `completion.requiredChecks` in `.claude/asterweave.json` (at most 50 strings of at most 200 characters; workflow files or exact check names). It is read only for a **trusted** repository (the same gate as `hooks`; an untrusted repository's value is skipped and reported as `repository-not-trusted`), from the bytes the trust hash covers.
+2. **Repository adapter** `completion.requiredChecks` in `.claude/deliveryiq.json` (at most 50 strings of at most 200 characters; workflow files or exact check names). It is read only for a **trusted** repository (the same gate as `hooks`; an untrusted repository's value is skipped and reported as `repository-not-trusted`), from the bytes the trust hash covers.
 3. **Branch protection** required status checks of the base branch, when the credential can read them, including the `app_id` pins. `403` and `404` mean unavailable and are not errors; other failures fail closed (see above).
 
 An empty union is `missing-configuration`, never closable. `status --refresh` and `watch` record the effective policy and its sources in the state; plain `status` evaluates with the recorded policy.
@@ -147,7 +147,7 @@ Explicit and read-only. It prints a bounded packet and sends it nowhere:
 - the names of the changed files (at most 100);
 - the "Acceptance criteria" section of the pull request body, when present (at most 2 KiB).
 
-It never reruns anything, never edits anything and never starts a model. The packet ends with the command you may choose to run yourself, for example `asterweave run start --workflow bugfix "<goal>"`. Handing it to a run is your decision.
+It never reruns anything, never edits anything and never starts a model. The packet ends with the command you may choose to run yourself, for example `deliveryiq run start --workflow bugfix "<goal>"`. Handing it to a run is your decision.
 
 ## Linking to a run: `watch --run <runId>`
 

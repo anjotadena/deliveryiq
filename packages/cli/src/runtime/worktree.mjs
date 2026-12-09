@@ -2,7 +2,7 @@
 //
 // LOCATION: only the existence of Claude Code's `claude -w/--worktree [name]` flag was verified (`claude --help`); where
 // it puts its worktrees was NOT verified (it is believed to be inside the repository, which would show untracked content
-// unless .gitignore is edited). Whatever it does, Asterweave must never dirty the repository, so the default is
+// unless .gitignore is edited). Whatever it does, DeliveryIQ must never dirty the repository, so the default is
 //   `<userDir>/worktrees/<repoDirName>/<name>`      (repoDirName = ledger.mjs repoDirName(repoKey))
 // outside every work tree. An explicit `path` option overrides it; such a path is refused when it is inside the
 // repository, inside its .git, or inside another worktree of it.
@@ -17,7 +17,7 @@
 //    includes config.worktree and include.path files) is scanned: a filter driver that is NOT from the system/global
 //    scope (the user's own, e.g. git-lfs) blocks the operation. Create refuses; inspect reports dirty "unknown"; remove
 //    refuses because "unknown" is never "clean".
-//  - Ownership: a worktree is "created by asterweave" only if `<gitdir>/asterweave-worktree.json` (inside git's private
+//  - Ownership: a worktree is "created by deliveryiq" only if `<gitdir>/deliveryiq-worktree.json` (inside git's private
 //    admin directory, never inside the work tree) exists, names this repository and this exact path. Only those are removed.
 //  - Removal never uses --force, never deletes a branch and never touches anything but one registered linked worktree.
 
@@ -33,12 +33,12 @@ import { writeJsonAtomic } from "../store.mjs";
 import { repoDirName } from "./ledger.mjs";
 import { worktreeRootProblem } from "./repo-root.mjs";
 
-export const WORKTREE_MARKER_FILE = "asterweave-worktree.json";
+export const WORKTREE_MARKER_FILE = "deliveryiq-worktree.json";
 export const WORKTREE_MARKER_VERSION = 1;
 export const WORKTREE_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
 const MAX_FILE_BYTES = 8192;
-const DEFAULT_BRANCH_PREFIX = "asterweave/";
+const DEFAULT_BRANCH_PREFIX = "deliveryiq/";
 
 /**
  * @typedef {object} WorktreeOptions
@@ -218,7 +218,7 @@ function readMarker(ctx, worktreePath, isMain) {
   try {
     const text = readBoundedText(path.join(admin, WORKTREE_MARKER_FILE), fsOf(ctx.options));
     const marker = text === null ? null : JSON.parse(text);
-    if (!isObject(marker) || marker.schemaVersion !== WORKTREE_MARKER_VERSION || marker.createdBy !== "asterweave") return null;
+    if (!isObject(marker) || marker.schemaVersion !== WORKTREE_MARKER_VERSION || marker.createdBy !== "deliveryiq") return null;
     if (typeof marker.path !== "string" || f(marker.path) !== f(worktreePath) || f(String(marker.repoKey)) !== ctx.key) return null;
     if (typeof marker.name !== "string" || typeof marker.branch !== "string" || !isObject(marker.base) || typeof marker.base.commit !== "string") return null;
     return marker;
@@ -232,7 +232,7 @@ function readMarker(ctx, worktreePath, isMain) {
  * @param {string} root  Any directory inside the repository.
  * @param {WorktreeOptions} [options]
  * @returns {Promise<Array<{path: string, head: string|null, branch: string|null, detached: boolean, bare: boolean,
- *   main: boolean, locked: false|string, prunable: boolean, exists: boolean, asterweave: boolean, name: string|null,
+ *   main: boolean, locked: false|string, prunable: boolean, exists: boolean, deliveryiq: boolean, name: string|null,
  *   base: string|null}>>}
  */
 export async function listWorktrees(root, options = {}) {
@@ -281,7 +281,7 @@ async function listWithContext(ctx) {
     const real = exists ? realpath(entry.path, fs) : path.resolve(entry.path);
     const main = index === 0;
     const marker = readMarker(ctx, real, main);
-    return { ...entry, path: real, main, exists, asterweave: marker !== null, name: marker?.name ?? null, base: marker?.base.commit ?? null, ...(marker ? { marker } : {}) };
+    return { ...entry, path: real, main, exists, deliveryiq: marker !== null, name: marker?.name ?? null, base: marker?.base.commit ?? null, ...(marker ? { marker } : {}) };
   });
   const entriesOut = list.map(({ marker, ...entry }) => entry);
   return { entries: entriesOut, markers: new Map(list.filter((entry) => entry.marker).map((entry) => [entry.path, entry.marker])), main: entriesOut[0] };
@@ -351,7 +351,7 @@ export async function planWorktree({ root, name, base, branch, path: customPath,
   const guarded = [ctx.workspace, ctx.commonDir, ...entries.map((entry) => entry.path)];
   const clash = guarded.find((other) => inside(target, other, ctx.platform));
   if (clash !== undefined) {
-    throw fail("The worktree path must be outside the repository, its .git directory and every other worktree.", "WORKTREE_PATH_UNSAFE", { remediation: "Omit --path to use the default location in the Asterweave user directory." });
+    throw fail("The worktree path must be outside the repository, its .git directory and every other worktree.", "WORKTREE_PATH_UNSAFE", { remediation: "Omit --path to use the default location in the DeliveryIQ user directory." });
   }
   try {
     fs.lstatSync(target);
@@ -371,7 +371,7 @@ export async function planWorktree({ root, name, base, branch, path: customPath,
  * worktree (conditional includes are active there), then `reset --hard` to populate; hooks off throughout. Before that,
  * confirming no repository filter driver would run during checkout. Re-validates the plan (it may be stale), claims the
  * target directory with an atomic mkdir (so of two concurrent creates of the same name exactly one wins), and records
- * the asterweave marker. Never reuses a branch or directory.
+ * the deliveryiq marker. Never reuses a branch or directory.
  * @param {Awaited<ReturnType<typeof planWorktree>> & WorktreeOptions} plan
  * @param {WorktreeOptions} [options]
  */
@@ -427,7 +427,7 @@ export async function createWorktree(plan, options = {}) {
   const entry = created.entries.find((item) => f(item.path) === f(realpath(fresh.path, fs)));
   const admin = entry ? adminDirOf(ctx, entry.path, false) : null;
   if (!entry || admin === null) {
-    throw fail("The worktree was created but could not be registered with Asterweave (its git directory was not found).", "WORKTREE_MARKER_FAILED", { remediation: suggestCommand("Inspect it with: git -C ", fresh.root, " worktree list") });
+    throw fail("The worktree was created but could not be registered with DeliveryIQ (its git directory was not found).", "WORKTREE_MARKER_FAILED", { remediation: suggestCommand("Inspect it with: git -C ", fresh.root, " worktree list") });
   }
   // 2) scan the effective config from inside the new worktree; refuse and roll back (it is empty and ours) if unsafe.
   const inner = await filterDriverCheck(options, entry.path);
@@ -439,12 +439,12 @@ export async function createWorktree(plan, options = {}) {
   }
   // The marker goes in BEFORE the checkout so a half-populated worktree is still recognised as ours (and removal then
   // refuses it as dirty instead of silently deleting it).
-  const marker = { schemaVersion: WORKTREE_MARKER_VERSION, createdBy: "asterweave", name: fresh.name, branch: fresh.branch, base: fresh.base, path: entry.path, repoKey: ctx.key, createdAt: nowOf(options), id: randomBytes(6).toString("hex") };
+  const marker = { schemaVersion: WORKTREE_MARKER_VERSION, createdBy: "deliveryiq", name: fresh.name, branch: fresh.branch, base: fresh.base, path: entry.path, repoKey: ctx.key, createdAt: nowOf(options), id: randomBytes(6).toString("hex") };
   try {
     writeJsonAtomic(path.join(admin, WORKTREE_MARKER_FILE), marker, { fs });
   } catch {
     await rollbackUnpopulated(ctx, entry.path, fresh, options);
-    throw fail("The worktree could not be registered with Asterweave (the marker could not be written); it was not populated.", "WORKTREE_MARKER_FAILED");
+    throw fail("The worktree could not be registered with DeliveryIQ (the marker could not be written); it was not populated.", "WORKTREE_MARKER_FAILED");
   }
   // 3) populate with the same hardening, cwd = the new worktree.
   const populated = await git(options, entry.path, ["-c", "submodule.recurse=false", "reset", "--hard", "--quiet", "--no-recurse-submodules", fresh.base.commit]);
@@ -500,7 +500,7 @@ async function aheadBehind(ctx, entry, marker) {
  * `dirtyReason`. `ahead` counts commits not on the upstream (or, without one, not on the recorded base).
  * @param {string} worktreePath
  * @param {WorktreeOptions & {root?: string}} [options]  `root` is any directory of the same repository (default: the path itself).
- * @returns {Promise<{exists: boolean, registered: boolean, path: string, main: boolean, asterweave: boolean, name: string|null,
+ * @returns {Promise<{exists: boolean, registered: boolean, path: string, main: boolean, deliveryiq: boolean, name: string|null,
  *   branch: string|null, head: string|null, dirty: boolean|'unknown', dirtyReason: string|null, ahead: number|null,
  *   behind: number|null, against: string|null, locked: false|string, prunable: boolean, detachedUnreachable: boolean|null}>}
  */
@@ -514,14 +514,14 @@ export async function inspectWorktree(worktreePath, { root, ...options } = {}) {
       return false;
     }
   })();
-  const empty = { exists: isDirectory, registered: false, path: target, main: false, asterweave: false, name: null, branch: null, head: null, dirty: "unknown", dirtyReason: "not a registered worktree", ahead: null, behind: null, against: null, locked: false, prunable: false, detachedUnreachable: null };
+  const empty = { exists: isDirectory, registered: false, path: target, main: false, deliveryiq: false, name: null, branch: null, head: null, dirty: "unknown", dirtyReason: "not a registered worktree", ahead: null, behind: null, against: null, locked: false, prunable: false, detachedUnreachable: null };
   if (root === undefined && !isDirectory) return empty;
   const ctx = await resolveWorktreeContext(root ?? target, options);
   const listing = await listWithContext(ctx);
   const f = fold(ctx.platform);
   const entry = listing.entries.find((item) => f(item.path) === f(target));
   if (!entry) return empty;
-  const base = { ...empty, registered: true, exists: entry.exists, main: entry.main, asterweave: entry.asterweave, name: entry.name, branch: entry.branch, head: entry.head, locked: entry.locked, prunable: entry.prunable };
+  const base = { ...empty, registered: true, exists: entry.exists, main: entry.main, deliveryiq: entry.deliveryiq, name: entry.name, branch: entry.branch, head: entry.head, locked: entry.locked, prunable: entry.prunable };
   if (!entry.exists) return { ...base, dirtyReason: "the directory is missing" };
   const marker = listing.markers.get(entry.path) ?? null;
   const counts = await aheadBehind(ctx, entry, marker);
@@ -540,7 +540,7 @@ export async function inspectWorktree(worktreePath, { root, ...options } = {}) {
 // ---------------------------------------------------------------------------------------------
 // Remove
 
-const REMOVING_FILE = "asterweave-removing";
+const REMOVING_FILE = "deliveryiq-removing";
 const CLAIM_STALE_MS = 120_000;
 
 /** Exclusive claim file; a claim older than CLAIM_STALE_MS (crashed remover) is replaced. */
@@ -576,7 +576,7 @@ export async function previewRemoval(worktreePath, { keepBranch = false, ...opti
   if (!state.registered) add("NOT_REGISTERED", "This path is not a registered worktree of the repository.");
   else {
     if (state.main) add("MAIN_WORKTREE", "This is the main work tree; it is never removed.");
-    else if (!state.asterweave) add("NOT_ASTERWEAVE", "This worktree was not created by Asterweave; remove it with git yourself.");
+    else if (!state.deliveryiq) add("NOT_DELIVERYIQ", "This worktree was not created by DeliveryIQ; remove it with git yourself.");
     if (state.locked !== false) add("LOCKED", `The worktree is locked${typeof state.locked === "string" ? ` (${state.locked})` : ""}; unlock it with git first.`);
     if (!state.exists) add("MISSING", "The directory is missing; use `git worktree prune` yourself.");
     else if (state.dirty === true) add("DIRTY", "The worktree has uncommitted or untracked changes.");
@@ -591,7 +591,7 @@ export async function previewRemoval(worktreePath, { keepBranch = false, ...opti
 }
 
 /**
- * Remove one worktree created by Asterweave. Refuses (CliError WORKTREE_REMOVE_REFUSED, exit 1) on anything in
+ * Remove one worktree created by DeliveryIQ. Refuses (CliError WORKTREE_REMOVE_REFUSED, exit 1) on anything in
  * `previewRemoval().problems`. Never passes --force, never deletes a branch. `dryRun: true` only previews.
  * Aborting through `signal` before the git call leaves everything in place.
  * @param {string} worktreePath

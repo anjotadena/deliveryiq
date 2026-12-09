@@ -28,7 +28,7 @@ export const CONFIDENCES = Object.freeze(["high", "medium", "low"]);
 export const OWNERSHIPS = Object.freeze(["presentation-logic", "upstream-api", "source-document", "repository-code", "unknown"]);
 export const MAX_FINDINGS = 200;
 
-/** Explicit mapping from a finding status to the Asterweave graph state that backs it (documented in references/contribution.md). */
+/** Explicit mapping from a finding status to the DeliveryIQ graph state that backs it (documented in references/contribution.md). */
 export const STATUS_TO_GRAPH = Object.freeze({
   suspected: { evidence: "finding", result: "info" },
   reproduced: { evidence: "reproduction", result: "pass" },
@@ -243,7 +243,7 @@ export function describeContribution(state, run) {
   const blocked = run?.status === "blocked" || state.findings.some((f) => f.status === "blocked");
   const remote = Object.entries(state.remote).map(([key, e]) => ({ key, operation: e.operation, target: e.target, status: e.status, id: e.id ?? null }));
   let next = "none";
-  if (run?.status === "blocked") next = `resolve the blocker at ${current}, then \`asterweave run resume ${run.runId}\``;
+  if (run?.status === "blocked") next = `resolve the blocker at ${current}, then \`deliveryiq run resume ${run.runId}\``;
   else if (run?.status === "completed") next = state.scope.level === "discovery" ? "review the findings and decide which work to authorize" : "review the contribution package; publishing needs authorization naming the action and target";
   else if (run?.status === "aborted") next = "none (aborted)";
   else if (current) next = `finish ${current}`;

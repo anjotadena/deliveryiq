@@ -4,7 +4,7 @@ title: test-engineer
 description: Adds and executes risk-based tests for an approved change.
 ---
 
-# `asterweave:test-engineer`
+# `deliveryiq:test-engineer`
 
 ## Role
 
@@ -16,7 +16,7 @@ Owns test quality, not merely green output. Maps acceptance criteria and changed
 
 ## When invoked
 
-By default, at the `test` graph node (or when `/asterweave:test` is run standalone), unless routed to a project-specific agent.
+By default, at the `test` graph node (or when `/deliveryiq:test` is run standalone), unless routed to a project-specific agent.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ Exact commands, exit status, counts, coverage delta, failures/signatures, justif
 
 ## Related skills
 
-[`/asterweave:test`](/commands/test)
+[`/deliveryiq:test`](/commands/test)

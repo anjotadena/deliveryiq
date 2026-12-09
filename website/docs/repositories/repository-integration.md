@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: Repository integration
-description: GitHub token posture and Git/change safety for repositories Asterweave works in.
+description: GitHub token posture and Git/change safety for repositories DeliveryIQ works in.
 ---
 
 # Repository integration
@@ -22,7 +22,7 @@ Never place the token in `.mcp.json`, `.env` files, source control, prompts, or 
 
 ## Azure DevOps (optional second provider)
 
-Set `.claude/asterweave.json`'s `provider.workItems` to `azure-devops` to route `deliver`, `daily`, and task management through Microsoft's official Azure DevOps MCP server instead of GitHub. It stays disabled unless you configure `ado_organization` and a base64-encoded PAT (`ado_pat_base64`) in plugin configuration — see the plugin's Azure DevOps workflow reference for the exact encoding and its Node 20+ requirement. GitHub configuration remains required by the plugin manifest regardless of which provider you route work items through.
+Set `.claude/deliveryiq.json`'s `provider.workItems` to `azure-devops` to route `deliver`, `daily`, and task management through Microsoft's official Azure DevOps MCP server instead of GitHub. It stays disabled unless you configure `ado_organization` and a base64-encoded PAT (`ado_pat_base64`) in plugin configuration — see the plugin's Azure DevOps workflow reference for the exact encoding and its Node 20+ requirement. GitHub configuration remains required by the plugin manifest regardless of which provider you route work items through.
 
 ## Git and change safety
 
@@ -36,4 +36,4 @@ The `PreToolUse` [hook](/hooks/pre-tool-use) blocks a small set of destructive c
 
 ## Related
 
-[External system interaction](/architecture/external-systems), [Hooks overview](/hooks/overview), [Configuration overview](/configuration/asterweave-json).
+[External system interaction](/architecture/external-systems), [Hooks overview](/hooks/overview), [Configuration overview](/configuration/deliveryiq-json).

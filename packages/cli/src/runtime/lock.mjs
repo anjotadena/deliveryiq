@@ -98,7 +98,7 @@ function judge(text, mtimeMs, ctx) {
 }
 
 function invalidLockError(lockFile, platform) {
-  return new CliError(`The run lock ${lockFile} exists but is not a regular file, so it is not a lock Asterweave created.`, {
+  return new CliError(`The run lock ${lockFile} exists but is not a regular file, so it is not a lock DeliveryIQ created.`, {
     code: "RUN_LOCK_INVALID",
     exitCode: EXIT.ERROR,
     remediation: suggestCommand("Remove it and retry: ", lockFile, "", platform),
@@ -182,7 +182,7 @@ function lockedError(lockFile, ctx, { seen, timeoutMs } = {}) {
   const error = new CliError(message, {
     code: "RUN_LOCKED",
     exitCode: EXIT.ERROR,
-    remediation: `Wait for the other process to finish. A lock whose owner died, or whose heartbeat is older than ${Math.round(ctx.staleMs / 1000)}s, is taken over automatically. If no Asterweave process is running, ${suggestCommand("remove the lock file ", lockFile, " and retry.", ctx.platform)}`,
+    remediation: `Wait for the other process to finish. A lock whose owner died, or whose heartbeat is older than ${Math.round(ctx.staleMs / 1000)}s, is taken over automatically. If no DeliveryIQ process is running, ${suggestCommand("remove the lock file ", lockFile, " and retry.", ctx.platform)}`,
   });
   if (owner) error.owner = { pid: owner.pid, hostname: owner.hostname };
   return error;

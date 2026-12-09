@@ -1,19 +1,19 @@
 ---
 sidebar_position: 17
-title: /asterweave:doctor
+title: /deliveryiq:doctor
 description: Diagnose plugin, state, hooks, stack, and MCP health.
 ---
 
-# `/asterweave:doctor`
+# `/deliveryiq:doctor`
 
 ## Purpose
 
-Diagnoses the Asterweave installation, Node.js runtime, plugin manifests, hooks, GitHub MCP connectivity, repository trust, stack detection, and graph-state health — **without changing source code or remote systems**.
+Diagnoses the DeliveryIQ installation, Node.js runtime, plugin manifests, hooks, GitHub MCP connectivity, repository trust, stack detection, and graph-state health — **without changing source code or remote systems**.
 
 ## Syntax
 
 ```text
-/asterweave:doctor [--verbose]
+/deliveryiq:doctor [--verbose]
 ```
 
 ## Arguments
@@ -60,11 +60,11 @@ A check table with `PASS`, `WARN`, or `FAIL` per item, exact remediation, and wh
 ## Examples
 
 ```text
-/asterweave:doctor
+/deliveryiq:doctor
 ```
 
 ```text
-/asterweave:doctor --verbose
+/deliveryiq:doctor --verbose
 ```
 
 ## Common errors

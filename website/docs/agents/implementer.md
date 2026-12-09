@@ -4,7 +4,7 @@ title: implementer
 description: Implements a bounded, approved assignment using repository-native patterns.
 ---
 
-# `asterweave:implementer`
+# `deliveryiq:implementer`
 
 ## Role
 
@@ -16,7 +16,7 @@ Implements only the delegated, approved assignment. Before editing, reads applic
 
 ## When invoked
 
-By default, at the `implement` graph node (or when `/asterweave:implement` is run standalone), unless routed to a project-specific agent.
+By default, at the `implement` graph node (or when `/deliveryiq:implement` is run standalone), unless routed to a project-specific agent.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ Plan approved → `implementer` makes the smallest cohesive change and adds focu
 
 ## Related skills
 
-[`/asterweave:implement`](/commands/implement)
+[`/deliveryiq:implement`](/commands/implement)

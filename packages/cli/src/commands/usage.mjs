@@ -1,4 +1,4 @@
-// `asterweave usage [runId] [--json]`: what a run has used, what it may still use. Read-only and offline: it takes no run
+// `deliveryiq usage [runId] [--json]`: what a run has used, what it may still use. Read-only and offline: it takes no run
 // lock (a run being written is fine: complete events are read, a torn tail is ignored) and never calls a model.
 //
 // Three numbers are shown separately and never merged: the context size (the latest measured working context), the
@@ -22,7 +22,7 @@ import { resolveRepo } from "./run.mjs";
 import { seams } from "./shared.mjs";
 
 export const usageCommandMeta = Object.freeze({ summary: "Show token usage and budgets of a run (read-only)", boolean: ["json"], options: ["json"] });
-const USAGE = "Usage: asterweave usage [runId] [--json]";
+const USAGE = "Usage: deliveryiq usage [runId] [--json]";
 
 /** The run and per-node budget limits of the current policy (defaults when the policy cannot be read). */
 export function limitsOf(ctx) {
@@ -107,7 +107,7 @@ export function formatUsage(runId, usage) {
   return out;
 }
 
-/** Handler for `asterweave usage [runId]`. */
+/** Handler for `deliveryiq usage [runId]`. */
 export async function usageCommand(ctx) {
   const [runId, ...extra] = ctx.positionals ?? [];
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${sanitizeForTerminal(extra[0]).slice(0, 40)}'.`, { remediation: USAGE });

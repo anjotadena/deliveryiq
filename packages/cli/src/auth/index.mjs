@@ -1,7 +1,7 @@
 // Credential planes - kept strictly separate:
 //   github      sign-in through `gh`          (REQUIRED to launch)
 //   model       sign-in through `claude`      (missing = warning only, decided by the caller)
-//   asterweave  hosted account                (always unavailable; never blocks)
+//   deliveryiq  hosted account                (always unavailable; never blocks)
 // Only references are stored (credentials.json); tokens never enter this process's state.
 
 import { CliError, EXIT, UsageError } from "../exit-codes.mjs";
@@ -18,13 +18,13 @@ export { PLANES, dropReference, normalizeReference, readCredentials, saveReferen
 export async function probeAll(options = {}) {
   const { host, ...shared } = options;
   const [github, model] = await Promise.all([probeGithub({ ...shared, host }), probeClaude(shared)]);
-  return { asterweave: probeAccount(), github, model };
+  return { deliveryiq: probeAccount(), github, model };
 }
 
 /**
  * Masked view for `auth status --json`. `ok` reflects GitHub only: a missing model sign-in or the
- * unavailable Asterweave account never flips it.
- * @returns {Promise<{ok: boolean, planes: {asterweave: object, github: object, model: object}}>}
+ * unavailable DeliveryIQ account never flips it.
+ * @returns {Promise<{ok: boolean, planes: {deliveryiq: object, github: object, model: object}}>}
  */
 export async function authStatus(options = {}) {
   const planes = await probeAll(options);
@@ -41,7 +41,7 @@ export async function requireGithub(options = {}) {
 }
 
 /**
- * `auth logout`: drop Asterweave's stored reference ONLY. The provider sign-in is untouched and
+ * `auth logout`: drop DeliveryIQ's stored reference ONLY. The provider sign-in is untouched and
  * its logout command is returned for the user to run; this function never spawns anything.
  * @param {'github'|'model'} plane
  * @param {{host?: string, env?: object, platform?: string, homedir?: () => string}} [options]

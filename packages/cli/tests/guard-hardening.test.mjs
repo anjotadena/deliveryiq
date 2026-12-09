@@ -24,8 +24,8 @@ const gone = () => {
   throw new Error("ENOENT");
 };
 const contexts = {
-  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/asterweave", homedir: () => "/home/u", realpath: (value) => value, readdir: gone },
-  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\asterweave", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone },
+  posix: { platform: "linux", workspaceRoot: "/home/u/work/repo", cwd: "/home/u/work/repo", userDir: "/home/u/.config/deliveryiq", homedir: () => "/home/u", realpath: (value) => value, readdir: gone },
+  win32: { platform: "win32", workspaceRoot: "C:\\work\\repo", cwd: "C:\\work\\repo", userDir: "C:\\Users\\u\\AppData\\Roaming\\deliveryiq", homedir: () => "C:\\Users\\u", realpath: (value) => value, readdir: gone },
 };
 const policy = (overrides = {}) => ({
   v: 1,
@@ -333,7 +333,7 @@ test("H4: autonomous push-branch needs a non-empty branches list in the policy; 
 test("H5: shell writes to .git, .claude settings and hooks, and .mcp.json are denied (PROTECTED_PATH)", () => {
   const commands = [
     "echo x > .git/config", "echo x >> .git/hooks/pre-commit", "tee .git/hooks/pre-commit", "echo x > .claude/settings.json", "echo x > .claude/settings.local.json",
-    "echo x > .claude/asterweave.json", "echo x > .claude/hooks/guard.mjs", "echo x > .mcp.json", "cp a .git/config", "mv a .mcp.json", "rm .git/index", "rm -rf .git", "rm -rf .claude",
+    "echo x > .claude/deliveryiq.json", "echo x > .claude/hooks/guard.mjs", "echo x > .mcp.json", "cp a .git/config", "mv a .mcp.json", "rm .git/index", "rm -rf .git", "rm -rf .claude",
     "rm -rf .claude/hooks", "mv .claude .claude-off", "sed -i s/a/b/ .git/config", "sed -i -e s/a/b/ .claude/settings.json", "echo x > sub/.git/config", "touch .git/hooks/post-commit",
     "dd if=/dev/null of=.git/config", "find .git -delete", "ln -s a .git/hooks/pre-commit", "chmod +x .git/hooks/pre-commit",
   ];
@@ -367,7 +367,7 @@ test("H5: an NTFS stream spelling of .git (contains a $) is never allowed", () =
 test("H5: the write, edit and read tools use the same rules", () => {
   const tool = (name, path) => evaluate({ type: "tool", tool: { name, input: { path } } }, { mode: "supervised", env: {}, ...contexts.posix });
   for (const name of ["write", "edit"]) {
-    for (const file of [".git/config", ".git/hooks/pre-commit", ".claude/settings.json", ".claude/settings.local.json", ".claude/asterweave.json", ".claude/hooks/a.mjs", ".mcp.json"]) {
+    for (const file of [".git/config", ".git/hooks/pre-commit", ".claude/settings.json", ".claude/settings.local.json", ".claude/deliveryiq.json", ".claude/hooks/a.mjs", ".mcp.json"]) {
       assert.equal(verdict(tool(name, file)), "deny/PROTECTED_PATH", `${name} ${file}`);
     }
     assert.equal(tool(name, "src/a.txt").decision, "allow");
@@ -578,5 +578,5 @@ test("policy file: a policy that lists push-branch without branches is POLICY_IN
   const body = policy();
   delete body.autonomous.branches;
   writeFileSync(join(dir, "policy.json"), JSON.stringify(body));
-  assert.throws(() => loadPolicy({ env: { ASTERWEAVE_CONFIG_DIR: dir } }), /autonomous\.branches is required/);
+  assert.throws(() => loadPolicy({ env: { DELIVERYIQ_CONFIG_DIR: dir } }), /autonomous\.branches is required/);
 });

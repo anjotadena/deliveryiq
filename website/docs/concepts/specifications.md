@@ -1,12 +1,12 @@
 ---
 sidebar_position: 3
 title: Specifications
-description: How Asterweave reads and links to specs/ without ever generating one.
+description: How DeliveryIQ reads and links to specs/ without ever generating one.
 ---
 
 # Specifications
 
-Specs describe **what the system must do**. `.claude/` describes **how this repository is built**. Asterweave keeps these separate on purpose, and never requires a `specs/` directory — it only reads and links to one when a repository already has it, and helps create individual spec documents when a task genuinely needs one.
+Specs describe **what the system must do**. `.claude/` describes **how this repository is built**. DeliveryIQ keeps these separate on purpose, and never requires a `specs/` directory — it only reads and links to one when a repository already has it, and helps create individual spec documents when a task genuinely needs one.
 
 ## Location and shape
 
@@ -27,7 +27,7 @@ specs/
   inventory/
 ```
 
-Asterweave uses whichever structure a repository already has; it does not restructure `specs/` as part of an unrelated task.
+DeliveryIQ uses whichever structure a repository already has; it does not restructure `specs/` as part of an unrelated task.
 
 ## Identifiers
 
@@ -58,7 +58,7 @@ Do not block implementation on a spec that doesn't exist for a small, well-under
 
 - `analyze` treats an existing `specs/` directory as a repository fact and records applicable spec paths in the [context manifest](/architecture/overview#context-manifest).
 - `challenge` reads applicable specs before challenging requirements, and treats a contradiction between the task and an existing spec as a **blocker**, not a silent override.
-- For a normal or complex feature with no matching use case, `challenge` or `plan` may propose creating or updating one — Asterweave treats this like any other write: it shows the exact diff and gets your approval before committing it, and never rewrites an existing spec merely for formatting.
+- For a normal or complex feature with no matching use case, `challenge` or `plan` may propose creating or updating one — DeliveryIQ treats this like any other write: it shows the exact diff and gets your approval before committing it, and never rewrites an existing spec merely for formatting.
 - `plan` links its implementation DAG to the relevant `FR-`/`UC-` identifiers when they exist.
 
 ## Next

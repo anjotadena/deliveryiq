@@ -82,7 +82,7 @@ test("env: secrets are dropped, the allow-list and provider families pass", () =
   const host = {
     PATH: "/usr/bin", HOME: "/home/u", LANG: "en_US.UTF-8", LC_ALL: "C", TERM: "xterm", NO_COLOR: "1", TMPDIR: "/tmp", http_proxy: "http://p", HTTPS_PROXY: "http://p", no_proxy: "x",
     ANTHROPIC_API_KEY: ["sk", "ant", "x"].join("-"), CLAUDE_CODE_FOO: "1", CLAUDECODE: "1",
-    GITHUB_TOKEN: "t", GH_TOKEN: "t", NPM_TOKEN: "t", SSH_AUTH_SOCK: "/s", ASTERWEAVE_TOKEN: "t", ASTERWEAVE_RUN_ID: "forged", AWS_SECRET_ACCESS_KEY: "aws", GOOGLE_APPLICATION_CREDENTIALS: "g", RANDOM_VAR: "r",
+    GITHUB_TOKEN: "t", GH_TOKEN: "t", NPM_TOKEN: "t", SSH_AUTH_SOCK: "/s", DELIVERYIQ_TOKEN: "t", DELIVERYIQ_RUN_ID: "forged", AWS_SECRET_ACCESS_KEY: "aws", GOOGLE_APPLICATION_CREDENTIALS: "g", RANDOM_VAR: "r",
   };
   const env = buildClaudeEnv(host, { platform: "linux" });
   assert.deepEqual(Object.keys(env).sort(), ["ANTHROPIC_API_KEY", "CLAUDE_CODE_FOO", "HOME", "HTTPS_PROXY", "LANG", "LC_ALL", "NO_COLOR", "PATH", "TERM", "TMPDIR", "http_proxy", "no_proxy"].sort());
@@ -97,12 +97,12 @@ test("env: secrets are dropped, the allow-list and provider families pass", () =
 });
 
 test("env: correlation variables come only from extraEnv, nothing else is accepted", () => {
-  const env = buildClaudeEnv({ PATH: "p", ASTERWEAVE_RUN_ID: "forged" }, { platform: "linux", extraEnv: { ASTERWEAVE_RUN_ID: "run-1", ASTERWEAVE_SESSION_ID: "s-1", ASTERWEAVE_CONFIG_DIR: "/cfg" } });
-  assert.equal(env.ASTERWEAVE_RUN_ID, "run-1");
-  assert.equal(env.ASTERWEAVE_SESSION_ID, "s-1");
-  assert.equal(env.ASTERWEAVE_CONFIG_DIR, "/cfg");
+  const env = buildClaudeEnv({ PATH: "p", DELIVERYIQ_RUN_ID: "forged" }, { platform: "linux", extraEnv: { DELIVERYIQ_RUN_ID: "run-1", DELIVERYIQ_SESSION_ID: "s-1", DELIVERYIQ_CONFIG_DIR: "/cfg" } });
+  assert.equal(env.DELIVERYIQ_RUN_ID, "run-1");
+  assert.equal(env.DELIVERYIQ_SESSION_ID, "s-1");
+  assert.equal(env.DELIVERYIQ_CONFIG_DIR, "/cfg");
   assert.throws(() => buildClaudeEnv({}, { extraEnv: { GITHUB_TOKEN: "x" } }), TypeError);
-  assert.throws(() => buildClaudeEnv({}, { extraEnv: { ASTERWEAVE_RUN_ID: "a\u0000b" } }), TypeError);
+  assert.throws(() => buildClaudeEnv({}, { extraEnv: { DELIVERYIQ_RUN_ID: "a\u0000b" } }), TypeError);
   assert.equal(Object.getPrototypeOf(buildClaudeEnv({ __proto__x: "1" })), Object.prototype);
 });
 
@@ -112,14 +112,14 @@ test("env: Windows names are case-insensitive and SystemRoot survives", () => {
 });
 
 test("settings: JSON shape with absolute quoted node and bin paths", () => {
-  const posix = buildSettings({ nodePath: "/usr/bin/node", binPath: "/opt/aw's/bin/asterweave.mjs", platform: "linux" });
+  const posix = buildSettings({ nodePath: "/usr/bin/node", binPath: "/opt/aw's/bin/deliveryiq.mjs", platform: "linux" });
   assert.equal(posix.hooks.PreToolUse.length, 1);
   assert.equal(posix.hooks.PreToolUse[0].matcher, "*");
   const hook = posix.hooks.PreToolUse[0].hooks[0];
   assert.equal(hook.type, "command");
   assert.equal(hook.timeout, 10);
-  assert.equal(hook.command, "'/usr/bin/node' '/opt/aw'\\''s/bin/asterweave.mjs' hook pre-tool-use");
-  assert.equal(hookCommand({ nodePath: "C:\\Program Files\\nodejs\\node.exe", binPath: "C:\\a b\\bin\\asterweave.mjs", platform: "win32" }), "\"C:/Program Files/nodejs/node.exe\" \"C:/a b/bin/asterweave.mjs\" hook pre-tool-use");
+  assert.equal(hook.command, "'/usr/bin/node' '/opt/aw'\\''s/bin/deliveryiq.mjs' hook pre-tool-use");
+  assert.equal(hookCommand({ nodePath: "C:\\Program Files\\nodejs\\node.exe", binPath: "C:\\a b\\bin\\deliveryiq.mjs", platform: "win32" }), "\"C:/Program Files/nodejs/node.exe\" \"C:/a b/bin/deliveryiq.mjs\" hook pre-tool-use");
   assert.deepEqual(Object.keys(posix), ["hooks"]);
 });
 

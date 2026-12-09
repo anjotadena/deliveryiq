@@ -1,6 +1,6 @@
-// `asterweave auth status|login|logout`. Registered by commands/index.mjs.
+// `deliveryiq auth status|login|logout`. Registered by commands/index.mjs.
 //
-// Three planes are kept separate: GitHub (gh), model provider (claude), Asterweave account
+// Three planes are kept separate: GitHub (gh), model provider (claude), DeliveryIQ account
 // (always unavailable). Only references are stored; logout never runs a provider command.
 
 import { authStatus, loginClaude, loginGithub, logoutPlan } from "../auth/index.mjs";
@@ -13,12 +13,12 @@ import { isInteractive, resolveHost, seams, stringOption } from "./shared.mjs";
 
 export const authCommandMeta = Object.freeze({ summary: "Show or change sign-in state (auth status | login | logout)", boolean: ["json"], options: ["json", "host"] });
 
-const USAGE = "Usage: asterweave auth status [--json] | auth login [github|model] [--host h] | auth logout <github|model> [--host h] [--json]";
+const USAGE = "Usage: deliveryiq auth status [--json] | auth login [github|model] [--host h] | auth logout <github|model> [--host h] [--json]";
 const PLANES = ["github", "model"];
-const LOGIN_NOTE = "A browser will open to authorize Asterweave. After approval, return here to continue.";
+const LOGIN_NOTE = "A browser will open to authorize DeliveryIQ. After approval, return here to continue.";
 const write = (stream, text) => stream.write(text);
 
-/** Handler for `asterweave auth ...`. */
+/** Handler for `deliveryiq auth ...`. */
 export async function authCommand(ctx) {
   const [sub, ...args] = ctx.positionals ?? [];
   if (sub === "status") return status(ctx, args);
@@ -50,9 +50,9 @@ export function formatAuthStatus(report) {
   } else {
     lines.push(`Model provider (Claude Code): ${model.reason}`);
     if (model.remediation) lines.push(`  -> ${model.remediation}`);
-    lines.push("  (warning only: Asterweave can still start without a model sign-in)");
+    lines.push("  (warning only: DeliveryIQ can still start without a model sign-in)");
   }
-  lines.push("Asterweave account: unavailable (no hosted backend configured)");
+  lines.push("DeliveryIQ account: unavailable (no hosted backend configured)");
   // Provider output (accounts, reasons) is outside our control: strip terminal control sequences.
   return sanitizeForTerminal(`${lines.join("\n")}\n`);
 }
@@ -71,7 +71,7 @@ async function status(ctx, args) {
 
 async function login(ctx, args) {
   if (ctx.options?.json === true) {
-    throw new UsageError("auth login is interactive and does not support --json.", { remediation: "Use `asterweave auth status --json` to inspect sign-in state." });
+    throw new UsageError("auth login is interactive and does not support --json.", { remediation: "Use `deliveryiq auth status --json` to inspect sign-in state." });
   }
   if (args.length > 1) throw new UsageError(`Unexpected argument '${args[1]}'.`, { remediation: USAGE });
   let plane = args[0];
@@ -83,12 +83,12 @@ async function login(ctx, args) {
   if (plane === undefined) {
     if (!isInteractive(ctx)) {
       throw new UsageError("auth login needs a plane (github or model) when it is not run in an interactive terminal.", {
-        remediation: "Example: asterweave auth login github",
+        remediation: "Example: deliveryiq auth login github",
       });
     }
     const picked = await pickOne(ctx, {
-      title: "Sign in to Asterweave",
-      header: "Asterweave",
+      title: "Sign in to DeliveryIQ",
+      header: "DeliveryIQ",
       items: [{ label: "GitHub (recommended)" }, { label: "Browser sign-in" }],
       note: LOGIN_NOTE,
     });
@@ -122,7 +122,7 @@ async function login(ctx, args) {
     proc.removeListener("SIGINT", onSigint);
     ctx.signal?.removeEventListener("abort", onParentAbort);
   }
-  write(ctx.stdout, "Asterweave stored a reference only; no token is kept.\n");
+  write(ctx.stdout, "DeliveryIQ stored a reference only; no token is kept.\n");
   return EXIT.OK;
 }
 
@@ -148,8 +148,8 @@ async function logout(ctx, args) {
     ctx.stdout,
     [
       result.droppedReference
-        ? "Removed Asterweave's stored reference (no provider sign-out performed)."
-        : "No Asterweave reference was stored (no provider sign-out performed).",
+        ? "Removed DeliveryIQ's stored reference (no provider sign-out performed)."
+        : "No DeliveryIQ reference was stored (no provider sign-out performed).",
       `To sign out of ${label} run: ${sanitizeForTerminal(result.providerCommand)}`,
       "",
     ].join("\n"),

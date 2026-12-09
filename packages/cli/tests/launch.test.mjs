@@ -65,7 +65,7 @@ test("non-TTY launch exits 2 with the exact message, writes nothing to stdout an
   const term = fakeTerminal({ tty: false });
   const code = await runCli(["launch"], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env }, { commands: new Map(launchCommands) });
   assert.equal(code, EXIT.USAGE);
-  assert.equal(term.errText(), "Asterweave launch error: interactive mode requires a TTY; use --json or a TTY terminal\n");
+  assert.equal(term.errText(), "DeliveryIQ launch error: interactive mode requires a TTY; use --json or a TTY terminal\n");
   assert.equal(term.text(), "");
   assert.deepEqual(term.stdin.rawCalls, []);
 });
@@ -107,13 +107,13 @@ test("signed in with a connection: no sign-in, no repo pickers, banner then sess
     "✓ Repo: acme/widgets (main)",
     "✓ Runner: Local",
     "✓ Model: Claude Code · claude.ai",
-    "Asterweave account: unavailable (local session)",
+    "DeliveryIQ account: unavailable (local session)",
     "Claude Code · local",
     "Welcome to widgets. How can I help today?",
     "/commands show commands   /context usage   @context add context (e.g. @repo)",
     "/ @ select  Enter confirm  Esc close",
   ]) assert.ok(screen.includes(line), `banner/session screen includes: ${line}\n${screen}`);
-  assert.match(screen, /^Asterweave v9\.9\.9 \| acme\/widgets \(main\) {3}\/help · Esc to close$/m);
+  assert.match(screen, /^DeliveryIQ v9\.9\.9 \| acme\/widgets \(main\) {3}\/help · Esc to close$/m);
   assert.match(screen, /^> /m, "persistent composer");
   assert.equal(screen.split("\n").at(-1).startsWith("> "), true, "composer is the last line");
   assert.equal(screen.includes("!"), false, "no warnings");
@@ -125,7 +125,7 @@ test("signed in with a connection: no sign-in, no repo pickers, banner then sess
   for (const entry of world.log.filter((item) => item.name === "claude")) assert.deepEqual(entry.args, ["auth", "status"]);
   assert.deepEqual(term.stdin.rawCalls, [true], "inside the session");
   await exitSession(started);
-  assert.equal(existsSync(join(started.ctx.env.ASTERWEAVE_CONFIG_DIR, "credentials.json")), false, "launch persists no credential reference by itself");
+  assert.equal(existsSync(join(started.ctx.env.DELIVERYIQ_CONFIG_DIR, "credentials.json")), false, "launch persists no credential reference by itself");
   assertNoTokens(term, world);
 });
 
@@ -141,7 +141,7 @@ test("GitHub not authenticated: sign-in screen, gh login hand-off with the termi
   assert.match(screen, /^\? Choose a provider:$/m);
   assert.match(screen, /^> GitHub \(recommended\)$/m);
   assert.match(screen, /^ {2}Browser sign-in$/m);
-  assert.ok(screen.includes("A browser will open to authorize Asterweave. After approval, return here to continue."));
+  assert.ok(screen.includes("A browser will open to authorize DeliveryIQ. After approval, return here to continue."));
   assert.equal(screen.includes("Welcome to"), false, "no session before sign-in");
 
   term.stdin.write("\r");
@@ -279,7 +279,7 @@ test("gh missing through runCli prints the remediation on stderr and exits 3", a
   const commands = new Map([["launch", { ...launchCommands.get("launch"), handler: (ctx) => launchCommand({ ...ctx, exists: world.exists }) }]]);
   const code = await runCli(["launch"], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env, cwd: clone, spawn: world.spawn }, { commands });
   assert.equal(code, EXIT.AUTH);
-  assert.match(term.errText(), /^Asterweave launch error: The GitHub CLI \(gh\) was not found\.\n/);
+  assert.match(term.errText(), /^DeliveryIQ launch error: The GitHub CLI \(gh\) was not found\.\n/);
   assert.match(term.errText(), /https:\/\/cli\.github\.com\//);
   assert.equal(term.text(), "");
 });
@@ -364,9 +364,9 @@ test("model provider not signed in is a warning line and the session still start
   const world = makeWorld({ claude: SIGNED_OUT_CLAUDE });
   const started = await toSession(world, { env, cwd: clone });
   const screen = lastFrame(started.term);
-  assert.ok(screen.includes("! Model provider: not signed in — run: asterweave auth login model"));
+  assert.ok(screen.includes("! Model provider: not signed in — run: deliveryiq auth login model"));
   assert.equal(screen.includes("✓ Model:"), false);
-  assert.ok(screen.includes("Asterweave account: unavailable (local session)"));
+  assert.ok(screen.includes("DeliveryIQ account: unavailable (local session)"));
   await exitSession(started);
 });
 
@@ -393,7 +393,7 @@ test("untrusted repository with executable config shows the trust notice and not
   const world = makeWorld();
   const started = await toSession(world, { env, cwd: clone });
   const screen = lastFrame(started.term).replace(/\n\s+/g, " "); // warnings wrap on narrow terminals
-  assert.ok(screen.includes(`! Repository config not trusted — run: asterweave trust grant --path ${clone}`), screen);
+  assert.ok(screen.includes(`! Repository config not trusted — run: deliveryiq trust grant --path ${clone}`), screen);
   assert.equal(world.log.some((entry) => entry.name === "node"), false);
   await exitSession(started);
 

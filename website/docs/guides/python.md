@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: Python and Django
-description: What Asterweave applies automatically for Python and Django repositories.
+description: What DeliveryIQ applies automatically for Python and Django repositories.
 ---
 
 # Python and Django

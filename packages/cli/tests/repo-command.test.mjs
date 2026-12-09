@@ -21,7 +21,7 @@ const REPOS = JSON.stringify([
 function setup(cloneOptions) {
   const configDir = tempDir("aw-cfg-");
   const clone = makeClone(cloneOptions);
-  return { configDir, clone, env: { ...process.env, TERM: "xterm", ASTERWEAVE_CONFIG_DIR: configDir }, recordFile: join(configDir, "repo.json") };
+  return { configDir, clone, env: { ...process.env, TERM: "xterm", DELIVERYIQ_CONFIG_DIR: configDir }, recordFile: join(configDir, "repo.json") };
 }
 
 /** In-process runCli for the non-interactive paths (real git, no gh needed). */
@@ -66,7 +66,7 @@ test("non-TTY connect with missing flags exits 2 and names the flags to pass", a
   let result = await run(["connect"], { env, cwd: clone });
   assert.equal(result.code, EXIT.USAGE);
   assert.match(result.stderr, /--repo owner\/name and --branch <name>/);
-  assert.match(result.stderr, /asterweave repo connect --repo/);
+  assert.match(result.stderr, /deliveryiq repo connect --repo/);
   assert.equal(result.stdout, "");
 
   result = await run(["connect", "--repo", "acme/widgets"], { env, cwd: clone });

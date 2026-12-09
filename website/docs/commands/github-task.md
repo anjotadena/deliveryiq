@@ -1,19 +1,19 @@
 ---
 sidebar_position: 13
-title: /asterweave:github-task
+title: /deliveryiq:github-task
 description: List, inspect, create, update, or claim GitHub issues safely.
 ---
 
-# `/asterweave:github-task`
+# `/deliveryiq:github-task`
 
 ## Purpose
 
-Lists, inspects, creates, updates, or claims structured GitHub issues through the bundled GitHub MCP, with explicit confirmation for writes and prompt-injection-safe handling of remote content. This is the default work-item command; use [`/asterweave:ado-task`](/commands/ado-task) instead when `.claude/asterweave.json` sets `provider.workItems: azure-devops`.
+Lists, inspects, creates, updates, or claims structured GitHub issues through the bundled GitHub MCP, with explicit confirmation for writes and prompt-injection-safe handling of remote content. This is the default work-item command; use [`/deliveryiq:ado-task`](/commands/ado-task) instead when `.claude/deliveryiq.json` sets `provider.workItems: azure-devops`.
 
 ## Syntax
 
 ```text
-/asterweave:github-task <list|read|create|update|claim> [owner/repo] [issue]
+/deliveryiq:github-task <list|read|create|update|claim> [owner/repo] [issue]
 ```
 
 ## Arguments
@@ -52,20 +52,20 @@ GitHub issue reads, and (for `create`/`update`/`claim`) confirmed writes to issu
 
 ## Output
 
-The GitHub URL, final state, and a recommended next Asterweave command. Never closes issues, merges PRs, deletes branches, or alters repository settings.
+The GitHub URL, final state, and a recommended next DeliveryIQ command. Never closes issues, merges PRs, deletes branches, or alters repository settings.
 
 ## Examples
 
 ```text
-/asterweave:github-task list owner/repository
+/deliveryiq:github-task list owner/repository
 ```
 
 ```text
-/asterweave:github-task read owner/repository 123
+/deliveryiq:github-task read owner/repository 123
 ```
 
 ```text
-/asterweave:github-task claim owner/repository 123
+/deliveryiq:github-task claim owner/repository 123
 ```
 
 ## Common errors
@@ -74,4 +74,4 @@ The GitHub URL, final state, and a recommended next Asterweave command. Never cl
 
 ## Related commands
 
-[`/asterweave:ado-task`](/commands/ado-task) for Azure DevOps; [`/asterweave:daily`](/commands/daily) for a read-only triage view; [`/asterweave:deliver`](/commands/deliver) to act on an issue.
+[`/deliveryiq:ado-task`](/commands/ado-task) for Azure DevOps; [`/deliveryiq:daily`](/commands/daily) for a read-only triage view; [`/deliveryiq:deliver`](/commands/deliver) to act on an issue.

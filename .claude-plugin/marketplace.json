@@ -4,12 +4,15 @@
   "owner": {
     "name": "AT Digital Labs"
   },
-  "description": "Enterprise agentic engineering workflows for Claude Code",
+  "description": "Adaptive, domain-aware agentic software delivery for Claude Code",
+  "renames": {
+    "asterweave": "deliveryiq"
+  },
   "plugins": [
     {
-      "name": "asterweave",
-      "source": "./plugins/asterweave",
-      "description": "Graph paths woven into reliable repository scaffolding and issue-to-PR delivery with bounded repair loops",
+      "name": "deliveryiq",
+      "source": "./plugins/deliveryiq",
+      "description": "DeliveryIQ: from business intent to production-ready software. Adaptive, domain-aware delivery orchestration that discovers the repository, reuses its existing Claude Code configuration, and delivers with risk-based validation.",
       "author": {
         "name": "AT Digital Labs"
       }

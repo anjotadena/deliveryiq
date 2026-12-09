@@ -4,7 +4,7 @@ title: repo-analyzer
 description: Read-only repository discovery, stack detection, and blast-radius analysis.
 ---
 
-# `asterweave:repo-analyzer`
+# `deliveryiq:repo-analyzer`
 
 ## Role
 
@@ -16,7 +16,7 @@ Determines languages, frameworks, package managers, architecture, module boundar
 
 ## When invoked
 
-By default, at the `analyze` graph node (and during `/asterweave:scaffold`'s discovery phase), unless routed to a project-specific agent.
+By default, at the `analyze` graph node (and during `/deliveryiq:scaffold`'s discovery phase), unless routed to a project-specific agent.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ Invoked at the start of `analyze` or `scaffold` discovery, before any design or 
 
 ## Related skills
 
-[`/asterweave:analyze`](/commands/analyze), [`/asterweave:scaffold`](/commands/scaffold)
+[`/deliveryiq:analyze`](/commands/analyze), [`/deliveryiq:scaffold`](/commands/scaffold)

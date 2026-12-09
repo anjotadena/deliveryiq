@@ -106,7 +106,7 @@ function repoDir() {
   return repoPath;
 }
 const envFor = (userDir) => {
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   return env;
 };
@@ -133,7 +133,7 @@ test("/context for a fixture run: three separate numbers, measured values numeri
   const fx = await fixtureRun({ usage: () => ({ inputTokens: 100, outputTokens: 20, contextTokens: 640, model: "claude-sonnet-5-5" }) });
   const h = harness({ views: liveViews(fx, { listAttachments: () => [] }) });
   await h.ready;
-  const screen = await h.command("/context", "Full report: asterweave context");
+  const screen = await h.command("/context", "Full report: deliveryiq context");
   assert.match(screen, /Context and usage: run run-t/);
   assert.match(screen, /Context size: 640 tokens at \w[\w-]* \(measured, latest, not a sum\)/);
   assert.match(screen, /window unknown \(none documented\), used unknown/);
@@ -150,7 +150,7 @@ test("/usage for a run that reported nothing shows unknown, never 0", async () =
   const fx = await fixtureRun({});
   const h = harness({ views: liveViews(fx, { listAttachments: () => [] }) });
   await h.ready;
-  const screen = await h.command("/usage", "Full report: asterweave usage");
+  const screen = await h.command("/usage", "Full report: deliveryiq usage");
   assert.match(screen, /input unknown, output unknown/);
   assert.match(screen, /total \(budget counter\) unknown/);
   assert.match(screen, /context size unknown/);

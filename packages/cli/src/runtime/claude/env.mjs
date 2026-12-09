@@ -1,12 +1,12 @@
 // Environment allow-list of the `claude` child. Pure.
 //
-// Provider authentication lives in claude's OWN store (its login), not in anything Asterweave passes: the only credentials
+// Provider authentication lives in claude's OWN store (its login), not in anything DeliveryIQ passes: the only credentials
 // that can reach the child are the ones already named ANTHROPIC_* / CLAUDE_* (an API key, an OAuth token variable) and, for a
 // third-party provider that is explicitly selected with CLAUDE_CODE_USE_BEDROCK / CLAUDE_CODE_USE_VERTEX, that provider's
-// own variables. Everything else (GITHUB_TOKEN, GH_TOKEN, NPM_TOKEN, SSH_AUTH_SOCK, ASTERWEAVE_*, ...) is dropped.
-// The three correlation variables below are the only ASTERWEAVE_* values the child ever sees; they come from `extraEnv`.
+// own variables. Everything else (GITHUB_TOKEN, GH_TOKEN, NPM_TOKEN, SSH_AUTH_SOCK, DELIVERYIQ_*, ...) is dropped.
+// The three correlation variables below are the only DELIVERYIQ_* values the child ever sees; they come from `extraEnv`.
 
-export const CORRELATION_KEYS = Object.freeze(["ASTERWEAVE_RUN_ID", "ASTERWEAVE_SESSION_ID", "ASTERWEAVE_CONFIG_DIR"]);
+export const CORRELATION_KEYS = Object.freeze(["DELIVERYIQ_RUN_ID", "DELIVERYIQ_SESSION_ID", "DELIVERYIQ_CONFIG_DIR"]);
 
 const EXACT = new Set([
   "PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR",

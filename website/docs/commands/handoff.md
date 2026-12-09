@@ -1,28 +1,28 @@
 ---
 sidebar_position: 19
-title: /asterweave:handoff
+title: /deliveryiq:handoff
 description: Hand a task from a long Claude Code session to a fresh one, check handoff freshness, and resume safely.
 ---
 
-# `/asterweave:handoff`
+# `/deliveryiq:handoff`
 
 ## Purpose
 
 Moves one task from a long Claude Code session to a fresh session with minimal context loss. The handoff is a short, evidence-labeled `HANDOFF.md`. Every fact in it is marked **Verified**, **Reported**, **Inferred**, or **Unknown**, and the file carries a source-state fingerprint so the next session can tell whether it is still true.
 
-It works with or without a [`/asterweave:deliver`](/commands/deliver) graph. When a graph workflow is active, `state.json` stays authoritative for node progress, and the handoff adds the conversational context a new session would otherwise lose.
+It works with or without a [`/deliveryiq:deliver`](/commands/deliver) graph. When a graph workflow is active, `state.json` stays authoritative for node progress, and the handoff adds the conversational context a new session would otherwise lose.
 
 ## Syntax
 
 ```text
-/asterweave:handoff [create|resume|status] [--task <slug>] [--replace]
+/deliveryiq:handoff [create|resume|status] [--task <slug>] [--replace]
 ```
 
 | Invocation | Effect |
 | --- | --- |
-| `/asterweave:handoff` or `/asterweave:handoff create` | Create or refresh the handoff for the current task. |
-| `/asterweave:handoff resume` | In a fresh session: verify the repository against the handoff, then continue the work. |
-| `/asterweave:handoff status` | Show each handoff's age, task, branch, verification counts, and whether it appears stale. Read-only. |
+| `/deliveryiq:handoff` or `/deliveryiq:handoff create` | Create or refresh the handoff for the current task. |
+| `/deliveryiq:handoff resume` | In a fresh session: verify the repository against the handoff, then continue the work. |
+| `/deliveryiq:handoff status` | Show each handoff's age, task, branch, verification counts, and whether it appears stale. Read-only. |
 
 ## Options
 
@@ -34,12 +34,12 @@ It works with or without a [`/asterweave:deliver`](/commands/deliver) graph. Whe
 ## Where handoffs are stored
 
 ```text
-.claude/asterweave/handoffs/<task-slug>/HANDOFF.md      # read this
-.claude/asterweave/handoffs/<task-slug>/handoff.json    # structured record + fingerprint
-.claude/asterweave/handoffs/<task-slug>/evidence/       # redacted logs, referenced by path
+.claude/deliveryiq/handoffs/<task-slug>/HANDOFF.md      # read this
+.claude/deliveryiq/handoffs/<task-slug>/handoff.json    # structured record + fingerprint
+.claude/deliveryiq/handoffs/<task-slug>/evidence/       # redacted logs, referenced by path
 ```
 
-This is Asterweave's existing transient-state directory. Handoffs are not committed by default. If the repository doesn't already ignore the path, Asterweave writes a self-ignoring `.gitignore` inside `handoffs/`. It never edits your repository's own `.gitignore`. To commit handoffs deliberately, set `handoff.track: true` in [`asterweave.json`](/configuration/asterweave-json). Only do this in single-owner repositories. Committed handoffs carry your local path and anything redaction missed. Without that setting, a committed handoff is treated as `untrusted`.
+This is DeliveryIQ's existing transient-state directory. Handoffs are not committed by default. If the repository doesn't already ignore the path, DeliveryIQ writes a self-ignoring `.gitignore` inside `handoffs/`. It never edits your repository's own `.gitignore`. To commit handoffs deliberately, set `handoff.track: true` in [`deliveryiq.json`](/configuration/deliveryiq-json). Only do this in single-owner repositories. Committed handoffs carry your local path and anything redaction missed. Without that setting, a committed handoff is treated as `untrusted`.
 
 ## What happens
 
@@ -72,7 +72,7 @@ This is Asterweave's existing transient-state directory. Handoffs are not commit
 
 ## Files modified
 
-Only `.claude/asterweave/handoffs/**`. Resuming then modifies whatever the resumed task itself requires.
+Only `.claude/deliveryiq/handoffs/**`. Resuming then modifies whatever the resumed task itself requires.
 
 ## External side effects
 
@@ -83,17 +83,17 @@ None. Creating or resuming a handoff never pushes, merges, deploys, migrates, ch
 Near the end of a long session:
 
 ```text
-/asterweave:handoff
+/deliveryiq:handoff
 ```
 
-> Handoff written: `.claude/asterweave/handoffs/feature-refund-reasons/HANDOFF.md` (generation 1).
+> Handoff written: `.claude/deliveryiq/handoffs/feature-refund-reasons/HANDOFF.md` (generation 1).
 > 1 check downgraded to Reported (no captured output). First unmet criterion: AC2.
-> Fresh session: `claude "/asterweave:handoff resume --task feature-refund-reasons"`
+> Fresh session: `claude "/deliveryiq:handoff resume --task feature-refund-reasons"`
 
 In a new terminal:
 
 ```text
-claude "/asterweave:handoff resume --task feature-refund-reasons"
+claude "/deliveryiq:handoff resume --task feature-refund-reasons"
 ```
 
 > **Resuming:** Add refund reason codes · branch `feature/refund-reasons` · HEAD `4be1c2a` (advanced 1 commit since the handoff — drifted).
@@ -102,20 +102,20 @@ claude "/asterweave:handoff resume --task feature-refund-reasons"
 …and the session keeps working from there.
 
 :::note Illustration only
-The same flow works in any repository. For example, a .NET + Next.js POS module on `feature/pos-module` might resume with "First unmet criterion: end-to-end run on a fresh database". Asterweave hard-codes no project, stack, or provider. The slug comes from your branch, and the checks come from your own commands.
+The same flow works in any repository. For example, a .NET + Next.js POS module on `feature/pos-module` might resume with "First unmet criterion: end-to-end run on a fresh database". DeliveryIQ hard-codes no project, stack, or provider. The slug comes from your branch, and the checks come from your own commands.
 :::
 
 ## Optional context-budget reminder
 
-Claude Code doesn't tell hooks how large the model's context window is or how many tokens remain. If you set `handoff.contextBudget.warnAtTokens` in `asterweave.json` (or the `ASTERWEAVE_HANDOFF_WARN_TOKENS` environment variable), the [Stop hook](/hooks/stop) compares the **last recorded API usage** in the transcript against that number. When usage reaches it, the hook asks Claude once to refresh the handoff before stopping. It asks again only after usage grows by another 25% of the threshold. It is off by default, never writes a handoff itself, and never runs per tool call. Manual `/asterweave:handoff` always works.
+Claude Code doesn't tell hooks how large the model's context window is or how many tokens remain. If you set `handoff.contextBudget.warnAtTokens` in `deliveryiq.json` (or the `DELIVERYIQ_HANDOFF_WARN_TOKENS` environment variable), the [Stop hook](/hooks/stop) compares the **last recorded API usage** in the transcript against that number. When usage reaches it, the hook asks Claude once to refresh the handoff before stopping. It asks again only after usage grows by another 25% of the threshold. It is off by default, never writes a handoff itself, and never runs per tool call. Manual `/deliveryiq:handoff` always works.
 
 ## Common errors
 
 - **"Task 'x' already holds handoff …"** — another task already uses that slug. Pass the existing `taskId` to refresh it, or choose another `--task`.
 - **"… is now at generation N"** or **"requires --base-generation"** — another session refreshed the handoff since you read it, or the refresh didn't say which generation it read. Run `status` again, then write.
-- **"Refusing handoff path through a symlink"** — part of `.claude/asterweave/handoffs/` is a symlink or junction. Asterweave won't write through it. Replace it with a real directory.
+- **"Refusing handoff path through a symlink"** — part of `.claude/deliveryiq/handoffs/` is a symlink or junction. DeliveryIQ won't write through it. Replace it with a real directory.
 - **`conflict` after switching branches** — expected. Switch back yourself, or let resume reconstruct from the current branch.
 
 ## Related commands
 
-[`/asterweave:resume`](/commands/resume) continues a durable delivery graph. `handoff` carries the conversation-level context for any task. See [Continuing interrupted work](/usage/continuing-work).
+[`/deliveryiq:resume`](/commands/resume) continues a durable delivery graph. `handoff` carries the conversation-level context for any task. See [Continuing interrupted work](/usage/continuing-work).

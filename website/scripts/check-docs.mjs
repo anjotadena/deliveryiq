@@ -7,7 +7,7 @@ import path from "node:path";
 
 const websiteDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const repoRoot = path.dirname(websiteDir);
-const pluginDir = path.join(repoRoot, "plugins", "asterweave");
+const pluginDir = path.join(repoRoot, "plugins", "deliveryiq");
 
 function names(dir) {
   if (!existsSync(dir)) return [];

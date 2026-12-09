@@ -143,7 +143,7 @@ export function openMemory(options = {}) {
   } catch (error) {
     throw new MemoryError("The memory store needs Node's built-in SQLite (node:sqlite), which is not available in this Node.js.", {
       code: "MEMORY_UNAVAILABLE",
-      remediation: "Upgrade to a current Node.js 22 release (22.13 or newer). Nothing else in Asterweave needs it.",
+      remediation: "Upgrade to a current Node.js 22 release (22.13 or newer). Nothing else in DeliveryIQ needs it.",
       cause: error,
     });
   }
@@ -243,9 +243,9 @@ export function migrate(db, { migrations = MIGRATIONS } = {}) {
 }
 
 function newerSchema(found, supported) {
-  return new MemoryError(`The memory database has schema version ${found}, newer than this Asterweave supports (${supported}).`, {
+  return new MemoryError(`The memory database has schema version ${found}, newer than this DeliveryIQ supports (${supported}).`, {
     code: "MEMORY_SCHEMA_NEWER",
-    remediation: "Use the Asterweave version that created it, or upgrade Asterweave. The file was not modified.",
+    remediation: "Use the DeliveryIQ version that created it, or upgrade DeliveryIQ. The file was not modified.",
   });
 }
 

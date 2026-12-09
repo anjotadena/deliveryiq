@@ -1,4 +1,4 @@
-// `asterweave hook pre-tool-use` -- hidden, experimental. An ADDITIONAL PreToolUse guard hook that can run next to the
+// `deliveryiq hook pre-tool-use` -- hidden, experimental. An ADDITIONAL PreToolUse guard hook that can run next to the
 // Claude Code plugin's own guard hook; it does not replace it.
 //
 // Reads the Claude Code hook payload (JSON) on stdin, evaluates it with the runtime guard in SUPERVISED mode
@@ -53,7 +53,7 @@ function document(permissionDecision, reason) {
   return `${stringifyJson({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason: reason } })}\n`;
 }
 
-const deny = (reason) => document("deny", `Asterweave blocked this command: ${reason}. Preserve user data and choose a reversible alternative.`);
+const deny = (reason) => document("deny", `DeliveryIQ blocked this command: ${reason}. Preserve user data and choose a reversible alternative.`);
 
 async function readPayload(stdin) {
   if (stdin?.isTTY === true) return { error: "no hook payload was provided on stdin" };
@@ -201,22 +201,22 @@ async function preToolUse(ctx) {
   const message = decision.detail?.message || decision.reason;
   if (decision.decision === "allow") return "";
   if (decision.decision === "require-approval") {
-    // Inside an Asterweave run (the runner sets ASTERWEAVE_RUN_ID) claude is headless: nobody can answer an "ask", and what
+    // Inside a DeliveryIQ run (the runner sets DELIVERYIQ_RUN_ID) claude is headless: nobody can answer an "ask", and what
     // happens to one is unverified. Refuse, with a way forward, instead.
-    if (typeof (ctx.env ?? process.env).ASTERWEAVE_RUN_ID === "string" && (ctx.env ?? process.env).ASTERWEAVE_RUN_ID !== "") {
+    if (typeof (ctx.env ?? process.env).DELIVERYIQ_RUN_ID === "string" && (ctx.env ?? process.env).DELIVERYIQ_RUN_ID !== "") {
       return deny(`${message}; this needs a person's approval and a headless run cannot ask for one. Do not retry it: choose another approach, or report it in your evidence so a person can do it at a terminal`);
     }
-    const advice = decision.reason === "DEFAULT_BRANCH_PUSH" ? "Asterweave lands work through /asterweave:submit-pr and CI; approve only if you asked for a direct push." : "Approve only if you asked for this.";
-    return document("ask", `Asterweave: ${message}. ${advice}`);
+    const advice = decision.reason === "DEFAULT_BRANCH_PUSH" ? "DeliveryIQ lands work through /deliveryiq:submit-pr and CI; approve only if you asked for a direct push." : "Approve only if you asked for this.";
+    return document("ask", `DeliveryIQ: ${message}. ${advice}`);
   }
   return deny(message);
 }
 
-/** Handler for `asterweave hook <name>`. */
+/** Handler for `deliveryiq hook <name>`. */
 export async function hookCommand(ctx) {
   const [name, ...extra] = ctx.positionals ?? [];
   if (name !== "pre-tool-use" || extra.length > 0) {
-    throw new UsageError(name === undefined ? "Missing hook name." : `Unknown hook '${String(name).slice(0, 40)}'.`, { remediation: "Usage: asterweave hook pre-tool-use < payload.json" });
+    throw new UsageError(name === undefined ? "Missing hook name." : `Unknown hook '${String(name).slice(0, 40)}'.`, { remediation: "Usage: deliveryiq hook pre-tool-use < payload.json" });
   }
   let output;
   try {

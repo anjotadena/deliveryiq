@@ -4,22 +4,22 @@
 import { homedir as osHomedir } from "node:os";
 import path from "node:path";
 
-export const APP_DIR_NAME = "asterweave";
+export const APP_DIR_NAME = "deliveryiq";
 
 /**
  * Directory holding config.json, credentials.json and trust.json.
  *
- * Order: ASTERWEAVE_CONFIG_DIR (must be absolute, else ignored) → platform default:
- * win32 `%APPDATA%\asterweave` (falls back to `<home>\AppData\Roaming`), darwin
- * `~/Library/Application Support/asterweave`, others `$XDG_CONFIG_HOME/asterweave`
- * (absolute only) else `~/.config/asterweave`.
+ * Order: DELIVERYIQ_CONFIG_DIR (must be absolute, else ignored) → platform default:
+ * win32 `%APPDATA%\deliveryiq` (falls back to `<home>\AppData\Roaming`), darwin
+ * `~/Library/Application Support/deliveryiq`, others `$XDG_CONFIG_HOME/deliveryiq`
+ * (absolute only) else `~/.config/deliveryiq`.
  *
  * @param {{env?: Record<string,string|undefined>, platform?: string, homedir?: () => string}} [options]
  * @returns {string}
  */
 export function resolveUserDir({ env = process.env, platform = process.platform, homedir = osHomedir } = {}) {
   const p = platform === "win32" ? path.win32 : path.posix;
-  const override = env.ASTERWEAVE_CONFIG_DIR;
+  const override = env.DELIVERYIQ_CONFIG_DIR;
   if (override && p.isAbsolute(override)) return p.normalize(override);
   if (platform === "win32") {
     const base = env.APPDATA && p.isAbsolute(env.APPDATA) ? env.APPDATA : p.join(homedir(), "AppData", "Roaming");

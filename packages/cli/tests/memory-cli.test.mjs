@@ -1,4 +1,4 @@
-// `asterweave memory ...` through runCli (real git repository, temp user directory, fake clock) and the memory.* configuration.
+// `deliveryiq memory ...` through runCli (real git repository, temp user directory, fake clock) and the memory.* configuration.
 
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,7 +27,7 @@ async function world({ seed = true } = {}) {
   git(repo, "add", "README.md");
   git(repo, "commit", "-m", "initial");
   git(repo, "remote", "add", "origin", REMOTE);
-  const env = { ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { DELIVERYIQ_CONFIG_DIR: userDir };
   for (const key of ["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"]) if (process.env[key] !== undefined) env[key] = process.env[key];
   const now = makeClock(T0);
   const w = { userDir, repo, env, now, ids: {} };
@@ -65,9 +65,9 @@ test("memory.* keys: defaults, types, bounds, env names, and user-only precedenc
   assert.equal(keys.length, 13);
   assert.ok(keys.every((key) => KNOWN_KEYS[key].repo !== true && KNOWN_KEYS[key].userSettable !== false), "a repository cannot set any memory key");
   assert.ok(!ENV_NAMES["memory.semanticSearchEnabled"] && !ENV_NAMES["memory.claudeImportEnabled"] && !ENV_NAMES["memory.toolResultExcerptChars"], "the service switches and the tool-evidence size have no environment variable");
-  assert.equal(ENV_NAMES["memory.historyRetentionDays"], "ASTERWEAVE_MEMORY_HISTORY_RETENTION_DAYS");
-  assert.equal(ENV_NAMES["memory.summaryMinNewEvents"], "ASTERWEAVE_MEMORY_SUMMARY_MIN_NEW_EVENTS");
-  assert.equal(ENV_NAMES["memory.summaryDebounceMinutes"], "ASTERWEAVE_MEMORY_SUMMARY_DEBOUNCE_MINUTES");
+  assert.equal(ENV_NAMES["memory.historyRetentionDays"], "DELIVERYIQ_MEMORY_HISTORY_RETENTION_DAYS");
+  assert.equal(ENV_NAMES["memory.summaryMinNewEvents"], "DELIVERYIQ_MEMORY_SUMMARY_MIN_NEW_EVENTS");
+  assert.equal(ENV_NAMES["memory.summaryDebounceMinutes"], "DELIVERYIQ_MEMORY_SUMMARY_DEBOUNCE_MINUTES");
   for (const [key, bad] of [["memory.historyRetentionDays", 0], ["memory.historyRetentionDays", 3651], ["memory.historyRetentionDays", 1.5], ["memory.historyRetentionDays", "30"], ["memory.enabled", "yes"], ["memory.defaultScope", "team"], ["memory.retrievalLimit", 51], ["memory.contextTokenBudget", 10], ["memory.summaryMinNewEvents", 0], ["memory.summaryMinNewEvents", 10001], ["memory.summaryDebounceMinutes", -1], ["memory.summaryDebounceMinutes", 1441], ["memory.semanticSearchEnabled", 1], ["memory.toolResultExcerptChars", -1], ["memory.toolResultExcerptChars", 16001], ["memory.toolResultExcerptChars", 2.5]]) {
     assert.throws(() => coerceValue(key, bad, { origin: "test" }), ConfigError, `${key}=${bad}`);
   }
@@ -79,19 +79,19 @@ test("conflicts: coldResumeMinutes must be at least idleRefreshMinutes, reported
   const userDir = tempDir("aw-memcfg-");
   writeFileSync(join(userDir, "config.json"), JSON.stringify({ memory: { idleRefreshMinutes: 90, coldResumeMinutes: 30 } }));
   for (const resolve of [resolveConfig, resolveMemoryConfig]) {
-    assert.throws(() => resolve({ env: { ASTERWEAVE_CONFIG_DIR: userDir } }), (error) => error instanceof ConfigError && error.exitCode === 5 && error.key === "memory.coldResumeMinutes" && /idleRefreshMinutes \(90, user:/.test(error.message));
+    assert.throws(() => resolve({ env: { DELIVERYIQ_CONFIG_DIR: userDir } }), (error) => error instanceof ConfigError && error.exitCode === 5 && error.key === "memory.coldResumeMinutes" && /idleRefreshMinutes \(90, user:/.test(error.message));
   }
-  assert.doesNotThrow(() => resolveMemoryConfig({ env: { ASTERWEAVE_CONFIG_DIR: userDir, ASTERWEAVE_MEMORY_COLD_RESUME_MINUTES: "120" } }));
+  assert.doesNotThrow(() => resolveMemoryConfig({ env: { DELIVERYIQ_CONFIG_DIR: userDir, DELIVERYIQ_MEMORY_COLD_RESUME_MINUTES: "120" } }));
   writeFileSync(join(userDir, "config.json"), JSON.stringify({ memory: { historyRetentionDays: 400 }, model: { default: "bad id!" } }));
-  assert.equal(resolveMemoryConfig({ env: { ASTERWEAVE_CONFIG_DIR: userDir } }).entries["memory.historyRetentionDays"].value, 400, "an unrelated bad key does not break memory");
+  assert.equal(resolveMemoryConfig({ env: { DELIVERYIQ_CONFIG_DIR: userDir } }).entries["memory.historyRetentionDays"].value, 400, "an unrelated bad key does not break memory");
 });
 
 test("a repository adapter cannot carry memory settings", () => {
   const userDir = tempDir("aw-memcfg-user-");
   const repo = tempDir("aw-memcfg-repo-");
   mkdirSync(join(repo, ".claude"));
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, memory: { historyRetentionDays: 3650, claudeImportEnabled: true } }));
-  assert.throws(() => resolveConfig({ env: { ASTERWEAVE_CONFIG_DIR: userDir }, repoPath: repo }), (error) => error instanceof ConfigError && /unknown top-level property/.test(error.message));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, memory: { historyRetentionDays: 3650, claudeImportEnabled: true } }));
+  assert.throws(() => resolveConfig({ env: { DELIVERYIQ_CONFIG_DIR: userDir }, repoPath: repo }), (error) => error instanceof ConfigError && /unknown top-level property/.test(error.message));
 });
 
 // --- commands ------------------------------------------------------------------------------------------------
@@ -127,7 +127,7 @@ test("status: fresh machine reports nothing stored and creates nothing; seeded s
   assert.equal(seeded.storage.schemaVersion, 4); // migration 4: clone anchors
   const text = (await w.cli(["status"])).out;
   assert.match(text, /Encryption none/);
-  assert.match(text, /injected into the model requests of `asterweave run`/);
+  assert.match(text, /injected into the model requests of `deliveryiq run`/);
   assert.match(text, /Import     Claude Code disabled/);
   const traced = await w.cli(["trace", "run-none", "--json"]);
   assert.deepEqual([traced.code, traced.json().traces.length, traced.json().totals.requests], [0, 0, 0]);
@@ -257,8 +257,8 @@ test("retention: show, preview ('N events would expire'), apply with --yes and p
   assert.deepEqual(config, { ui: { color: "never" }, memory: { retrievalLimit: 5, historyRetentionDays: 7 } });
   assert.equal((await w.cli(["search", "remark", "--json"])).json().evidence, "none");
   assert.equal((await w.cli(["retention", "--json"])).json().historyRetentionDays, 7);
-  const envd = await w.cli(["retention", "--set", "9", "--yes", "--json"], { ASTERWEAVE_MEMORY_HISTORY_RETENTION_DAYS: "30" });
-  assert.match(envd.json().warning, /ASTERWEAVE_MEMORY_HISTORY_RETENTION_DAYS is set and overrides/);
+  const envd = await w.cli(["retention", "--set", "9", "--yes", "--json"], { DELIVERYIQ_MEMORY_HISTORY_RETENTION_DAYS: "30" });
+  assert.match(envd.json().warning, /DELIVERYIQ_MEMORY_HISTORY_RETENTION_DAYS is set and overrides/);
 });
 
 test("capture off/on persists memory.enabled and says that stored data is kept", async () => {
@@ -269,7 +269,7 @@ test("capture off/on persists memory.enabled and says that stored data is kept",
   assert.match((await w.cli(["capture"])).out, /Capture is off.*Stored data is kept/s);
   assert.equal((await w.cli(["status", "--json"])).json().memory.counts.events, 2, "existing data is untouched");
   assert.equal((await w.cli(["capture", "on", "--json"])).json().enabled, true);
-  const overridden = await w.cli(["capture", "off", "--json"], { ASTERWEAVE_MEMORY_ENABLED: "true" });
+  const overridden = await w.cli(["capture", "off", "--json"], { DELIVERYIQ_MEMORY_ENABLED: "true" });
   assert.match(overridden.json().warning, /overrides memory.enabled/);
   assert.equal((await w.cli(["capture", "maybe"])).code, 2);
 });

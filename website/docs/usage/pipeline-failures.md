@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: Pipeline failures
-description: How Asterweave responds when required CI checks fail, and when it stops.
+description: How DeliveryIQ responds when required CI checks fail, and when it stops.
 ---
 
 # Pipeline failures
@@ -20,11 +20,11 @@ flowchart TD
     H --> A
 ```
 
-A failing or erroring required check is a `fail-retryable` edge back to `implement`, using the failing check's log excerpt as the failure signature. If checks are still running when a bounded wait expires, Asterweave does not spin indefinitely — it pauses (`graph-state.mjs pause`) so the turn can end, and you resume later with [`/asterweave:resume`](/commands/resume).
+A failing or erroring required check is a `fail-retryable` edge back to `implement`, using the failing check's log excerpt as the failure signature. If checks are still running when a bounded wait expires, DeliveryIQ does not spin indefinitely — it pauses (`graph-state.mjs pause`) so the turn can end, and you resume later with [`/deliveryiq:resume`](/commands/resume).
 
 ## Retry limits
 
-`monitor-pipeline` has an attempt budget of 3 per the [node contract](/architecture/overview#node-contracts) (and each `fail-retryable` routes through `implement`, which has its own budget of 3). Asterweave tracks a **stable failure signature** — normalized error type, failing check, relevant component — across attempts. If the same signature recurs with no meaningful state change, it stops retrying rather than repeating a doomed action, and typically escalates to [`asterweave:failure-analyst`](/agents/failure-analyst) for root-cause diagnosis, or reports `needs-human`.
+`monitor-pipeline` has an attempt budget of 3 per the [node contract](/architecture/overview#node-contracts) (and each `fail-retryable` routes through `implement`, which has its own budget of 3). DeliveryIQ tracks a **stable failure signature** — normalized error type, failing check, relevant component — across attempts. If the same signature recurs with no meaningful state change, it stops retrying rather than repeating a doomed action, and typically escalates to [`deliveryiq:failure-analyst`](/agents/failure-analyst) for root-cause diagnosis, or reports `needs-human`.
 
 ## When the budget is exhausted
 

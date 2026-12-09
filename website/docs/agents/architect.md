@@ -4,7 +4,7 @@ title: architect
 description: Produces repository-grounded implementation DAGs and architecture decisions.
 ---
 
-# `asterweave:architect`
+# `deliveryiq:architect`
 
 ## Role
 
@@ -16,7 +16,7 @@ Designs the smallest production-ready change that satisfies approved acceptance 
 
 ## When invoked
 
-By default, at the `plan` graph node (or when `/asterweave:plan` is run standalone), unless `.claude/asterweave.json` routes `plan` to a project-specific agent.
+By default, at the `plan` graph node (or when `/deliveryiq:plan` is run standalone), unless `.claude/deliveryiq.json` routes `plan` to a project-specific agent.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ An ordered DAG, file/boundary changes, a test matrix (unit, integration/contract
 
 ## Related skills
 
-[`/asterweave:plan`](/commands/plan)
+[`/deliveryiq:plan`](/commands/plan)

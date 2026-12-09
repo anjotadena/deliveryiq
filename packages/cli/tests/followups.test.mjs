@@ -24,7 +24,7 @@ import { cleanupTemp, fakeSpawn, fakeTerminal, ghReply, git, makeClone, tempDir,
 after(cleanupTemp);
 
 const srcDir = fileURLToPath(new URL("../src", import.meta.url));
-const binPath = fileURLToPath(new URL("../bin/asterweave.mjs", import.meta.url));
+const binPath = fileURLToPath(new URL("../bin/deliveryiq.mjs", import.meta.url));
 const childPath = fileURLToPath(new URL("./trust-lock-child.mjs", import.meta.url));
 const root = realpathSync.native(mkdtempSync(join(tmpdir(), "aw-followups-")));
 after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
@@ -45,7 +45,7 @@ function box() {
 }
 
 function bin(args, sandbox, cwd = sandbox.dir) {
-  const env = { ...process.env, ASTERWEAVE_CONFIG_DIR: sandbox.userDir, HOME: sandbox.home, USERPROFILE: sandbox.home };
+  const env = { ...process.env, DELIVERYIQ_CONFIG_DIR: sandbox.userDir, HOME: sandbox.home, USERPROFILE: sandbox.home };
   const result = spawnSync(process.execPath, [binPath, ...args], { cwd, env, input: "", encoding: "utf8", timeout: 60_000 });
   assert.equal(result.error, undefined);
   return { code: result.status, out: result.stdout, err: result.stderr };
@@ -55,7 +55,7 @@ function gateRepo(sandbox, { name = "my repo", gate = true } = {}) {
   const repo = join(sandbox.dir, name);
   mkdirSync(join(repo, ".claude"), { recursive: true });
   const adapter = gate ? { version: 1, qualityGates: { required: [{ id: "g", command: "SECRET_CMD_MARKER --x", source: "test" }] } } : { version: 1 };
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify(adapter));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify(adapter));
   return repo;
 }
 
@@ -73,7 +73,7 @@ test("config show --strict: untrusted executable config exits 4 (text and JSON),
   assert.equal(strict.code, 4);
   assert.equal(strict.out, "");
   assert.match(strict.err, /untrusted/);
-  assert.match(strict.err, /asterweave trust grant --path (?:'[^\n]*my repo'|"[^\n]*my repo")/, "quoted because of the space: single quotes on POSIX, double quotes on Windows");
+  assert.match(strict.err, /deliveryiq trust grant --path (?:'[^\n]*my repo'|"[^\n]*my repo")/, "quoted because of the space: single quotes on POSIX, double quotes on Windows");
   assert.equal((strict.out + strict.err).includes("SECRET_CMD_MARKER"), false);
 
   const json = bin(["config", "show", "--strict", "--json", "--path", repo], sandbox);
@@ -89,7 +89,7 @@ test("config show --strict: untrusted executable config exits 4 (text and JSON),
   const trusted = bin(["config", "show", "--strict", "--path", repo], sandbox);
   assert.equal(trusted.code, 0, trusted.err);
 
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "g", command: "SECRET_CMD_MARKER --y", source: "test" }] } }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [{ id: "g", command: "SECRET_CMD_MARKER --y", source: "test" }] } }));
   assert.equal(bin(["config", "show", "--strict", "--path", repo], sandbox).code, 4, "a byte change makes the repository untrusted again");
 });
 
@@ -137,7 +137,7 @@ test("no source file writes to a stream with a bare JSON.stringify (only the sha
 test("repo connect / repo status --json and the error envelope carry hostile ref names only as escapes", async () => {
   const clone = makeClone();
   const cfg = tempDir("aw-cfg-");
-  const env = { ...process.env, ASTERWEAVE_CONFIG_DIR: cfg };
+  const env = { ...process.env, DELIVERYIQ_CONFIG_DIR: cfg };
   const hostileBranch = `x${ch(0x9b)}${ch(0x202e)}y`;
   git(clone, "update-ref", `refs/heads/${hostileBranch}`, "HEAD");
   const lineSep = `a${ch(0x2028)}b`;
@@ -190,7 +190,7 @@ test("trust grant preview keeps every line when a path contains an unterminated 
   const sandbox = box();
   const repo = gateRepo(sandbox, { name: "r\x1b]52;c;QUJD" });
   const term = fakeTerminal({ tty: false });
-  const code = await runCli(["trust", "grant", "--path", repo], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env: { ...process.env, ASTERWEAVE_CONFIG_DIR: sandbox.userDir }, cwd: sandbox.dir });
+  const code = await runCli(["trust", "grant", "--path", repo], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env: { ...process.env, DELIVERYIQ_CONFIG_DIR: sandbox.userDir }, cwd: sandbox.dir });
   assert.equal(code, 0, term.errText());
   const out = term.text();
   assert.match(out, /Executable repository config found:/);
@@ -204,12 +204,12 @@ test("trust status findings come from the bytes that were hashed, not from a sec
   const sandbox = box();
   const repo = gateRepo(sandbox);
   const two = { version: 1, qualityGates: { required: [{ id: "a", command: "one", source: "t" }, { id: "b", command: "two", source: "t" }] } };
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify(two));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify(two));
   let reads = 0;
   const fs = {
     ...nodeFs,
     readFileSync(file, ...rest) {
-      if (String(file).replaceAll("\\", "/").endsWith(".claude/asterweave.json")) {
+      if (String(file).replaceAll("\\", "/").endsWith(".claude/deliveryiq.json")) {
         reads += 1;
         if (reads > 1) return Buffer.from(JSON.stringify({ version: 1 }));
       }
@@ -217,7 +217,7 @@ test("trust status findings come from the bytes that were hashed, not from a sec
     },
   };
   const term = fakeTerminal({ tty: false });
-  const code = await runCli(["trust", "status", "--json", "--path", repo], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env: { ...process.env, ASTERWEAVE_CONFIG_DIR: sandbox.userDir }, cwd: sandbox.dir, fs });
+  const code = await runCli(["trust", "status", "--json", "--path", repo], { stdin: term.stdin, stdout: term.stdout, stderr: term.stderr, env: { ...process.env, DELIVERYIQ_CONFIG_DIR: sandbox.userDir }, cwd: sandbox.dir, fs });
   assert.equal(code, 0, term.errText());
   assert.equal(JSON.parse(term.text()).executable.filter((item) => item.kind === "command").length, 2);
 });
@@ -225,7 +225,7 @@ test("trust status findings come from the bytes that were hashed, not from a sec
 function plainRepo(name = "repo") {
   const repo = join(tempDir("aw-lock-"), name);
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1 }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1 }));
   return repo;
 }
 
@@ -502,7 +502,7 @@ test("assertTrusted remediation quotes a hostile repository path, or leaves it o
   const base = tempDir("aw-quote-");
   const repo = join(base, "a b $(touch x) `id` it's");
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1 }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1 }));
   const trustFile = join(base, "trust.json");
   let remediation;
   try {
@@ -514,11 +514,11 @@ test("assertTrusted remediation quotes a hostile repository path, or leaves it o
   const real = realpathSync.native(repo);
   if (process.platform === "win32") {
     assert.equal(quoteArg(real), null, "`$` and a backtick are still expanded inside PowerShell double quotes");
-    assert.match(remediation.split("\n")[0], /asterweave trust grant --path <path>$/);
+    assert.match(remediation.split("\n")[0], /deliveryiq trust grant --path <path>$/);
     assert.equal(remediation.split("\n").at(-1).trim(), real);
     assert.match(remediation, /quote this path for your shell/);
   } else {
-    assert.ok(remediation.endsWith(`asterweave trust grant --path ${quoteArg(real)}`), remediation);
+    assert.ok(remediation.endsWith(`deliveryiq trust grant --path ${quoteArg(real)}`), remediation);
     assert.ok(remediation.includes("'") && !remediation.includes('"'), remediation);
   }
 });
@@ -531,7 +531,7 @@ test("trust status and config show print the grant command with the same quoting
     const { code, out } = bin(args, sandbox);
     assert.equal(code, 0, out);
     const lines = out.split(/\r?\n/);
-    const index = lines.findIndex((line) => line.includes("asterweave trust grant --path"));
+    const index = lines.findIndex((line) => line.includes("deliveryiq trust grant --path"));
     assert.ok(index >= 0, `${args[0]}: ${out}`);
     if (process.platform === "win32") {
       assert.match(lines[index], /--path <path>$/, args[0]);
@@ -584,7 +584,7 @@ function hookRepo(sandbox, { name = "hook repo", extra = {} } = {}) {
     { id: "a", event: "tool.before", argv: ["HOOK_ARGV_MARKER", "--x"], kind: "validate", timeoutMs: 1000, onFailure: "block" },
     { id: "b", event: "node.completed", argv: ["HOOK_ARGV_MARKER", "--y"], kind: "log", timeoutMs: 1000, onFailure: "ignore" },
   ];
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, hooks, ...extra }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, hooks, ...extra }));
   return repo;
 }
 
@@ -594,8 +594,8 @@ test("both classifiers report each repository hook as a 'hook' finding by field 
   const fromRepo = classifyExecutableConfig(repo);
   const fromStatus = classifyExecutableFromStatus(trustStatus(repo, { trustFile: join(sandbox.dir, "trust.json") }));
   const expected = [
-    { field: "hooks[0].argv", file: ".claude/asterweave.json", kind: "hook" },
-    { field: "hooks[1].argv", file: ".claude/asterweave.json", kind: "hook" },
+    { field: "hooks[0].argv", file: ".claude/deliveryiq.json", kind: "hook" },
+    { field: "hooks[1].argv", file: ".claude/deliveryiq.json", kind: "hook" },
   ];
   assert.deepEqual(fromRepo, expected);
   assert.deepEqual(fromStatus, expected, "the two classifiers agree");
@@ -612,7 +612,7 @@ test("hooks and quality gates in one adapter are both listed, gates first", () =
 test("an adapter without a hooks array, or with an empty one, adds no hook finding", () => {
   const sandbox = box();
   const repo = hookRepo(sandbox, { name: "none" });
-  writeFileSync(join(repo, ".claude", "asterweave.json"), JSON.stringify({ version: 1, hooks: [] }));
+  writeFileSync(join(repo, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, hooks: [] }));
   assert.deepEqual(classifyExecutableConfig(repo), []);
 });
 
@@ -630,7 +630,7 @@ test("config show --strict: a repository whose adapter has only hooks exits 4 un
 
   const preview = bin(["trust", "status", "--path", repo], sandbox);
   assert.equal(preview.code, 0, preview.err);
-  assert.match(preview.out, /2\s+repository hook\(s\)\s+in \.claude\/asterweave\.json/);
+  assert.match(preview.out, /2\s+repository hook\(s\)\s+in \.claude\/deliveryiq\.json/);
   assert.equal(preview.out.includes("HOOK_ARGV_MARKER"), false);
 
   assert.equal(bin(["trust", "grant", "--path", repo], sandbox).code, 0);

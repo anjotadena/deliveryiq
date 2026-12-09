@@ -18,7 +18,7 @@ A broken build fails loudly (Docusaurus's `onBrokenLinks` is set to `throw`) —
 
 ## Documentation completeness check
 
-`website/scripts/check-docs.mjs` compares the plugin's actual skills and agents (`plugins/asterweave/skills/*/SKILL.md`, `plugins/asterweave/agents/*.md`) against the pages under `website/docs/commands/` and `website/docs/agents/`, and fails if:
+`website/scripts/check-docs.mjs` compares the plugin's actual skills and agents (`plugins/deliveryiq/skills/*/SKILL.md`, `plugins/deliveryiq/agents/*.md`) against the pages under `website/docs/commands/` and `website/docs/agents/`, and fails if:
 
 - a skill exists with no corresponding `commands/<name>.md` page;
 - an agent exists with no corresponding `agents/<name>.md` page;

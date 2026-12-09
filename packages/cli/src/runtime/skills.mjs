@@ -1,4 +1,4 @@
-// Skill catalog and intent router for `asterweave skill ...`.
+// Skill catalog and intent router for `deliveryiq skill ...`.
 //
 // A skill is a Claude Code SKILL.md (skills/<id>/SKILL.md). This module only READS them; it never runs a skill, a script
 // or a hook, and it never copies a skill body into the catalog (bodies are read by `skill show --body` only).
@@ -6,13 +6,13 @@
 // Sources and precedence (first match wins for a bare id, the same order Claude Code documents for personal over project):
 //   user     <home>/.claude/skills        personal skills
 //   repo     <repo>/.claude/skills        project skills, honoured ONLY when the repository is trusted (see below)
-//   bundled  plugins/asterweave/skills    the Asterweave plugin in this checkout; also addressable as `asterweave:<id>`
+//   bundled  plugins/deliveryiq/skills    the DeliveryIQ plugin in this checkout; also addressable as `deliveryiq:<id>`
 // Aliases resolve to the owning skill, never shadow a real skill id, and lose to an id or an earlier alias.
 //
-// Metadata: `asterweave-skill: <n>` marks a versioned definition (validated by plugins/asterweave/scripts/validate-plugin.mjs).
+// Metadata: `deliveryiq-skill: <n>` marks a versioned definition (validated by plugins/deliveryiq/scripts/validate-plugin.mjs).
 // A SKILL.md without it is a LEGACY definition: it is still listed, with `metadata: 0` and only name and description.
 //
-// Trust: the repository trust hash covers .claude/settings*.json, .mcp.json and .claude/asterweave.json, NOT .claude/skills.
+// Trust: the repository trust hash covers .claude/settings*.json, .mcp.json and .claude/deliveryiq.json, NOT .claude/skills.
 // So a trusted repository does not pin its skill files; an untrusted one never wins. Text inside a skill, an issue or a web
 // page can never grant a permission: routing only chooses a skill and a workflow, authorization stays with policy and approvals.
 
@@ -27,7 +27,7 @@ export const MAX_SKILL_BYTES = 64 * 1024;
 export const SKILL_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LIST_KEYS = ["aliases", "triggers", "capabilities", "follow-ups"];
 
-export const BUNDLED_DIR = fileURLToPath(new URL("../../../../plugins/asterweave/skills", import.meta.url));
+export const BUNDLED_DIR = fileURLToPath(new URL("../../../../plugins/deliveryiq/skills", import.meta.url));
 
 const clean = (value, max = 300) => redactText(sanitizeForTerminal(String(value ?? ""))).text.slice(0, max);
 const list = (value) => String(value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -54,8 +54,8 @@ export function parseSkill(text, { dirName, source, file }) {
   else if (meta.name !== dirName) problems.push("name does not match its directory");
   if (!SKILL_ID.test(dirName)) problems.push("directory is not a kebab-case id");
   if (!meta.description) problems.push("missing description");
-  const version = meta["asterweave-skill"] === undefined ? 0 : Number(meta["asterweave-skill"]);
-  if (!Number.isInteger(version) || version < 0) problems.push("unsupported asterweave-skill version");
+  const version = meta["deliveryiq-skill"] === undefined ? 0 : Number(meta["deliveryiq-skill"]);
+  if (!Number.isInteger(version) || version < 0) problems.push("unsupported deliveryiq-skill version");
   const def = {
     id: dirName,
     description: clean(meta.description, 600),
@@ -153,11 +153,11 @@ export function loadCatalog({ repoRoot = null, repoTrusted = null, homedir = osH
   return { sources, skills, shadowed, invalid, aliases };
 }
 
-/** `bug-fix`, an alias, or `asterweave:bug-fix` (bundled only). @returns {{skill: object, via: string} | null} */
+/** `bug-fix`, an alias, or `deliveryiq:bug-fix` (bundled only). @returns {{skill: object, via: string} | null} */
 export function resolveSkill(catalog, name, { bundledDir = BUNDLED_DIR, fs = nodeFs } = {}) {
   const raw = String(name ?? "").trim().replace(/^\//, "");
-  if (raw.startsWith("asterweave:")) {
-    const id = raw.slice("asterweave:".length);
+  if (raw.startsWith("deliveryiq:")) {
+    const id = raw.slice("deliveryiq:".length);
     if (!SKILL_ID.test(id)) return null;
     const winner = catalog.skills.get(id);
     if (winner?.source === "bundled") return { skill: winner, via: "namespace" };
@@ -203,7 +203,7 @@ export function routeIntent(text, evidence = {}) {
   const signals = [];
   const result = (skill, scope, rule, reason, preSteps = []) => ({ skill, scope, preSteps, workflow: skill === null ? null : workflowFor(skill, scope), rule, signals, reason });
 
-  const explicit = input.match(/^\s*\/?(?:asterweave:)?(contribute|repo-audit|issue-triage|bug-fix|feature-implement|test-verify|pr-review|pr-prepare)\b/i);
+  const explicit = input.match(/^\s*\/?(?:deliveryiq:)?(contribute|repo-audit|issue-triage|bug-fix|feature-implement|test-verify|pr-review|pr-prepare)\b/i);
   if (explicit) {
     signals.push("explicit skill name");
     const id = explicit[1].toLowerCase();

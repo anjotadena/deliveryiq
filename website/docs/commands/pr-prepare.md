@@ -1,21 +1,21 @@
 ---
 sidebar_position: 37
-title: /asterweave:pr-prepare
+title: /deliveryiq:pr-prepare
 description: Prepare a contribution for maintainer review.
 ---
 
-# `/asterweave:pr-prepare`
+# `/deliveryiq:pr-prepare`
 
 ## Purpose
 
 Prepare a contribution for maintainer review. Produces a focused diff, commits where authorized, a PR title and body, issue linkage and a validation summary, without publishing.
 
-Aliases: `/asterweave:prepare-pr`, `/asterweave:contribution-package`.
+Aliases: `/deliveryiq:prepare-pr`, `/deliveryiq:contribution-package`.
 
 ## Syntax
 
 ```text
-/asterweave:pr-prepare [base-branch] [issue]
+/deliveryiq:pr-prepare [base-branch] [issue]
 ```
 
 ## Inputs
@@ -43,4 +43,4 @@ focused diff summary, commits where authorized, PR title and body, issue linkage
 - Stops when: package written locally; publishing needs the submit-pr skill and authorization.
 - Follow-up skills: submit-pr.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

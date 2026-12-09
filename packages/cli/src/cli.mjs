@@ -67,12 +67,12 @@ export function readVersion() {
  * @param {Map<string, CommandDefinition>} [registry]
  */
 export function usageText(registry = commands) {
-  const lines = ["Usage: asterweave <command> [options]", "", "Commands:"];
+  const lines = ["Usage: deliveryiq <command> [options]", "", "Commands:"];
   const rows = [["help [command]", "Show this help"], ...[...registry.entries()].filter(([name, def]) => name !== "help" && def.hidden !== true).map(([name, def]) => [name, def.summary])];
   const width = Math.max(...rows.map(([name]) => name.length));
   for (const [name, summary] of rows) lines.push(`  ${name.padEnd(width)}  ${summary}`.trimEnd());
   lines.push("", "Options:", "  -h, --help     Show help", "  -v, --version  Print the version");
-  if (registry.has("launch")) lines.push("", "Run `asterweave` with no command to start the interactive session.");
+  if (registry.has("launch")) lines.push("", "Run `deliveryiq` with no command to start the interactive session.");
   return `${lines.join("\n")}\n`;
 }
 
@@ -109,7 +109,7 @@ export async function runCli(argv = [], io = {}, { commands: registry = commands
     registry,
     usage: helpText(registry),
   };
-  // Programmatic test seams (bin/asterweave.mjs never sets them); forwarded only when provided.
+  // Programmatic test seams (bin/deliveryiq.mjs never sets them); forwarded only when provided.
   for (const key of ["exists", "platform", "homedir", "fs", "now", "timeoutMs", "proc", "signal"]) if (io[key] !== undefined) context[key] = io[key];
   const [first, ...remaining] = argv;
   let asJson = false;
@@ -119,15 +119,15 @@ export async function runCli(argv = [], io = {}, { commands: registry = commands
       write(stdout, `${context.version}\n`);
       return EXIT.OK;
     }
-    // A bare `asterweave` runs the registered "launch" command; without one (isolated test
+    // A bare `deliveryiq` runs the registered "launch" command; without one (isolated test
     // registries) it prints the usage text.
     const bare = first === undefined;
     if ((bare && !registry.has("launch")) || first === "--help" || first === "-h" || (first === "help" && !registry.has("help"))) {
       const target = first === "help" ? remaining.find((token) => !token.startsWith("-")) : undefined;
       if (target !== undefined) {
         const definition = registry.get(target);
-        if (!definition) throw new UsageError(`Unknown command '${sanitizeForTerminal(target)}'.`, { remediation: "Run `asterweave help` for the command list." });
-        write(stdout, definition.helpText ?? `asterweave ${target}${definition.summary ? ` - ${definition.summary}` : ""}\n`);
+        if (!definition) throw new UsageError(`Unknown command '${sanitizeForTerminal(target)}'.`, { remediation: "Run `deliveryiq help` for the command list." });
+        write(stdout, definition.helpText ?? `deliveryiq ${target}${definition.summary ? ` - ${definition.summary}` : ""}\n`);
         return EXIT.OK;
       }
       write(stdout, helpText(registry));
@@ -136,14 +136,14 @@ export async function runCli(argv = [], io = {}, { commands: registry = commands
     const name = bare ? "launch" : first;
     const definition = registry.get(name);
     if (!definition) {
-      write(stderr, `Asterweave CLI error: unknown command '${sanitizeForTerminal(first)}'.\n\n${usageText(registry)}`);
+      write(stderr, `DeliveryIQ CLI error: unknown command '${sanitizeForTerminal(first)}'.\n\n${usageText(registry)}`);
       return EXIT.USAGE;
     }
     area = name;
     const parsed = parseArgs(remaining, { boolean: [...definition.boolean, "help", "version"] });
     asJson = parsed.options.json === true;
     if (parsed.options.help === true) {
-      write(stdout, definition.helpText ?? `asterweave ${name}${definition.summary ? ` - ${definition.summary}` : ""}\n`);
+      write(stdout, definition.helpText ?? `deliveryiq ${name}${definition.summary ? ` - ${definition.summary}` : ""}\n`);
       return EXIT.OK;
     }
     rejectUnknownOptions(name, definition, parsed.options);
@@ -165,8 +165,8 @@ function rejectUnknownOptions(name, definition, options) {
   if (!Array.isArray(definition.options)) return;
   const unknown = Object.keys(options).find((key) => !GLOBAL_OPTIONS.has(key) && !definition.options.includes(key));
   if (unknown === undefined) return;
-  throw new UsageError(`Unknown option '--${sanitizeForTerminal(unknown)}' for 'asterweave ${name}'.`, {
-    remediation: `Run \`asterweave help ${name}\` to see the accepted options.`,
+  throw new UsageError(`Unknown option '--${sanitizeForTerminal(unknown)}' for 'deliveryiq ${name}'.`, {
+    remediation: `Run \`deliveryiq help ${name}\` to see the accepted options.`,
   });
 }
 
@@ -181,7 +181,7 @@ function reportError(error, { stdout, stderr, asJson, area }) {
     // Messages can embed repository/config-controlled text (paths, branch names, git stderr): strip
     // terminal control sequences before anything reaches the user's terminal. JSON mode needs no
     // such step (stringifyJson escapes control characters).
-    write(stderr, `Asterweave ${sanitizeForTerminal(area)} error: ${sanitizeForTerminal(message)}\n`);
+    write(stderr, `DeliveryIQ ${sanitizeForTerminal(area)} error: ${sanitizeForTerminal(message)}\n`);
     if (known && error.remediation) write(stderr, `${sanitizeForTerminal(redactText(error.remediation).text)}\n`);
   }
   return exitCode;

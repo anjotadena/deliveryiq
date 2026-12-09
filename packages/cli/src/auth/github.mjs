@@ -8,7 +8,7 @@ import { handoffLogin, parseJsonObject, probeCwd } from "./common.mjs";
 import { saveReference } from "./credentials.mjs";
 
 export const DEFAULT_HOST = "github.com";
-/** Scopes Asterweave needs: list/clone repositories and read org membership. */
+/** Scopes DeliveryIQ needs: list/clone repositories and read org membership. */
 export const REQUIRED_SCOPES = Object.freeze(["repo", "read:org"]);
 const INSTALL = "Install the GitHub CLI from https://cli.github.com/ and re-run.";
 const SCOPE_IMPLIES = { "read:org": ["read:org", "write:org", "admin:org"], repo: ["repo"] };

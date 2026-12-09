@@ -44,9 +44,9 @@ test("inspect: clean worktree", async () => {
   const state = await inspectWorktree(path, { ...opts, root });
   assert.equal(state.exists, true);
   assert.equal(state.registered, true);
-  assert.equal(state.asterweave, true);
+  assert.equal(state.deliveryiq, true);
   assert.equal(state.main, false);
-  assert.equal(state.branch, "asterweave/alpha");
+  assert.equal(state.branch, "deliveryiq/alpha");
   assert.equal(state.head, git(root, "rev-parse", "HEAD").trim());
   assert.equal(state.dirty, false);
   assert.equal(state.ahead, 0);
@@ -127,7 +127,7 @@ test("remove: success deletes only the worktree directory; the branch is kept; t
   assert.equal(result.removed, true);
   assert.equal(result.branchKept, true);
   assert.equal(existsSync(path), false);
-  assert.match(git(root, "branch", "--list", "asterweave/alpha"), /asterweave\/alpha/);
+  assert.match(git(root, "branch", "--list", "deliveryiq/alpha"), /deliveryiq\/alpha/);
   assert.equal(git(root, "worktree", "list", "--porcelain").includes("alpha"), false);
   assert.equal(git(root, "status", "--porcelain").trim(), "");
   assert.deepEqual(snapshot(sibling), siblingBefore);
@@ -163,7 +163,7 @@ test("remove: refuses the main work tree, foreign worktrees and unregistered pat
   assert.equal(existsSync(join(root, "README.md")), true);
   const foreign = join(tempDir("aw-foreign-"), "f");
   git(root, "worktree", "add", "-b", "foreign", foreign);
-  await refused(removeWorktree(foreign, { ...opts, root }), "NOT_ASTERWEAVE");
+  await refused(removeWorktree(foreign, { ...opts, root }), "NOT_DELIVERYIQ");
   assert.equal(existsSync(foreign), true);
   const stray = tempDir("aw-stray-");
   await refused(removeWorktree(stray, { ...opts, root }), "NOT_REGISTERED");
@@ -179,7 +179,7 @@ test("remove: refuses unpushed commits unless keepBranch acknowledges that they 
   assert.equal(existsSync(path), true);
   const result = await removeWorktree(path, { ...opts, keepBranch: true });
   assert.equal(result.removed, true);
-  assert.match(git(root, "log", "--oneline", "asterweave/alpha"), /work/);
+  assert.match(git(root, "log", "--oneline", "deliveryiq/alpha"), /work/);
 });
 
 test("remove: refuses a detached HEAD at a commit nothing else contains", async () => {
@@ -188,7 +188,7 @@ test("remove: refuses a detached HEAD at a commit nothing else contains", async 
   git(path, "add", "a.txt");
   git(path, "commit", "-m", "orphan");
   git(path, "checkout", "--detach");
-  git(path, "branch", "-D", "asterweave/alpha");
+  git(path, "branch", "-D", "deliveryiq/alpha");
   await refused(removeWorktree(path, { ...opts, keepBranch: true }), "DETACHED_COMMITS");
 });
 
@@ -197,8 +197,8 @@ test("remove: a forged or foreign-repo marker does not make a worktree removable
   const foreign = join(tempDir("aw-foreign-"), "f");
   git(root, "worktree", "add", "-b", "foreign", foreign);
   const admin = git(foreign, "rev-parse", "--absolute-git-dir").trim();
-  writeFileSync(join(admin, "asterweave-worktree.json"), JSON.stringify({ schemaVersion: 1, createdBy: "asterweave", name: "f", branch: "foreign", base: { commit: "0".repeat(40) }, path: foreign, repoKey: "somebody-else" }));
-  await refused(removeWorktree(foreign, { ...opts, root }), "NOT_ASTERWEAVE");
+  writeFileSync(join(admin, "deliveryiq-worktree.json"), JSON.stringify({ schemaVersion: 1, createdBy: "deliveryiq", name: "f", branch: "foreign", base: { commit: "0".repeat(40) }, path: foreign, repoKey: "somebody-else" }));
+  await refused(removeWorktree(foreign, { ...opts, root }), "NOT_DELIVERYIQ");
 });
 
 test("remove: a missing directory is reported, not pruned", async () => {
@@ -250,9 +250,9 @@ test("concurrent removal: one succeeds, the other fails cleanly, the repository 
 test("remove then create the same name again works (no stale marker or directory)", async () => {
   const { root, opts, path } = await setup();
   await removeWorktree(path, { ...opts, keepBranch: true });
-  const again = await createWorktree(await planWorktree({ root, name: "alpha", branch: "asterweave/alpha-2", ...opts }), opts);
+  const again = await createWorktree(await planWorktree({ root, name: "alpha", branch: "deliveryiq/alpha-2", ...opts }), opts);
   assert.equal(again.path, path);
-  assert.equal((await inspectWorktree(path, opts)).asterweave, true);
+  assert.equal((await inspectWorktree(path, opts)).deliveryiq, true);
   unlinkSync(join(path, "README.md"));
   assert.equal((await inspectWorktree(path, opts)).dirty, true);
 });

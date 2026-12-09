@@ -1,4 +1,4 @@
-// Optional link from the pipeline monitor to an Asterweave run (`pipeline watch <pr> --run <runId>`).
+// Optional link from the pipeline monitor to a DeliveryIQ run (`pipeline watch <pr> --run <runId>`).
 //
 // The link only APPENDS to the run's ledger, under the run lock, through the existing ledger API:
 //   - `pipeline.observed` / `pipeline.verdict` records (plain log records: the graph reducer ignores them), so `run show` and the audit trail

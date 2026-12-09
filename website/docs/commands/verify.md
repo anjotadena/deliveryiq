@@ -1,10 +1,10 @@
 ---
 sidebar_position: 8
-title: /asterweave:verify
+title: /deliveryiq:verify
 description: Independently verify observable behavior against acceptance criteria.
 ---
 
-# `/asterweave:verify`
+# `/deliveryiq:verify`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Independently verifies implemented behavior against acceptance criteria in the *
 ## Syntax
 
 ```text
-/asterweave:verify <acceptance-criteria|issue>
+/deliveryiq:verify <acceptance-criteria|issue>
 ```
 
 ## Arguments
@@ -30,7 +30,7 @@ A build that can actually run. Independent from the implementer — does not tre
 
 ## What happens
 
-1. Reads the approved acceptance criteria, the evidence contract, the context manifest, and the repository adapter. Resolves the `verify` route, then delegates to the project agent or `asterweave:verification-engineer`.
+1. Reads the approved acceptance criteria, the evidence contract, the context manifest, and the repository adapter. Resolves the `verify` route, then delegates to the project agent or `deliveryiq:verification-engineer`.
 2. Builds and launches the application with repository-native commands and required local dependencies.
 3. Exercises the affected behavior through its real boundary — browser, API, CLI, worker, mobile simulator/device, desktop process, database, or integration harness.
 4. Covers happy path, failure path, permissions, persistence, compatibility, and user-visible states proportional to risk.
@@ -38,7 +38,7 @@ A build that can actually run. Independent from the implementer — does not tre
 
 ## Agents used
 
-The project's routed `verify` agent, or `asterweave:verification-engineer` by default. Never modifies code, configuration, fixtures, or data outside approved ephemeral test setup, and never uses production credentials or environments.
+The project's routed `verify` agent, or `deliveryiq:verification-engineer` by default. Never modifies code, configuration, fixtures, or data outside approved ephemeral test setup, and never uses production credentials or environments.
 
 ## Files modified
 
@@ -55,7 +55,7 @@ An acceptance-criteria matrix with `PASS`, `FAIL`, or `BLOCKED` per criterion, p
 ## Examples
 
 ```text
-/asterweave:verify "refund cannot exceed the original payment amount"
+/deliveryiq:verify "refund cannot exceed the original payment amount"
 ```
 
 ## Common errors
@@ -64,4 +64,4 @@ An acceptance-criteria matrix with `PASS`, `FAIL`, or `BLOCKED` per criterion, p
 
 ## Related commands
 
-Follows [`/asterweave:test`](/commands/test); followed by [`/asterweave:review`](/commands/review).
+Follows [`/deliveryiq:test`](/commands/test); followed by [`/deliveryiq:review`](/commands/review).

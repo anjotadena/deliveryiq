@@ -281,7 +281,7 @@ function resolveAttachment(list, idOrPrefix) {
   const text = typeof idOrPrefix === "string" ? idOrPrefix : "";
   const exact = list.find((item) => item.id === text);
   if (exact) return { attachment: exact };
-  if (!/^img_[0-9a-f]{4,12}$/.test(text) || text.length < MIN_ID_PREFIX) return { problems: [problem("ATTACHMENT_ID_INVALID", "pass an attachment id such as img_0123456789ab (see `asterweave session show`)")] };
+  if (!/^img_[0-9a-f]{4,12}$/.test(text) || text.length < MIN_ID_PREFIX) return { problems: [problem("ATTACHMENT_ID_INVALID", "pass an attachment id such as img_0123456789ab (see `deliveryiq session show`)")] };
   const matches = list.filter((item) => item.id.startsWith(text));
   if (matches.length === 0) return { problems: [problem("ATTACHMENT_NOT_FOUND", `the session has no attachment ${clipText(text, 20)}`)] };
   if (matches.length > 1) return { problems: [problem("ATTACHMENT_AMBIGUOUS", `${clipText(text, 20)} matches ${matches.length} attachments; pass more characters`)] };

@@ -1,19 +1,19 @@
 ---
 sidebar_position: 15
-title: /asterweave:resume
-description: Resume or inspect a paused Asterweave workflow from durable state.
+title: /deliveryiq:resume
+description: Resume or inspect a paused DeliveryIQ workflow from durable state.
 ---
 
-# `/asterweave:resume`
+# `/deliveryiq:resume`
 
 ## Purpose
 
-Resumes or inspects a paused Asterweave workflow from durable graph state and event history, **without repeating completed nodes or discarding your changes**.
+Resumes or inspects a paused DeliveryIQ workflow from durable graph state and event history, **without repeating completed nodes or discarding your changes**.
 
 ## Syntax
 
 ```text
-/asterweave:resume [--inspect-only]
+/deliveryiq:resume [--inspect-only]
 ```
 
 ## Arguments
@@ -28,7 +28,7 @@ None.
 
 ## Prerequisites
 
-An existing `.claude/asterweave/state.json`.
+An existing `.claude/deliveryiq/state.json`.
 
 ## What happens
 
@@ -46,7 +46,7 @@ None directly — resume drives the existing graph forward through the same dele
 
 ## Files modified
 
-`.claude/asterweave/state.json` and `.claude/asterweave/events.jsonl`; source/test files only as the resumed node's own work requires.
+`.claude/deliveryiq/state.json` and `.claude/deliveryiq/events.jsonl`; source/test files only as the resumed node's own work requires.
 
 ## External side effects
 
@@ -59,11 +59,11 @@ A resume summary (goal, current node, evidence, blocker, divergence), then conti
 ## Examples
 
 ```text
-/asterweave:resume --inspect-only
+/deliveryiq:resume --inspect-only
 ```
 
 ```text
-/asterweave:resume
+/deliveryiq:resume
 ```
 
 ## Common errors

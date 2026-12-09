@@ -71,10 +71,10 @@ export function frame({ header = "", body = [], footer = "", width = 80 } = {}) 
   return out.map((line) => truncate(cleanLine(line), width)).join("\n");
 }
 
-/** Header line: `Asterweave vX | repo (branch)   /help · Esc to close`. */
+/** Header line: `DeliveryIQ vX | repo (branch)   /help · Esc to close`. */
 export function renderHeader({ version, repo, branch, width = 80, style = PLAIN } = {}) {
   const where = repo ? ` | ${clean(repo)}${branch ? ` (${clean(branch)})` : ""}` : "";
-  return truncate(`${style.bold(`Asterweave v${clean(version ?? "?")}`)}${where}   ${style.dim("/help · Esc to close")}`, width);
+  return truncate(`${style.bold(`DeliveryIQ v${clean(version ?? "?")}`)}${where}   ${style.dim("/help · Esc to close")}`, width);
 }
 
 /**

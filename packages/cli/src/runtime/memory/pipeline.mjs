@@ -116,7 +116,7 @@ export function deriveTaskState(run) {
   const nextAction =
     status === "completed" ? "The run is complete; nothing is pending."
       : status === "aborted" ? "The run was aborted."
-        : status === "waiting-approval" ? `A person must answer the pending approval at ${node} (asterweave run approve).`
+        : status === "waiting-approval" ? `A person must answer the pending approval at ${node} (deliveryiq run approve).`
           : status === "blocked" ? `Unblock ${node}, then resume the run.`
             : status === "paused" ? `Resume the run at ${node}.`
               : `Continue the ${node} stage.`;
@@ -201,7 +201,7 @@ export async function createMemoryPipeline(o) {
     state.mem = openMemory({ busyTimeoutMs: LIVE_BUSY_TIMEOUT_MS, ...(o.storeOptions ?? {}) });
   } catch (error) {
     // node:sqlite missing (Node 22.0-22.12): say what fixes it, once per run.
-    if (error?.code === "MEMORY_UNAVAILABLE") state.remediation = `${error.remediation ?? "Upgrade Node.js."} Or turn memory off: \`asterweave memory capture off\`.`;
+    if (error?.code === "MEMORY_UNAVAILABLE") state.remediation = `${error.remediation ?? "Upgrade Node.js."} Or turn memory off: \`deliveryiq memory capture off\`.`;
     return noop(`the store could not be opened (${error?.code ?? "error"})`);
   }
   const { mem } = state;
@@ -211,7 +211,7 @@ export async function createMemoryPipeline(o) {
     if (identity.ambiguous) {
       mem.close();
       state.mem = null;
-      state.paused = `${identity.reason === "history" ? "this path now holds a repository with a different history than the one memory knows" : "the repository's remote changed"}; run \`asterweave memory repo resolve same|new\``;
+      state.paused = `${identity.reason === "history" ? "this path now holds a repository with a different history than the one memory knows" : "the repository's remote changed"}; run \`deliveryiq memory repo resolve same|new\``;
       return noop(`capture paused: ${state.paused}`);
     }
     state.repoId = identity.repoId;

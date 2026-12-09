@@ -4,7 +4,7 @@
 //   export async function launchCommand(ctx): Promise<number | void>
 // `ctx` is the normal CommandContext (stdin, stdout, stderr, env, cwd, spawn, version, options,
 // positionals, ...) plus `registry` and `usage`. It is reached through the "launch" command, which
-// is also what a bare `asterweave` runs. This module guards the TTY requirement itself (exit 2) and
+// is also what a bare `deliveryiq` runs. This module guards the TTY requirement itself (exit 2) and
 // loads launch.mjs lazily. FALLBACK: if launch.mjs does not exist (or does not export
 // `launchCommand`) in an interactive terminal, the usage text is printed and the exit code is 0.
 
@@ -38,7 +38,7 @@ export async function defaultLoadLaunch() {
 }
 
 /**
- * Handler for `launch` (and the bare `asterweave`).
+ * Handler for `launch` (and the bare `deliveryiq`).
  * @param {{loadLaunch?: () => Promise<{launchCommand?: Function} | null>}} [options]  Loader seam (tests).
  */
 export function createLaunchCommand({ loadLaunch = defaultLoadLaunch } = {}) {
@@ -46,7 +46,7 @@ export function createLaunchCommand({ loadLaunch = defaultLoadLaunch } = {}) {
     const terminal = createTerminal({ stdin: ctx.stdin, stdout: ctx.stdout, env: ctx.env });
     if (!terminal.isInteractive) {
       throw new UsageError("interactive mode requires a TTY; use --json or a TTY terminal", {
-        remediation: "Run asterweave in a terminal, or use a subcommand such as `asterweave doctor --json`.",
+        remediation: "Run deliveryiq in a terminal, or use a subcommand such as `deliveryiq doctor --json`.",
       });
     }
     const module = await loadLaunch();
@@ -58,7 +58,7 @@ export function createLaunchCommand({ loadLaunch = defaultLoadLaunch } = {}) {
   };
 }
 
-export const launchCommandMeta = Object.freeze({ summary: "Start the interactive session (also what plain `asterweave` does)", boolean: ["json"], options: ["json"] });
+export const launchCommandMeta = Object.freeze({ summary: "Start the interactive session (also what plain `deliveryiq` does)", boolean: ["json"], options: ["json"] });
 
 /**
  * Register help, launch, doctor, repo, auth, config, trust, run and the hidden hook command on `registry`.

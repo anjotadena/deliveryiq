@@ -1,4 +1,4 @@
-// `asterweave repo connect|status`. Registered by commands/index.mjs (`repoCommands` is the same
+// `deliveryiq repo connect|status`. Registered by commands/index.mjs (`repoCommands` is the same
 // registration data as a Map).
 
 import path from "node:path";
@@ -17,9 +17,9 @@ export const repoCommandMeta = Object.freeze({
   options: ["json", "repo", "branch", "path"],
 });
 
-const USAGE = "Usage: asterweave repo connect [--repo owner/name] [--branch name] [--path dir] [--json] | asterweave repo status [--json]";
+const USAGE = "Usage: deliveryiq repo connect [--repo owner/name] [--branch name] [--path dir] [--json] | deliveryiq repo status [--json]";
 
-/** Handler for `asterweave repo ...`. */
+/** Handler for `deliveryiq repo ...`. */
 export async function repoCommand(ctx) {
   const [sub, ...extra] = ctx.positionals ?? [];
   if (extra.length > 0) throw new UsageError(`Unexpected argument '${extra[0]}'.`, { remediation: USAGE });
@@ -62,7 +62,7 @@ async function connect(ctx) {
     const missing = [!repository && "--repo owner/name", !branch && "--branch <name>"].filter(Boolean);
     if (missing.length > 0) {
       throw new UsageError(`repo connect needs ${missing.join(" and ")} when it is not run in an interactive terminal.`, {
-        remediation: "Example: asterweave repo connect --repo acme/widgets --branch main [--path <clone>] [--json]",
+        remediation: "Example: deliveryiq repo connect --repo acme/widgets --branch main [--path <clone>] [--json]",
       });
     }
   } else {
@@ -172,7 +172,7 @@ function renderPickerFrame({ title, note, items, index, width, rows, version, st
   const window = items.slice(start, start + visible);
   const heading = items.length > visible ? `${title} (${index + 1}/${items.length})` : title;
   return frame({
-    header: `Asterweave v${version ?? "?"}   Connect a repository`,
+    header: `DeliveryIQ v${version ?? "?"}   Connect a repository`,
     body: [...(note ? [note, ""] : []), renderPicker({ title: heading, items: window, selected: index - start, width, style })],
     footer: renderStrip({ items: [{ key: "Up/Down", label: "move" }, { key: "Enter", label: "confirm" }, { key: "Esc", label: "cancel" }], width, style }),
     width,
@@ -195,7 +195,7 @@ async function status(ctx) {
     return result.ok ? EXIT.OK : EXIT.ERROR;
   }
   if (!result.connected) {
-    write(ctx.stdout, "No repository connected.\nRun: asterweave repo connect --repo owner/name --branch main\n");
+    write(ctx.stdout, "No repository connected.\nRun: deliveryiq repo connect --repo owner/name --branch main\n");
     return EXIT.OK;
   }
   const safe = (text) => sanitizeForTerminal(text);
@@ -218,7 +218,7 @@ async function status(ctx) {
   write(ctx.stdout, `${lines.join("\n")}\n`);
   if (!result.ok) {
     const what = result.problem === "REPO_PATH_MISSING" ? "no longer exists" : "is no longer a git work tree";
-    write(ctx.stderr, `Asterweave repo error: the connected path ${safe(result.path)} ${what}.\nRun \`asterweave repo connect\` with the new --path.\n`);
+    write(ctx.stderr, `DeliveryIQ repo error: the connected path ${safe(result.path)} ${what}.\nRun \`deliveryiq repo connect\` with the new --path.\n`);
     return EXIT.ERROR;
   }
   return EXIT.OK;

@@ -1,21 +1,21 @@
 ---
 sidebar_position: 34
-title: /asterweave:feature-implement
+title: /deliveryiq:feature-implement
 description: Build a requested feature or satisfy defined acceptance criteria, integrated with the existing architecture and verified against each criterion.
 ---
 
-# `/asterweave:feature-implement`
+# `/deliveryiq:feature-implement`
 
 ## Purpose
 
 Build a requested feature or satisfy defined acceptance criteria, integrated with the existing architecture and verified against each criterion.
 
-Aliases: `/asterweave:implement-feature`, `/asterweave:add-feature`.
+Aliases: `/deliveryiq:implement-feature`, `/deliveryiq:add-feature`.
 
 ## Syntax
 
 ```text
-/asterweave:feature-implement <feature|acceptance-criteria|issue>
+/deliveryiq:feature-implement <feature|acceptance-criteria|issue>
 ```
 
 ## Inputs
@@ -29,7 +29,7 @@ repository checked out; approved plan when the repository uses the delivery work
 ## What happens
 
 1. Write acceptance criteria if none exist, and inspect analogous code, architecture boundaries and public contracts.
-2. In the Asterweave delivery workflow, follow the approved plan through the implement skill. Otherwise make the smallest cohesive change using existing patterns.
+2. In the DeliveryIQ delivery workflow, follow the approved plan through the implement skill. Otherwise make the smallest cohesive change using existing patterns.
 3. Add tests with the behavior. Do not add a dependency, migration or public API break without explicit approval.
 4. Verify every acceptance criterion with `test-verify` and report the evidence per criterion.
 
@@ -43,4 +43,4 @@ integrated implementation, tests, per-criterion verification.
 - Stops when: the change needs an unapproved dependency, schema migration or public API break; attempt or cost limit reached.
 - Follow-up skills: test-verify, pr-review, pr-prepare.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`asterweave skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

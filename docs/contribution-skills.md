@@ -1,6 +1,6 @@
 # Contribution skills
 
-Eight skills for contributing to an existing repository, owned or open source. They are plugin skills under `plugins/asterweave/skills/` (`/asterweave:<id>` in Claude Code) and are also discoverable and routable from the CLI.
+Eight skills for contributing to an existing repository, owned or open source. They are plugin skills under `plugins/deliveryiq/skills/` (`/deliveryiq:<id>` in Claude Code) and are also discoverable and routable from the CLI.
 
 | Skill | Use it to | Workflow |
 | --- | --- | --- |
@@ -13,19 +13,19 @@ Eight skills for contributing to an existing repository, owned or open source. T
 | `pr-review` | Review a diff or PR | in session |
 | `pr-prepare` | Local contribution package (no push) | in session |
 
-Shared detail (authorization scopes, finding record, status mapping, civic-data checklist) is in `plugins/asterweave/references/contribution.md` and loads only when a skill is selected.
+Shared detail (authorization scopes, finding record, status mapping, civic-data checklist) is in `plugins/deliveryiq/references/contribution.md` and loads only when a skill is selected.
 
 ## Invocation
 
 ```
-asterweave skill list
-asterweave skill show bug-fix --body
-asterweave skill route "Fix issue 42"
-asterweave skill route "Audit this repository and find something I can contribute"
-asterweave run start "Search resets when I open a project and go back" --workflow auto
-asterweave run start "Audit this repository" --workflow audit
-asterweave run start "Fix the export bug" --workflow contribute
-asterweave run show            # adds a Contribution section for these runs
+deliveryiq skill list
+deliveryiq skill show bug-fix --body
+deliveryiq skill route "Fix issue 42"
+deliveryiq skill route "Audit this repository and find something I can contribute"
+deliveryiq run start "Search resets when I open a project and go back" --workflow auto
+deliveryiq run start "Audit this repository" --workflow audit
+deliveryiq run start "Fix the export bug" --workflow contribute
+deliveryiq run show            # adds a Contribution section for these runs
 npm run demo:contribute        # fixture demo, no model, no network
 ```
 
@@ -33,8 +33,8 @@ npm run demo:contribute        # fixture demo, no model, no network
 
 ## Design
 
-- Skills use the existing `SKILL.md` format. Versioned metadata is the single-line `asterweave-skill: 1` plus `triggers`, `inputs`, `outputs`, `capabilities`, `verification`, `stop-when`, `follow-ups` (and optional `aliases`, `prerequisites`). Skills without it are legacy and still load. The existing validator checks the new fields (`npm run validate`).
-- Precedence for a bare id: user (`~/.claude/skills`) > repository (`.claude/skills`, only when the repository is trusted) > bundled. `asterweave:<id>` always selects the bundled definition. `skill list` and `skill show` print the winning source and what it shadows. Note the repository trust hash does not cover `.claude/skills`.
+- Skills use the existing `SKILL.md` format. Versioned metadata is the single-line `deliveryiq-skill: 1` plus `triggers`, `inputs`, `outputs`, `capabilities`, `verification`, `stop-when`, `follow-ups` (and optional `aliases`, `prerequisites`). Skills without it are legacy and still load. The existing validator checks the new fields (`npm run validate`).
+- Precedence for a bare id: user (`~/.claude/skills`) > repository (`.claude/skills`, only when the repository is trusted) > bundled. `deliveryiq:<id>` always selects the bundled definition. `skill list` and `skill show` print the winning source and what it shadows. Note the repository trust hash does not cover `.claude/skills`.
 - `contribute@1` and `audit@1` are graphs on the existing engine. `test-verify` and `pr-review` failures re-enter `implement` within the node attempt budgets; a `blocked` outcome leaves the run blocked.
 - Per-run state (`contribution.json` in the run directory): recorded scope, task, structured findings, remote-write journal. Scope is recorded once from the command and never widened on resume. Remote writes need a `publish` scope with an exact operation and target grant; a recorded remote id makes a retry a no-op and an uncertain write must be reconciled first. Library only: no shipped graph performs a remote write, and there is no CLI flag that grants `publish`.
 
@@ -47,7 +47,7 @@ Inputs read with bounded, ordinary reads. Nothing was posted or opened.
 - Site `budget.betterbukidnon.org`: the fetch returned only the page title ("Province of Bukidnon · FY 2027 budget projects"). Pages, data sources, units and budget stages are **unavailable** (client-rendered or not extracted); no data claim is made.
 - Unavailable/unverified: contribution policy (no `CONTRIBUTING`, issue templates or security policy file at the root or in `.github`; `CLAUDE.md` and `docs/` not read), the remaining 18 issues, any source document, any reproduced defect.
 
-Proposed next step (needs the user's authorization): `asterweave run start "Audit the accessibility of this repository" --workflow audit` in a clone, then `issue-triage` on issue 32.
+Proposed next step (needs the user's authorization): `deliveryiq run start "Audit the accessibility of this repository" --workflow audit` in a clone, then `issue-triage` on issue 32.
 
 ## Limits
 

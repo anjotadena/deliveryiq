@@ -4,7 +4,7 @@ title: verification-engineer
 description: Independently verifies acceptance criteria against the running application.
 ---
 
-# `asterweave:verification-engineer`
+# `deliveryiq:verification-engineer`
 
 ## Role
 
@@ -16,7 +16,7 @@ Acts independently from the implementer, verifying observable behavior against a
 
 ## When invoked
 
-By default, at the `verify` graph node (or when `/asterweave:verify` is run standalone), unless routed to a project-specific agent.
+By default, at the `verify` graph node (or when `/deliveryiq:verify` is run standalone), unless routed to a project-specific agent.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ An acceptance matrix with `PASS`, `FAIL`, or `BLOCKED` per criterion, evidence p
 
 ## Related skills
 
-[`/asterweave:verify`](/commands/verify)
+[`/deliveryiq:verify`](/commands/verify)

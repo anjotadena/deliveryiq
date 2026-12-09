@@ -1,4 +1,4 @@
-// `asterweave` (bare): the first-launch -> working-session flow.
+// `deliveryiq` (bare): the first-launch -> working-session flow.
 //   1. interactive terminal required            (exit 2 otherwise)
 //   2. GitHub sign-in is REQUIRED               (sign-in screen; gh missing -> exit 3)
 //   3. repository: reuse repo.json, or pick     (same pickers as `repo connect`)
@@ -56,12 +56,12 @@ async function handoff(ctx, run) {
   }
 }
 
-/** Handler for bare `asterweave`. Returns the exit code. */
+/** Handler for bare `deliveryiq`. Returns the exit code. */
 export async function launchCommand(ctx) {
   if (ctx.options?.json === true) {
-    throw new UsageError("--json is not supported when launching.", { remediation: "Run `asterweave auth status --json` or `asterweave doctor --json` for machine-readable output." });
+    throw new UsageError("--json is not supported when launching.", { remediation: "Run `deliveryiq auth status --json` or `deliveryiq doctor --json` for machine-readable output." });
   }
-  if ((ctx.positionals ?? []).length > 0) throw new UsageError(`Unexpected argument '${ctx.positionals[0]}'.`, { remediation: "Usage: asterweave" });
+  if ((ctx.positionals ?? []).length > 0) throw new UsageError(`Unexpected argument '${ctx.positionals[0]}'.`, { remediation: "Usage: deliveryiq" });
   const terminal = createTerminal({ stdin: ctx.stdin, stdout: ctx.stdout, env: ctx.env });
   if (!terminal.isInteractive) throw new UsageError("interactive mode requires a TTY; use --json or a TTY terminal");
 
@@ -85,7 +85,7 @@ export async function launchCommand(ctx) {
       }));
     if (picked.interrupted) return EXIT.INTERRUPTED;
     if (picked.cancelled) {
-      throw new CliError("Sign-in cancelled; Asterweave needs a GitHub sign-in to continue.", {
+      throw new CliError("Sign-in cancelled; DeliveryIQ needs a GitHub sign-in to continue.", {
         code: "LAUNCH_CANCELLED",
         exitCode: EXIT.ERROR,
         remediation: "Run: gh auth login --web -h github.com -s repo,read:org",
@@ -121,7 +121,7 @@ export async function launchCommand(ctx) {
       throw new CliError(error.message, {
         code: error.code,
         exitCode: error.exitCode,
-        remediation: "Start asterweave inside a local clone, or run: asterweave repo connect --repo owner/name --branch main --path <clone>",
+        remediation: "Start deliveryiq inside a local clone, or run: deliveryiq repo connect --repo owner/name --branch main --path <clone>",
       });
     }
     if (picked.interrupted) return EXIT.INTERRUPTED;
@@ -136,11 +136,11 @@ export async function launchCommand(ctx) {
   if (repo.trust?.warning) warnings.push(repo.trust.warning);
   if (github.code === "GH_SCOPES_UNKNOWN") warnings.push("GitHub: token scopes could not be verified (repo, read:org)");
   if (model.status !== "ok") {
-    warnings.push(model.code === "CLAUDE_NOT_AUTHENTICATED" ? "Model provider: not signed in — run: asterweave auth login model" : `Model provider: ${model.reason}`);
+    warnings.push(model.code === "CLAUDE_NOT_AUTHENTICATED" ? "Model provider: not signed in — run: deliveryiq auth login model" : `Model provider: ${model.reason}`);
   }
   if (repo.trust && !repo.trust.trusted && hasExecutableConfig(repo.path, ctx.fs)) {
     const quoted = quoteArg(repo.path);
-    warnings.push(`Repository config not trusted — run: asterweave trust grant --path ${quoted ?? "<path>"}`);
+    warnings.push(`Repository config not trusted — run: deliveryiq trust grant --path ${quoted ?? "<path>"}`);
     // A path that cannot be quoted safely for cmd/PowerShell is never embedded in the command line.
     if (quoted === null) warnings.push("where <path> is the following path (quote this path for your shell):", repo.path);
   }

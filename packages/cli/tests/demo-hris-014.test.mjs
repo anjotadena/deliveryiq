@@ -1,5 +1,5 @@
 // The HRIS-014 fixture demo (scripts/demo-hris-014.mjs) run as a child process: every step PASSes, nothing is written outside temp
-// directories (the sentinel ASTERWEAVE_CONFIG_DIR stays empty and the REAL default user directory is unchanged), the output ends with the
+// directories (the sentinel DELIVERYIQ_CONFIG_DIR stays empty and the REAL default user directory is unchanged), the output ends with the
 // fixture-vs-live table, and the exit code follows the steps. No network, no model.
 
 import assert from "node:assert/strict";
@@ -37,11 +37,11 @@ function runDemo() {
   if (cached) return cached;
   const sentinel = tempDir("aw-demo-sentinel-");
   const realEnv = { ...process.env };
-  delete realEnv.ASTERWEAVE_CONFIG_DIR;
+  delete realEnv.DELIVERYIQ_CONFIG_DIR;
   const realUserDir = resolveUserDir({ env: realEnv });
   const before = listing(realUserDir);
   const started = Date.now();
-  const result = spawnSync(process.execPath, [SCRIPT], { env: { ...process.env, ASTERWEAVE_CONFIG_DIR: sentinel, DEMO_TIME_LIMIT_SECONDS: "170" }, encoding: "utf8", timeout: 180_000, maxBuffer: 16 * 1024 * 1024 });
+  const result = spawnSync(process.execPath, [SCRIPT], { env: { ...process.env, DELIVERYIQ_CONFIG_DIR: sentinel, DEMO_TIME_LIMIT_SECONDS: "170" }, encoding: "utf8", timeout: 180_000, maxBuffer: 16 * 1024 * 1024 });
   cached = { result, sentinel, realUserDir, before, after: listing(realUserDir), wallMs: Date.now() - started };
   return cached;
 }
@@ -80,7 +80,7 @@ test("the coverage table claims nothing as verified live", () => {
 
 test("nothing is written outside temp directories: the sentinel config dir is empty and the real user directory is unchanged", () => {
   const { sentinel, before, after: afterListing, realUserDir, result } = runDemo();
-  assert.deepEqual(readdirSync(sentinel), [], "ASTERWEAVE_CONFIG_DIR given to the child was not used");
+  assert.deepEqual(readdirSync(sentinel), [], "DELIVERYIQ_CONFIG_DIR given to the child was not used");
   assert.deepEqual(afterListing, before, `${realUserDir} changed`);
   const printed = result.stdout.match(/[A-Za-z]:\\[^\s,;]+|\/(?:tmp|var|private|home|Users)[^\s,;]*/g) ?? [];
   assert.ok(printed.length > 0);

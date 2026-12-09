@@ -1,4 +1,4 @@
-// Phase F2: `asterweave mcp add|remove` and the mutation envelope (preview, confirmation, snapshot/diff, UNEXPECTED_CHANGE, trust-after-
+// Phase F2: `deliveryiq mcp add|remove` and the mutation envelope (preview, confirmation, snapshot/diff, UNEXPECTED_CHANGE, trust-after-
 // mutation). Fake claude + isolated HOME/USERPROFILE/APPDATA/config dirs in every world: nothing real is touched.
 
 import assert from "node:assert/strict";
@@ -26,7 +26,7 @@ test("add --scope repo: exact preview, one claude call, verified single entry, r
   assert.match(result.out, /command: claude mcp add files -s project -t stdio -e 'API_KEY=\$\{MY_KEY\}' -- node server\.js/);
   assert.match(result.out, /runs in: the repository root/);
   assert.match(result.out, /repository trust: untrusted/);
-  assert.match(result.out, /asterweave trust grant --path/);
+  assert.match(result.out, /deliveryiq trust grant --path/);
   assert.deepEqual(w.calls(), [["mcp", "add", "files", "-s", "project", "-t", "stdio", "-e", "API_KEY=${MY_KEY}", "--", "node", "server.js"]]);
   const entry = readJsonFile(w.mcpFile).mcpServers.files;
   assert.deepEqual([entry.command, entry.args, entry.env], ["node", ["server.js"], { API_KEY: "${MY_KEY}" }]);
@@ -73,7 +73,7 @@ test("confirmation: a terminal asks y/N (default no); a non-terminal and --json 
 
 test("agent-context markers refuse with exit 7 even with --yes; nothing runs", async () => {
   const w = world();
-  for (const env of [{ ASTERWEAVE_RUN_ID: "r1" }, { ASTERWEAVE_SESSION_ID: "s1" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }]) {
+  for (const env of [{ DELIVERYIQ_RUN_ID: "r1" }, { DELIVERYIQ_SESSION_ID: "s1" }, { CLAUDECODE: "1" }, { CLAUDE_CODE_ENTRYPOINT: "cli" }]) {
     const result = await w.run(add("--yes"), { env });
     assert.equal(result.code, 7, JSON.stringify(env));
     assert.equal((await w.run(["remove", "files", "--scope", "repo", "--yes"], { env })).code, 7);
@@ -148,7 +148,7 @@ test("the linter's warnings are shown in the preview (unpinned npx) and an exist
 });
 
 test("UNEXPECTED_CHANGE: an extra server, a different entry, an edited settings file or adapter => exit 1, no trust, nothing reverted", async () => {
-  for (const behavior of ["extra-server", "alter-entry", "edit-settings", "edit-asterweave"]) {
+  for (const behavior of ["extra-server", "alter-entry", "edit-settings", "edit-deliveryiq"]) {
     const w = world({ behavior });
     grantTrust(w.repo, trustOpts(w));
     const result = await w.run(["add", "files", "--scope", "repo", "--yes", "--trust", "--", "node", "s.js"]);
@@ -158,7 +158,7 @@ test("UNEXPECTED_CHANGE: an extra server, a different entry, an edited settings 
     assert.equal(trusted(w), false, `${behavior}: trust was not re-granted`);
     assert.ok(existsSync(w.mcpFile), `${behavior}: the written .mcp.json is left as it is`);
     if (behavior === "edit-settings") assert.ok(readJsonFile(w.settingsFile).hooks, "the edited settings file is left as it is");
-    if (behavior === "edit-asterweave") assert.ok(existsSync(join(w.repo, ".claude", "asterweave.json")), "the adapter claude wrote is left as it is");
+    if (behavior === "edit-deliveryiq") assert.ok(existsSync(join(w.repo, ".claude", "deliveryiq.json")), "the adapter claude wrote is left as it is");
   }
   const w = world({ behavior: "extra-server" });
   await w.run(["add", "files", "--scope", "repo", "--yes", "--", "node"]);

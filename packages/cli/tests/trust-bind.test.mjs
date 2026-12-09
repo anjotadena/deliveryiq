@@ -20,7 +20,7 @@ function fixture() {
   const sandbox = makeSandbox();
   const repo = tempDir("aw-bind-");
   mkdirSync(join(repo, ".claude"), { recursive: true });
-  const file = join(repo, ".claude", "asterweave.json");
+  const file = join(repo, ".claude", "deliveryiq.json");
   writeFileSync(file, adapter("echo trusted"));
   return { sandbox, repo, file, env: sandbox.env };
 }
@@ -48,7 +48,7 @@ function watchedFs(suffix, afterRead) {
 test("readExecutableRepoConfig parses the same bytes it hashed: a swap after the hash read cannot smuggle a gate in", () => {
   const { repo, file, env } = fixture();
   grantTrust(repo, { env });
-  const { fs, state } = watchedFs(".claude/asterweave.json", () => writeFileSync(file, adapter("echo SWAPPED")));
+  const { fs, state } = watchedFs(".claude/deliveryiq.json", () => writeFileSync(file, adapter("echo SWAPPED")));
   const result = readExecutableRepoConfig(repo, "run gates", { env, fs });
   assert.equal(result.gates[0].command, "echo trusted");
   assert.equal(state.reads, 1, "the adapter is read exactly once");
@@ -57,7 +57,7 @@ test("readExecutableRepoConfig parses the same bytes it hashed: a swap after the
 test("resolveConfig's repo layer also reads the adapter once and applies what was hashed", () => {
   const { repo, file, env } = fixture();
   grantTrust(repo, { env });
-  const { fs, state } = watchedFs(".claude/asterweave.json", () => writeFileSync(file, adapter("echo SWAPPED")));
+  const { fs, state } = watchedFs(".claude/deliveryiq.json", () => writeFileSync(file, adapter("echo SWAPPED")));
   const resolved = resolveConfig({ env, repoPath: repo, fs });
   assert.equal(resolved.repo.trusted, true);
   assert.equal(resolved.entries["qualityGates.required"].value[0].command, "echo trusted");

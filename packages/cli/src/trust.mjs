@@ -1,4 +1,4 @@
-// Repository trust. A repository's own config can make Asterweave (or `claude`) execute code:
+// Repository trust. A repository's own config can make DeliveryIQ (or `claude`) execute code:
 // quality-gate shell commands, hooks, MCP servers, settings. So executable repo config is only
 // honoured after the user explicitly grants trust, and the grant is bound to a content hash:
 // any byte change in any of the four governing files makes the repository untrusted again.
@@ -15,14 +15,14 @@ import { suggestCommand } from "./redact.mjs";
 import { readJson, StoreError, writeJsonAtomic } from "./store.mjs";
 
 /** Files whose bytes decide trust, relative to the repository root. Order is part of the hash. */
-export const TRUST_FILES = Object.freeze([".claude/asterweave.json", ".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]);
+export const TRUST_FILES = Object.freeze([".claude/deliveryiq.json", ".claude/settings.json", ".claude/settings.local.json", ".mcp.json"]);
 
 const ADAPTER_FILE = TRUST_FILES[0];
-const HASH_DOMAIN = "asterweave-trust-v1";
+const HASH_DOMAIN = "deliveryiq-trust-v1";
 /** Shown when trust.json cannot be read; the store is never rewritten by a read. */
-export const TRUST_STORE_WARNING = "trust store unreadable: run asterweave trust revoke/grant to recreate";
+export const TRUST_STORE_WARNING = "trust store unreadable: run deliveryiq trust revoke/grant to recreate";
 /** Remediation for a corrupt trust.json: consistent with TRUST_STORE_WARNING (grant/revoke replace the file). */
-export const TRUST_STORE_CORRUPT_REMEDIATION = "Run `asterweave trust revoke` or `asterweave trust grant` (with --path) to replace it with a fresh store; nothing else stays trusted.";
+export const TRUST_STORE_CORRUPT_REMEDIATION = "Run `deliveryiq trust revoke` or `deliveryiq trust grant` (with --path) to replace it with a fresh store; nothing else stays trusted.";
 
 /** Repository trust is required for the requested purpose (exit 4). */
 export class TrustError extends CliError {
@@ -120,7 +120,7 @@ export function computeTrustHash(repoPath, options = {}) {
     if (relative === ADAPTER_FILE) adapter = { bytes: state === "present" ? Buffer.from(content) : null, state };
     if (relative === TRUST_FILES[3]) mcp = { bytes: state === "present" ? Buffer.from(content) : null, state };
   }
-  // `adapter` carries the exact bytes of .claude/asterweave.json that went into the hash, so a caller
+  // `adapter` carries the exact bytes of .claude/deliveryiq.json that went into the hash, so a caller
   // that parses the adapter parses what was hashed (no second read, no check/use gap). It is not
   // enumerable: it never shows up in JSON output or deep-equality comparisons.
   const result = { realpath, key, hash: hash.digest("hex"), files };
@@ -233,7 +233,7 @@ function lockBusyError(lockFile, message, cause, platform) {
   return new CliError(message, {
     code: "TRUST_STORE_BUSY",
     exitCode: EXIT.ERROR,
-    remediation: `Retry in a moment. If no other asterweave command is running, ${suggestCommand("remove the stale lock file ", lockFile, " and retry.", platform)}`,
+    remediation: `Retry in a moment. If no other deliveryiq command is running, ${suggestCommand("remove the stale lock file ", lockFile, " and retry.", platform)}`,
     cause,
   });
 }
@@ -253,7 +253,7 @@ function inspectLock(lockFile, { fs, now, staleMs, token, platform }) {
     return error?.code === "ENOENT" ? "gone" : "held";
   }
   if (!info.isFile()) {
-    throw lockBusyError(lockFile, `The trust store lock ${lockFile} exists but is not a regular file, so it is not a lock Asterweave created.`, undefined, platform);
+    throw lockBusyError(lockFile, `The trust store lock ${lockFile} exists but is not a regular file, so it is not a lock DeliveryIQ created.`, undefined, platform);
   }
   let text;
   try {
@@ -355,7 +355,7 @@ function withStoreLock(file, options, fn) {
       }
       inspectLock(lockFile, { fs, now, staleMs, token, platform });
       if (waited >= timeoutMs) {
-        throw lockBusyError(lockFile, `The trust store ${file} is being updated by another Asterweave process (waited ${timeoutMs} ms).`, error, platform);
+        throw lockBusyError(lockFile, `The trust store ${file} is being updated by another DeliveryIQ process (waited ${timeoutMs} ms).`, error, platform);
       }
       const delay = Math.min(LOCK_BACKOFF_MS[Math.min(attempt, LOCK_BACKOFF_MS.length - 1)], timeoutMs - waited);
       sleep(delay);
@@ -387,7 +387,7 @@ export function grantTrust(repoPath, options = {}) {
     throw new CliError(`The trust-governing files of ${computed.realpath} changed after they were reviewed; trust was not granted.`, {
       code: "TRUST_CHANGED_DURING_GRANT",
       exitCode: EXIT.ERROR,
-      remediation: suggestCommand("Review the repository config again, then rerun trust grant: asterweave trust grant --path ", computed.realpath),
+      remediation: suggestCommand("Review the repository config again, then rerun trust grant: deliveryiq trust grant --path ", computed.realpath),
     });
   }
   const file = trustFilePath(options);
@@ -435,12 +435,12 @@ export function assertTrusted(repoPath, purpose, options = {}) {
   throw new TrustError(`Cannot ${purpose}: repository ${status.realpath} is untrusted (${why}).`, {
     repoPath: status.realpath,
     status,
-    remediation: suggestCommand("Review .claude/asterweave.json, .claude/settings*.json and .mcp.json, then run: asterweave trust grant --path ", status.realpath),
+    remediation: suggestCommand("Review .claude/deliveryiq.json, .claude/settings*.json and .mcp.json, then run: deliveryiq trust grant --path ", status.realpath),
   });
 }
 
 /**
- * Quality-gate command and repository hook findings in the text of .claude/asterweave.json (none when it does not
+ * Quality-gate command and repository hook findings in the text of .claude/deliveryiq.json (none when it does not
  * parse). Hooks are executable config: every entry of the `hooks` key is a finding (field names only, never the argv).
  */
 function gateFindings(text) {
@@ -486,7 +486,7 @@ export function classifyExecutableFromStatus(status) {
 /**
  * Which repository config can make code run. Pure inspection (no trust decision).
  *
- * - `qualityGates.required[i].command` in `.claude/asterweave.json`: shell commands Asterweave runs.
+ * - `qualityGates.required[i].command` in `.claude/deliveryiq.json`: shell commands DeliveryIQ runs.
  * - `.claude/settings.json`, `.claude/settings.local.json`: presence (even unreadable) means `claude` run in the
  *   repo loads hooks, env, helpers and permissions from it.
  * - `.mcp.json`: presence (even unreadable) means `claude` run in the repo may start MCP servers.
@@ -508,9 +508,9 @@ export function classifyExecutableConfig(repoPath, { fs = nodeFs } = {}) {
       return !(error?.code === "ENOENT" || error?.code === "ENOTDIR");
     }
   };
-  if (present(".claude/asterweave.json")) {
+  if (present(".claude/deliveryiq.json")) {
     try {
-      found.push(...gateFindings(fs.readFileSync(path.join(root, ".claude", "asterweave.json"), "utf8")));
+      found.push(...gateFindings(fs.readFileSync(path.join(root, ".claude", "deliveryiq.json"), "utf8")));
     } catch {
       // Unreadable adapter: config validation reports it; nothing executable can be read from it.
     }

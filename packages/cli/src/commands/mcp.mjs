@@ -1,4 +1,4 @@
-// `asterweave mcp list|inspect|validate|test`.
+// `deliveryiq mcp list|inspect|validate|test`.
 //
 // list / inspect / validate only PARSE configuration (repo `.mcp.json`, the user-level Claude file, plugin `.mcp.json` files):
 // they never start a process. `mcp test` is the ONLY command that spawns a server, and only to run initialize + tools/list
@@ -6,7 +6,7 @@
 // An approval is granted ONLY by an interactive y/N prompt (stdin and stdout both a TTY, no --json). `--approve <hash>` does not
 // grant anything by itself: it is a PIN that must match the definition hash (or, after a tool-list change, the new descriptor
 // hash) and the prompt is still asked. Without a terminal the command exits 6 "approve in a terminal". It refuses (exit 7)
-// when the environment shows an agent context (ASTERWEAVE_RUN_ID, ASTERWEAVE_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*); that check is
+// when the environment shows an agent context (DELIVERYIQ_RUN_ID, DELIVERYIQ_SESSION_ID, CLAUDECODE, CLAUDE_CODE_*); that check is
 // advisory and the whole mechanism is defence in depth, not a sandbox (see website/docs/cli/policy-and-guards.md).
 // It records the discovered tools in <userDir>/mcp-approvals.json.
 //
@@ -35,10 +35,10 @@ import { ADMIN_HELP, ADD_USAGE, mcpAddCommand, mcpEnableDisable, mcpRemoveComman
 
 export const mcpCommandMeta = Object.freeze({ summary: "List, inspect, validate and test MCP server definitions", boolean: ["json", ...MCP_ADMIN_BOOLEAN], options: ["json", "approve", "source", "path", ...MCP_ADMIN_OPTIONS] });
 
-const USAGE = `Usage: asterweave mcp list [--json] | inspect <name> [--source project|user|plugin] [--json] | validate [--json] | test <name> [--source s] [--approve <definitionHash>] [--json] | ${ADD_USAGE.replace("asterweave mcp ", "")} | ${REMOVE_USAGE.replace("asterweave mcp ", "")}`;
+const USAGE = `Usage: deliveryiq mcp list [--json] | inspect <name> [--source project|user|plugin] [--json] | validate [--json] | test <name> [--source s] [--approve <definitionHash>] [--json] | ${ADD_USAGE.replace("deliveryiq mcp ", "")} | ${REMOVE_USAGE.replace("deliveryiq mcp ", "")}`;
 
 export const mcpHelpText = `${[
-  "asterweave mcp - MCP server definitions (parse-only except `test`)",
+  "deliveryiq mcp - MCP server definitions (parse-only except `test`)",
   "",
   USAGE,
   "",
@@ -92,7 +92,7 @@ function pick(c, name, ctx) {
   if (name === undefined) throw new UsageError("Missing server name.", { remediation: USAGE });
   const source = stringOption(ctx, "source", USAGE);
   const matches = c.servers.filter((server) => server.name === name && (source === undefined || server.source === source));
-  if (matches.length === 0) throw new CliError(`No MCP server named '${safe(name).slice(0, 64)}' is configured.`, { code: "MCP_NOT_FOUND", remediation: "Run `asterweave mcp list` to see the configured servers." });
+  if (matches.length === 0) throw new CliError(`No MCP server named '${safe(name).slice(0, 64)}' is configured.`, { code: "MCP_NOT_FOUND", remediation: "Run `deliveryiq mcp list` to see the configured servers." });
   if (matches.length > 1) throw new UsageError(`'${safe(name).slice(0, 64)}' is defined in ${matches.length} sources.`, { remediation: "Choose one with --source project|user|plugin (precedence between them is not verified)." });
   return matches[0];
 }
@@ -176,7 +176,7 @@ async function confirm(ctx, lines) {
 }
 
 function unavailable(error) {
-  return new CliError(`MCP server unavailable: ${safe(error.message)}`, { code: error.code, exitCode: EXIT.ERROR, remediation: error.remediation ?? "Check the server definition with `asterweave mcp inspect`." });
+  return new CliError(`MCP server unavailable: ${safe(error.message)}`, { code: error.code, exitCode: EXIT.ERROR, remediation: error.remediation ?? "Check the server definition with `deliveryiq mcp inspect`." });
 }
 
 const hexPrefix = (value) => typeof value === "string" && /^[0-9a-f]{12,64}$/i.test(value);
@@ -187,7 +187,7 @@ const envPlan = (server) => Object.entries(server.env).sort(([a], [b]) => (a < b
 async function testServer(ctx, name) {
   assertHumanContext(ctx.env, "MCP approvals");
   const approveFlag = ctx.options?.approve;
-  if (approveFlag === true) throw new UsageError("--approve needs the hash shown by `asterweave mcp inspect`.", { remediation: USAGE });
+  if (approveFlag === true) throw new UsageError("--approve needs the hash shown by `deliveryiq mcp inspect`.", { remediation: USAGE });
   if (typeof approveFlag === "string" && !hexPrefix(approveFlag)) throw new UsageError("--approve needs at least 12 hex characters of a hash.", { remediation: USAGE });
   const c = context(ctx);
   let server = pick(c, name, ctx);
@@ -196,7 +196,7 @@ async function testServer(ctx, name) {
     const status = assertTrusted(c.identity.realpath, "start repository-defined MCP servers", c.options);
     server = pick({ servers: loadMcpServers({ repoRoot: c.identity.realpath, homedir: ctx.homedir, fs: ctx.fs, projectBytes: status.mcp }).servers }, name, { options: { source: "project" } });
   }
-  if (server.problems.length > 0) throw new CliError("The server definition is invalid; run `asterweave mcp validate`.", { code: "MCP_DEFINITION_INVALID", exitCode: EXIT.CONFIG, remediation: "Run `asterweave mcp validate` for the list." });
+  if (server.problems.length > 0) throw new CliError("The server definition is invalid; run `deliveryiq mcp validate`.", { code: "MCP_DEFINITION_INVALID", exitCode: EXIT.CONFIG, remediation: "Run `deliveryiq mcp validate` for the list." });
   if (server.transport !== "stdio") throw new CliError(`Only stdio servers can be tested in this build (this one is ${server.transport}).`, { code: "MCP_TRANSPORT_UNSUPPORTED", remediation: "No process was started." });
   if (!server.enabled) throw new CliError("The server is disabled in its configuration.", { code: "MCP_DISABLED", remediation: "No process was started." });
 
@@ -218,9 +218,9 @@ async function testServer(ctx, name) {
   const canPrompt = isInteractive(ctx) && ctx.options?.json !== true;
   let fresh = false; // approved in THIS invocation for the definition (or no approval was needed)
   if (!preApproved) {
-    if (typeof approveFlag === "string" && !definitionHash.startsWith(approveFlag.toLowerCase())) throw new UsageError("--approve does not match the definition hash of this server.", { remediation: `Review it with \`asterweave mcp inspect ${safe(server.name).slice(0, 64)}\` and quote at least 12 hex characters of its definition hash.` });
+    if (typeof approveFlag === "string" && !definitionHash.startsWith(approveFlag.toLowerCase())) throw new UsageError("--approve does not match the definition hash of this server.", { remediation: `Review it with \`deliveryiq mcp inspect ${safe(server.name).slice(0, 64)}\` and quote at least 12 hex characters of its definition hash.` });
     if (!canPrompt) {
-      throw new CliError("Starting this MCP server needs an approval, and approvals are only given at an interactive terminal prompt.", { code: "APPROVAL_REQUIRED", exitCode: EXIT.APPROVAL_REQUIRED, remediation: `Approve in a terminal (no --json): asterweave mcp test ${safe(server.name).slice(0, 64)} --approve ${definitionHash.slice(0, 16)}` });
+      throw new CliError("Starting this MCP server needs an approval, and approvals are only given at an interactive terminal prompt.", { code: "APPROVAL_REQUIRED", exitCode: EXIT.APPROVAL_REQUIRED, remediation: `Approve in a terminal (no --json): deliveryiq mcp test ${safe(server.name).slice(0, 64)} --approve ${definitionHash.slice(0, 16)}` });
     }
     const answer = await confirm(ctx, [...plan, "Start it and approve the tools it lists? [y/N]"]);
     if (answer.interrupted) return EXIT.INTERRUPTED;
@@ -235,7 +235,7 @@ async function testServer(ctx, name) {
   if (!found.path) throw new CliError(found.reason === "SHELL_SHIM_ONLY" ? "The command resolves only to a .cmd/.bat shim, which is not started (no shell is used)." : "The server command was not found on PATH.", { code: "MCP_COMMAND_MISSING", remediation: found.reason === "SHELL_SHIM_ONLY" ? "Point the definition at the real executable." : "Install the server or fix its command; nothing was started." });
 
   // User and plugin servers never run in the repository: they get an empty directory of their own.
-  const neutral = server.source === "project" ? null : mkdtempSync(path.join(tmpdir(), "asterweave-mcp-"));
+  const neutral = server.source === "project" ? null : mkdtempSync(path.join(tmpdir(), "deliveryiq-mcp-"));
   const started = performance.now();
   let client;
   let info;
@@ -263,7 +263,7 @@ async function testServer(ctx, name) {
     const removed = stored.tools.filter((n) => !names.includes(n));
     const summary = `added: ${added.map((n) => safe(n).slice(0, 80)).join(", ") || "none"}; removed: ${removed.map((n) => safe(n).slice(0, 80)).join(", ") || "none"}`;
     if (!confirmed || !canPrompt) {
-      throw new CliError(`The tool list, a tool description or a tool schema changed since approval (${summary}). The approval is stale.`, { code: "APPROVAL_REQUIRED", exitCode: EXIT.APPROVAL_REQUIRED, remediation: `Review the tools, then approve in a terminal (no --json): asterweave mcp test ${safe(server.name).slice(0, 64)} --approve ${hash}` });
+      throw new CliError(`The tool list, a tool description or a tool schema changed since approval (${summary}). The approval is stale.`, { code: "APPROVAL_REQUIRED", exitCode: EXIT.APPROVAL_REQUIRED, remediation: `Review the tools, then approve in a terminal (no --json): deliveryiq mcp test ${safe(server.name).slice(0, 64)} --approve ${hash}` });
     }
     const answer = await confirm(ctx, [`MCP server '${shown.name}' changed since you approved it (${summary}).`, `New tool list: ${names.map((n) => safe(n).slice(0, 80)).join(", ") || "(none)"}`, "Approve the new tool list? [y/N]"]);
     if (answer.interrupted) return EXIT.INTERRUPTED;
@@ -283,7 +283,7 @@ async function testServer(ctx, name) {
   return EXIT.OK;
 }
 
-/** Handler for `asterweave mcp ...`. */
+/** Handler for `deliveryiq mcp ...`. */
 export async function mcpCommand(ctx) {
   const [sub, ...rest] = ctx.positionals ?? [];
   switch (sub) {

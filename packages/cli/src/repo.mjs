@@ -342,7 +342,7 @@ async function resolveWorkTree(inputPath, options) {
     throw new CliError(`${real} is not a git work tree${unsafe ? " that git considers safe" : ""}.`, {
       code: "REPO_NOT_GIT",
       exitCode: EXIT.ERROR,
-      remediation: unsafe ? suggestCommand("Review the directory, then run: git config --global --add safe.directory ", real) : "Pass an existing local clone with --path (Asterweave never clones).",
+      remediation: unsafe ? suggestCommand("Review the directory, then run: git config --global --add safe.directory ", real) : "Pass an existing local clone with --path (DeliveryIQ never clones).",
     });
   }
   try {
@@ -361,7 +361,7 @@ function readRecord(options) {
   const record = readJson(file, { fallback: null, fs: options.fs });
   if (record === null) return null;
   if (!record || typeof record !== "object" || Array.isArray(record) || !isRepositoryName(record.repository) || typeof record.branch !== "string" || !record.branch || typeof record.path !== "string" || !record.path) {
-    throw new CliError(`${file} does not contain a valid repository connection.`, { code: "REPO_RECORD_INVALID", exitCode: EXIT.ERROR, remediation: "Run `asterweave repo connect` again." });
+    throw new CliError(`${file} does not contain a valid repository connection.`, { code: "REPO_RECORD_INVALID", exitCode: EXIT.ERROR, remediation: "Run `deliveryiq repo connect` again." });
   }
   return { repository: record.repository, branch: record.branch, path: record.path, runner: "local", connectedAt: typeof record.connectedAt === "string" ? record.connectedAt : null };
 }
@@ -404,7 +404,7 @@ export async function connectRepository({ repository, branch, path: repoPath, ..
     throw new CliError(`Branch '${branch}' was not found locally or on origin in ${root}.`, {
       code: "REPO_BRANCH_NOT_FOUND",
       exitCode: EXIT.ERROR,
-      remediation: `Known branches: ${branches.slice(0, 10).join(", ") || "none"}. Run \`git fetch\` yourself if the branch is new; Asterweave never fetches.`,
+      remediation: `Known branches: ${branches.slice(0, 10).join(", ") || "none"}. Run \`git fetch\` yourself if the branch is new; DeliveryIQ never fetches.`,
     });
   }
 
@@ -430,7 +430,7 @@ export async function repoStatus(options = {}) {
     record = readRecord(options);
   } catch (error) {
     if (!(error instanceof StoreError) && error?.code !== "REPO_RECORD_INVALID") throw error;
-    return { ok: true, connected: false, warning: `The saved repository connection (${path.basename(repoFilePath(options))}) is unreadable or invalid and is treated as not connected; run \`asterweave repo connect\` to replace it.` };
+    return { ok: true, connected: false, warning: `The saved repository connection (${path.basename(repoFilePath(options))}) is unreadable or invalid and is treated as not connected; run \`deliveryiq repo connect\` to replace it.` };
   }
   if (!record) return { ok: true, connected: false };
   const base = { connected: true, repository: record.repository, branch: record.branch, path: record.path, runner: record.runner, connectedAt: record.connectedAt };

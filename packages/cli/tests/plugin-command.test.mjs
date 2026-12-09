@@ -1,4 +1,4 @@
-// `asterweave plugin list|inspect|install|uninstall|enable|disable` through runCli: isolated HOME/USERPROFILE/APPDATA, a throwing spawn,
+// `deliveryiq plugin list|inspect|install|uninstall|enable|disable` through runCli: isolated HOME/USERPROFILE/APPDATA, a throwing spawn,
 // and a fake mutation envelope (the real one is Track A's). Asserts what reaches the admin runner, what is refused before it, and
 // the plugin-specific verification.
 
@@ -36,7 +36,7 @@ test("list --json: per-scope rows, no merge, local labelled, filters, never spaw
   assert.deepEqual((await w.run(["list", "--scope", "global", "--json"], { inject: false })).json().plugins.map((p) => p.scope), ["global"]);
   assert.deepEqual((await w.run(["list", "--scope", "repo", "--json"], { inject: false })).json().plugins.map((p) => p.scope), ["repo"]);
   const text = await w.run(["list"], { inject: false });
-  assert.match(text.out, /local, not managed by asterweave/);
+  assert.match(text.out, /local, not managed by deliveryiq/);
   assert.match(text.out, /CONFLICT/);
   assert.match(text.out, /Precedence: not verified/);
 });
@@ -114,7 +114,7 @@ test("refusals happen before the envelope: ids, scope, marketplace, flags, agent
   const unknownMarket = await w.run(["install", "p@unknown", "--scope", "global", "--json"]);
   assert.equal(unknownMarket.json().error.code, "PLUGIN_MARKETPLACE_UNKNOWN");
   assert.match(unknownMarket.json().error.message, /never adds a marketplace/);
-  for (const marker of ["ASTERWEAVE_RUN_ID", "ASTERWEAVE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"]) {
+  for (const marker of ["DELIVERYIQ_RUN_ID", "DELIVERYIQ_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"]) {
     const r = await w.run(["install", "p@market", "--scope", "global", "--yes"], { env: { [marker]: "1" } });
     assert.equal(r.code, 7, marker);
   }

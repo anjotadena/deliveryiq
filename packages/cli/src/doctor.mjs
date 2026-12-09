@@ -1,4 +1,4 @@
-// `asterweave doctor`: a read-only health report over the installation, sign-in planes, user
+// `deliveryiq doctor`: a read-only health report over the installation, sign-in planes, user
 // directory, configuration and repository.
 //
 // Safety rules:
@@ -11,7 +11,7 @@
 //
 // Check ids are stable (they are part of the `--json` contract) and always appear in this order:
 //   node.version, user-dir.writable, config.valid, github.install, github.auth, github.scopes,
-//   model.claude, claude.runner, account.asterweave, repo.connection, repo.trust
+//   model.claude, claude.runner, account.deliveryiq, repo.connection, repo.trust
 
 import * as nodeFs from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -37,7 +37,7 @@ export const CHECK_IDS = Object.freeze([
   "github.scopes",
   "model.claude",
   "claude.runner",
-  "account.asterweave",
+  "account.deliveryiq",
   "repo.connection",
   "repo.trust",
 ]);
@@ -61,7 +61,7 @@ function nodeVersionCheck(nodeVersion) {
   const major = Number.parseInt(String(nodeVersion ?? "").replace(/^v/i, ""), 10);
   const remediation = `Install Node.js ${MIN_NODE_MAJOR} or newer from https://nodejs.org/ and re-run.`;
   if (!Number.isInteger(major)) return check("node.version", "FAIL", `Could not determine the Node.js version ('${nodeVersion}').`, remediation);
-  if (major < MIN_NODE_MAJOR) return check("node.version", "FAIL", `Node.js ${nodeVersion} is too old; Asterweave requires Node.js ${MIN_NODE_MAJOR} or newer.`, remediation);
+  if (major < MIN_NODE_MAJOR) return check("node.version", "FAIL", `Node.js ${nodeVersion} is too old; DeliveryIQ requires Node.js ${MIN_NODE_MAJOR} or newer.`, remediation);
   return check("node.version", "PASS", `Node.js ${String(nodeVersion).replace(/^v/i, "")} (requires ${MIN_NODE_MAJOR}+).`);
 }
 
@@ -72,12 +72,12 @@ function userDirCheck({ env, platform, homedir, fs }) {
   const dir = resolveUserDir({ env, platform, homedir });
   const p = platform === "win32" ? path.win32 : path.posix;
   const probe = p.join(dir, `.doctor-probe-${process.pid}-${randomBytes(4).toString("hex")}.tmp`);
-  const remediation = `Make ${dir} writable, or set ASTERWEAVE_CONFIG_DIR to a writable absolute directory.`;
+  const remediation = `Make ${dir} writable, or set DELIVERYIQ_CONFIG_DIR to a writable absolute directory.`;
   try {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-    fs.writeFileSync(probe, "asterweave doctor write probe\n", { flag: "wx", mode: 0o600 });
+    fs.writeFileSync(probe, "deliveryiq doctor write probe\n", { flag: "wx", mode: 0o600 });
   } catch (error) {
-    return check("user-dir.writable", "FAIL", `Cannot write to the Asterweave user directory ${dir} (${error?.code ?? messageOf(error)}).`, remediation);
+    return check("user-dir.writable", "FAIL", `Cannot write to the DeliveryIQ user directory ${dir} (${error?.code ?? messageOf(error)}).`, remediation);
   }
   try {
     fs.unlinkSync(probe);
@@ -106,14 +106,14 @@ function configCheck(options) {
         error.key && !reason.includes(error.key) ? `key '${error.key}'` : null,
         error.origin && !reason.includes(error.origin) ? `origin ${error.origin}` : null,
       ].filter(Boolean);
-      return check("config.valid", "FAIL", `${reason}${missing.length > 0 ? ` [${missing.join(", ")}]` : ""} (configuration invalid, exit code 5)`, error.remediation ?? "Fix the setting named above, then re-run `asterweave doctor`.");
+      return check("config.valid", "FAIL", `${reason}${missing.length > 0 ? ` [${missing.join(", ")}]` : ""} (configuration invalid, exit code 5)`, error.remediation ?? "Fix the setting named above, then re-run `deliveryiq doctor`.");
     }
-    return check("config.valid", "FAIL", `Configuration could not be read: ${messageOf(error)}`, "Fix or delete the file named above, then re-run `asterweave doctor`.");
+    return check("config.valid", "FAIL", `Configuration could not be read: ${messageOf(error)}`, "Fix or delete the file named above, then re-run `deliveryiq doctor`.");
   }
 }
 
 // ---------------------------------------------------------------------------------------------
-// github.* / model.claude / account.asterweave
+// github.* / model.claude / account.deliveryiq
 
 function githubChecks(probe) {
   const skip = (id, why) => check(id, "WARN", `Skipped: ${why}`);
@@ -160,16 +160,16 @@ function githubChecks(probe) {
 function modelCheck(probe) {
   if (probe.status === "ok") return check("model.claude", "PASS", probe.reason);
   // Model-provider sign-in is never a blocker (user amendment): every non-OK result is a WARN.
-  return check("model.claude", "WARN", `${probe.reason} Model sign-in is not required to start Asterweave.`, probe.remediation);
+  return check("model.claude", "WARN", `${probe.reason} Model sign-in is not required to start DeliveryIQ.`, probe.remediation);
 }
 
 // claude.runner: `claude --version` only. Not installed or too old is a WARN (the runner is optional for everything else).
 function runnerCheck(probe) {
   if (probe.status === "ok") return check("claude.runner", "PASS", probe.reason);
-  return check("claude.runner", "WARN", `${probe.reason} Needed only for 'asterweave run start'.`, probe.remediation);
+  return check("claude.runner", "WARN", `${probe.reason} Needed only for 'deliveryiq run start'.`, probe.remediation);
 }
 
-const accountCheck = () => check("account.asterweave", "PASS", "unavailable: no hosted backend configured (local sessions unaffected)");
+const accountCheck = () => check("account.deliveryiq", "PASS", "unavailable: no hosted backend configured (local sessions unaffected)");
 
 // ---------------------------------------------------------------------------------------------
 // repo.*
@@ -198,15 +198,15 @@ function repoConnectionCheck(read) {
       "repo.connection",
       "WARN",
       missing ? "repository status unavailable: repository support is not part of this build." : `repository status unavailable: ${messageOf(read.error)}`,
-      missing ? null : "Run `asterweave repo connect` to reconnect a local clone.",
+      missing ? null : "Run `deliveryiq repo connect` to reconnect a local clone.",
     );
   }
   const status = read.result;
-  if (!status.connected) return check("repo.connection", "WARN", `No repository is connected.${status.warning ? ` ${status.warning}` : ""}`, "asterweave repo connect");
+  if (!status.connected) return check("repo.connection", "WARN", `No repository is connected.${status.warning ? ` ${status.warning}` : ""}`, "deliveryiq repo connect");
   const label = `${status.repository ?? "repository"}${status.branch ? ` (${status.branch})` : ""}`;
   if (status.ok) return check("repo.connection", "PASS", `Connected: ${label} at ${status.path}.`);
   const why = status.problem === "REPO_PATH_MISSING" ? "no longer exists" : status.problem === "REPO_NOT_GIT" ? "is no longer a git work tree" : "is not usable";
-  return check("repo.connection", "FAIL", `The connected repository ${label} path ${status.path} ${why}.`, "asterweave repo connect --path <existing clone>");
+  return check("repo.connection", "FAIL", `The connected repository ${label} path ${status.path} ${why}.`, "deliveryiq repo connect --path <existing clone>");
 }
 
 function hasGoverningFile(dir, fs) {
@@ -248,7 +248,7 @@ function repoTrustCheck(target, { env, platform, homedir, fs }) {
     "repo.trust",
     "WARN",
     `Repository ${status.realpath} is untrusted (${why}); executable config found: ${summary}. Its commands and settings are not applied or run.`,
-    suggestCommand("Review the repository config, then run: asterweave trust grant --path ", status.realpath),
+    suggestCommand("Review the repository config, then run: deliveryiq trust grant --path ", status.realpath),
   );
 }
 
@@ -296,7 +296,7 @@ export async function runDoctor(options = {}) {
     try {
       fn();
     } catch (error) {
-      for (const id of ids) if (!checks.has(id)) set(check(id, "FAIL", `Check could not complete: ${messageOf(error)}`, "Re-run `asterweave doctor`; if it persists, report this as a bug."));
+      for (const id of ids) if (!checks.has(id)) set(check(id, "FAIL", `Check could not complete: ${messageOf(error)}`, "Re-run `deliveryiq doctor`; if it persists, report this as a bug."));
     }
   };
 
@@ -315,7 +315,7 @@ export async function runDoctor(options = {}) {
   const [probes, repoRead, runnerProbe] = await Promise.all([
     probeAll({ ...shared, host }).catch((error) => ({ error })),
     readRepoStatus(injectedRepoStatus, shared),
-    probeClaudeRunner(shared).catch((error) => ({ status: "warn", reason: `Check could not complete: ${messageOf(error)}`, remediation: "Re-run `asterweave doctor`." })),
+    probeClaudeRunner(shared).catch((error) => ({ status: "warn", reason: `Check could not complete: ${messageOf(error)}`, remediation: "Re-run `deliveryiq doctor`." })),
   ]);
 
   const connected = !repoRead.error && repoRead.result.connected === true;
@@ -324,7 +324,7 @@ export async function runDoctor(options = {}) {
   guard(["config.valid"], () => set(configCheck({ ...shared, repoPath: connectedUsable ? repoRead.result.path : undefined })));
 
   if (probes.error) {
-    const failure = (id) => check(id, "FAIL", `Check could not complete: ${messageOf(probes.error)}`, "Re-run `asterweave doctor`.");
+    const failure = (id) => check(id, "FAIL", `Check could not complete: ${messageOf(probes.error)}`, "Re-run `deliveryiq doctor`.");
     set(failure("github.install"), failure("github.auth"), failure("github.scopes"), check("model.claude", "WARN", `Check could not complete: ${messageOf(probes.error)}`));
   } else {
     guard(["github.install", "github.auth", "github.scopes"], () => set(...githubChecks(probes.github)));

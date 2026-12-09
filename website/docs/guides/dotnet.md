@@ -1,12 +1,12 @@
 ---
 sidebar_position: 1
 title: .NET, ASP.NET Core, WPF, Windows Forms
-description: What Asterweave applies automatically once it detects a .NET stack.
+description: What DeliveryIQ applies automatically once it detects a .NET stack.
 ---
 
 # .NET, ASP.NET Core, WPF, Windows Forms
 
-Applied only after Asterweave detects .NET. Repository rules and existing architecture always override this fallback pack.
+Applied only after DeliveryIQ detects .NET. Repository rules and existing architecture always override this fallback pack.
 
 ## Implementation
 

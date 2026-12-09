@@ -1,11 +1,11 @@
-// `asterweave session list|show|search|start|resume|fork|archive|clean|transcript`.
+// `deliveryiq session list|show|search|start|resume|fork|archive|clean|transcript`.
 //
 // A session ties a repository workspace (optionally a worktree and a run) to a title and checkpoints; the records live in
 // <userDir>/sessions/<repoDir>/<id>/ (see src/runtime/sessions.mjs). NO subcommand starts a model, a run or a runner: `start`
 // only records a session, `resume` only checks it and prints what to do next. Text output is sanitised; JSON goes through
 // stringifyJson. Errors are the CLI's usual envelope {ok:false,error:{code,message,remediation}}.
 //
-// Exit codes: 0 ok · 1 error (including a session that cannot be resumed, or written by a newer asterweave) · 2 usage
+// Exit codes: 0 ok · 1 error (including a session that cannot be resumed, or written by a newer deliveryiq) · 2 usage
 // (including `clean` without --yes when there is something to delete) · 130 interrupted.
 
 import { dirname } from "node:path";
@@ -31,10 +31,10 @@ export const sessionCommandMeta = Object.freeze({
 });
 
 const USAGE =
-  "Usage: asterweave session list [--all] [--json] | show <id> [--json] | search <text> [--json] | start [--title t] [--worktree name] [--run [runId]] [--image path]... [--json] | attach <id> <path>... [--json] | detach <id> <attachmentId> [--yes] [--json] | resume <id> [--json] | fork <id> [--title t] [--json] | archive <id> [--json] | clean [--older-than days] [--yes] [--json] | transcript <id> [--json]";
+  "Usage: deliveryiq session list [--all] [--json] | show <id> [--json] | search <text> [--json] | start [--title t] [--worktree name] [--run [runId]] [--image path]... [--json] | attach <id> <path>... [--json] | detach <id> <attachmentId> [--yes] [--json] | resume <id> [--json] | fork <id> [--title t] [--json] | archive <id> [--json] | clean [--older-than days] [--yes] [--json] | transcript <id> [--json]";
 
 export const sessionHelpText = `${[
-  "asterweave session - sessions: a repository workspace (and worktree, run) with a title and checkpoints",
+  "deliveryiq session - sessions: a repository workspace (and worktree, run) with a title and checkpoints",
   "",
   USAGE,
   "",
@@ -175,7 +175,7 @@ async function showCommand(ctx) {
     `Title      ${session.title || "(untitled)"}`,
     `Workspace  ${session.workspace}`,
     `Branch     ${session.branch ?? "-"}`,
-    `Worktree   ${session.worktree ? `${session.worktree.path} (${session.worktree.branch ?? "no branch"}${session.worktree.created ? ", created by asterweave" : ""})` : "-"}`,
+    `Worktree   ${session.worktree ? `${session.worktree.path} (${session.worktree.branch ?? "no branch"}${session.worktree.created ? ", created by deliveryiq" : ""})` : "-"}`,
     `Run        ${session.runId ?? "-"}${session.node ? ` at ${session.node}` : ""}`,
     `Goal       ${session.goal ?? "-"}`,
     `Parent     ${session.parentSessionId ?? "-"}`,
@@ -261,7 +261,7 @@ async function startCommand(ctx) {
   }
   const attached = inspectedImages.length > 0 ? attachInspected(created.session.id, inspectedImages, ctx, repo.key) : { attachments: [], duplicates: [], problem: null };
   // all or nothing: a failed attach leaves the session without images and is ONE error envelope (never a success document first)
-  if (attached.problem) throw storeProblemError(attached.problem, `The session ${created.session.id} was recorded without images; attach them later with: asterweave session attach ${created.session.id} <path>`);
+  if (attached.problem) throw storeProblemError(attached.problem, `The session ${created.session.id} was recorded without images; attach them later with: deliveryiq session attach ${created.session.id} <path>`);
   const finalSession = attached.attachments.length > 0 ? loadSession(repo.key, created.session.id, readOnly(ctx)).session : created.session;
   if (json(ctx)) write(ctx.stdout, `${stringifyJson({ ok: true, session: finalSession, worktree: worktree ? { path: worktree.path, branch: worktree.branch, created: true } : null, ...(inspectedImages.length > 0 ? { attachments: attachmentViews(attached.attachments) } : {}) })}\n`);
   else {
@@ -298,7 +298,7 @@ async function resumeCommand(ctx) {
     }),
   });
   const platform = ctx.platform ?? process.platform;
-  const nextCommand = plan.ok ? (plan.runId ? `asterweave run show ${plan.runId}` : `asterweave session show ${plan.sessionId}`) : null;
+  const nextCommand = plan.ok ? (plan.runId ? `deliveryiq run show ${plan.runId}` : `deliveryiq session show ${plan.sessionId}`) : null;
   if (json(ctx)) {
     const body = { ok: plan.ok, plan, nextCommand };
     if (!plan.ok) body.error = { code: "SESSION_NOT_RESUMABLE", message: `${plan.problems.length} problem(s) prevent resuming this session.`, remediation: plan.problems[0].remediation };
@@ -395,7 +395,7 @@ async function cleanCommand(ctx) {
         return EXIT.OK;
       }
     } else if (json(ctx)) {
-      write(ctx.stdout, `${stringifyJson({ ok: false, applied: false, error: { code: "USAGE", message: "Pass --yes to delete.", remediation: "Review the plan, then run: asterweave session clean --yes" }, plan: view, removed: [], skipped: [] })}\n`);
+      write(ctx.stdout, `${stringifyJson({ ok: false, applied: false, error: { code: "USAGE", message: "Pass --yes to delete.", remediation: "Review the plan, then run: deliveryiq session clean --yes" }, plan: view, removed: [], skipped: [] })}\n`);
       return EXIT.USAGE;
     } else {
       write(ctx.stdout, `${sanitizeLines([...previewLines, "Pass --yes to delete."])}\n`);
@@ -426,7 +426,7 @@ async function transcriptCommand(ctx) {
   const repo = await resolveRepo(ctx);
   const options = readOnly(ctx);
   const { session } = loadSession(repo.key, id, options);
-  if (session.runId === null) throw new CliError("This session has no linked run.", { code: "SESSION_NO_RUN", remediation: "Link one with `asterweave session start --run`, or use a session that has a run." });
+  if (session.runId === null) throw new CliError("This session has no linked run.", { code: "SESSION_NO_RUN", remediation: "Link one with `deliveryiq session start --run`, or use a session that has a run." });
   const loaded = loadRun(runDir(repo.key, session.runId, options), ctx.fs ? { fs: ctx.fs } : {});
   const shown = loaded.events.slice(-TRANSCRIPT_MAX).map((event) => {
     const entry = { seq: event.seq, at: scalar(event.at) ?? null, type: scalar(event.type) ?? "unknown" };
@@ -448,7 +448,7 @@ async function transcriptCommand(ctx) {
 // What session-images.mjs needs from this file.
 const imageKit = { check, USAGE, resolveRepo, readOnly, write, json, confirm, isInteractive };
 
-/** Handler for `asterweave session ...`. */
+/** Handler for `deliveryiq session ...`. */
 export async function sessionCommand(ctx) {
   const sub = (ctx.positionals ?? [])[0];
   ctx = { ...ctx, positionals: ctx.positionals ?? [] };

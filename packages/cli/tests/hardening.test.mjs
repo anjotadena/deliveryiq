@@ -52,8 +52,8 @@ test("L-1 win32: '.', empty, rooted-without-drive and drive-relative PATH entrie
 test("L-3: probeCwd fails closed (USER_DIR_UNAVAILABLE) instead of falling back to the shared temp dir", () => {
   const failing = () => { throw Object.assign(new Error("denied"), { code: "EACCES" }); };
   assert.throws(
-    () => probeCwd({ env: { ASTERWEAVE_CONFIG_DIR: join(tempDir("aw-cfg-"), "user") }, mkdir: failing }),
-    (error) => error instanceof CliError && error.code === "USER_DIR_UNAVAILABLE" && error.exitCode === EXIT.ERROR && /ASTERWEAVE_CONFIG_DIR/.test(error.remediation),
+    () => probeCwd({ env: { DELIVERYIQ_CONFIG_DIR: join(tempDir("aw-cfg-"), "user") }, mkdir: failing }),
+    (error) => error instanceof CliError && error.code === "USER_DIR_UNAVAILABLE" && error.exitCode === EXIT.ERROR && /DELIVERYIQ_CONFIG_DIR/.test(error.remediation),
   );
 });
 
@@ -63,7 +63,7 @@ test("L-3: a provider probe with an unusable user directory spawns nothing", asy
   nodeFs.writeFileSync(blocker, "x");
   const spawn = fakeSpawn((child) => child.emit("close", 0, null));
   await assert.rejects(
-    probeGithub({ env: { ASTERWEAVE_CONFIG_DIR: join(blocker, "sub"), PATH: dir }, spawn, exists: () => true }),
+    probeGithub({ env: { DELIVERYIQ_CONFIG_DIR: join(blocker, "sub"), PATH: dir }, spawn, exists: () => true }),
     (error) => error.code === "USER_DIR_UNAVAILABLE",
   );
   assert.equal(spawn.calls.length, 0);
@@ -85,11 +85,11 @@ test("store: the temporary file is opened exclusively (wx) and the result is wri
 test("config: keys such as constructor, toString and __proto__ in the user config are unknown, never resolved through Object.prototype", () => {
   const dir = tempDir("aw-cfg-");
   nodeFs.writeFileSync(join(dir, "config.json"), '{"constructor": 1, "toString": "x", "__proto__": {"runner": "cloud"}, "hasOwnProperty": true}');
-  const resolved = resolveConfig({ env: { ASTERWEAVE_CONFIG_DIR: dir } });
+  const resolved = resolveConfig({ env: { DELIVERYIQ_CONFIG_DIR: dir } });
   assert.equal(resolved.entries.runner.value, "local");
   assert.equal(resolved.entries.runner.origin, "default");
   assert.deepEqual(resolved.unknown.map((item) => item.key).sort(), ["__proto__.runner", "constructor", "hasOwnProperty", "toString"]);
   assert.equal({}.runner, undefined, "Object.prototype was not polluted");
   assert.throws(() => coerceValue("constructor", 1), (error) => error instanceof ConfigError && /Unknown configuration key/.test(error.message));
-  assert.throws(() => resolveConfig({ env: { ASTERWEAVE_CONFIG_DIR: dir }, flags: { constructor: "x" } }), ConfigError);
+  assert.throws(() => resolveConfig({ env: { DELIVERYIQ_CONFIG_DIR: dir }, flags: { constructor: "x" } }), ConfigError);
 });

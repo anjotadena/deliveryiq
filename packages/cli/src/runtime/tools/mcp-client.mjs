@@ -225,7 +225,7 @@ export function startMcpClient(server, options = {}) {
     stderr: () => safe(stderr, limits.stderrBytes),
     close,
     async initialize() {
-      const result = await request("initialize", { protocolVersion: SUPPORTED_PROTOCOLS[0], capabilities: {}, clientInfo: options.clientInfo ?? { name: "asterweave", version: "0.1.0" } });
+      const result = await request("initialize", { protocolVersion: SUPPORTED_PROTOCOLS[0], capabilities: {}, clientInfo: options.clientInfo ?? { name: "deliveryiq", version: "0.1.0" } });
       const version = result?.protocolVersion;
       if (typeof version !== "string" || !SUPPORTED_PROTOCOLS.includes(version)) {
         close();

@@ -156,7 +156,7 @@ test("attachments: staged and sent are counted apart; sent items carry the run t
   assert.match(full, /img_aaaaaaaaaaaa  staged/);
   assert.match(full, /images already sent are not sent again/);
   const compact = formatAccountingCompact(buildAccountingView({ run: { runId: "r" }, attachments: items })).join("\n");
-  assert.match(compact, /Attachments: 2 staged \(1\.1 KiB\), 1 sent; staged images go out with: asterweave run start --session <id>/);
+  assert.match(compact, /Attachments: 2 staged \(1\.1 KiB\), 1 sent; staged images go out with: deliveryiq run start --session <id>/);
   const allSent = formatAccountingCompact(buildAccountingView({ run: { runId: "r" }, attachments: [items[1]] })).join("\n");
   assert.match(allSent, /Attachments: 0 staged, 1 sent$/m, "nothing staged: no 'will be sent' hint");
   assert.deepEqual([buildAccountingView({ attachments: null }).attachments.staged, buildAccountingView({ attachments: null }).attachments.sent], [null, null]);

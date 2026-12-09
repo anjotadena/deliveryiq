@@ -1,4 +1,4 @@
-// The Asterweave guard. Pure decision logic, fail closed.
+// The DeliveryIQ guard. Pure decision logic, fail closed.
 //
 //   Decision = { decision: "allow" | "deny" | "require-approval" | "unavailable", reason, ruleId, detail }
 //
@@ -241,7 +241,7 @@ function decideMcp(input, ctx) {
   const state = Object.hasOwn(servers, input.server) ? servers[input.server] : null;
   if (state === null || typeof state !== "object") return deny("TOOL_NOT_ALLOWED", "mcp-server-unknown", "this MCP server is not configured");
   if (state.trusted !== true) {
-    return makeDecision("require-approval", "OUT_OF_POLICY_OPERATION", "mcp-server-untrusted", { ...base, message: "the repository that defines this MCP server is not trusted; run `asterweave trust grant` and `asterweave mcp test` first" });
+    return makeDecision("require-approval", "OUT_OF_POLICY_OPERATION", "mcp-server-untrusted", { ...base, message: "the repository that defines this MCP server is not trusted; run `deliveryiq trust grant` and `deliveryiq mcp test` first" });
   }
   if (typeof state.descriptorHash !== "string" || !/^[0-9a-f]{64}$/.test(state.descriptorHash)) return deny("TOOL_NOT_ALLOWED", "mcp-descriptor-missing", "the server descriptor is not known");
   // '/' separators: the redactor rewrites `name=value` shapes, and the approval target must display faithfully.

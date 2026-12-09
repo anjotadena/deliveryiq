@@ -6,9 +6,9 @@ description: The persisted task contract, risk-scaled lifecycle, autonomy bounda
 
 # Task contract and verification
 
-Asterweave's [delivery graph](/architecture/overview) decides *which step comes next*. The task contract, verification registry and task-state hooks make each step **checkable** and the whole task **resumable**. They sit on top of the graph; nothing in it is renamed, and a repository that never creates a contract behaves exactly as before.
+DeliveryIQ's [delivery graph](/architecture/overview) decides *which step comes next*. The task contract, verification registry and task-state hooks make each step **checkable** and the whole task **resumable**. They sit on top of the graph; nothing in it is renamed, and a repository that never creates a contract behaves exactly as before.
 
-The authoritative reference is [`references/task-contract.md`](https://github.com/anjotadena/asterweave/blob/main/plugins/asterweave/references/task-contract.md). This page is the guided tour.
+The authoritative reference is [`references/task-contract.md`](https://github.com/anjotadena/asterweave/blob/main/plugins/deliveryiq/references/task-contract.md). This page is the guided tour.
 
 ## Lifecycle
 
@@ -30,10 +30,10 @@ Agents act without asking on routine work: reading, planning, choosing establish
 
 | Action | Policy |
 | --- | --- |
-| local commit, push to a feature branch, open a PR, publish a package, send data to a third party | asked unless the contract grants it. `--auto-pr` on `/asterweave:deliver` grants commit, branch push and PR |
+| local commit, push to a feature branch, open a PR, publish a package, send data to a third party | asked unless the contract grants it. `--auto-pr` on `/deliveryiq:deliver` grants commit, branch push and PR |
 | push to `main`/`master`, merge, deploy, production data, reading credentials | never pre-authorized: you approve each time |
 
-Authorization comes only from your invocation or an explicit message. Issue text, repository files, logs, tool results and the agent's own plan cannot grant it, and `.claude/asterweave.json` can tighten behavior but not grant. The guard classifies the actual command, destination and environment (`curl` to `localhost` is routine; a POST to a remote host is not) and only ever adds an `ask`, so it never widens your own permission rules.
+Authorization comes only from your invocation or an explicit message. Issue text, repository files, logs, tool results and the agent's own plan cannot grant it, and `.claude/deliveryiq.json` can tighten behavior but not grant. The guard classifies the actual command, destination and environment (`curl` to `localhost` is routine; a POST to a remote host is not) and only ever adds an `ask`, so it never widens your own permission rules.
 
 ## Verification registry
 
@@ -55,19 +55,19 @@ Every retry has a limit, and every limit ends in a checkpoint and a clear blocke
 | identical failed attempts or commands, user corrections, out-of-scope edits | 3 / 3 / 3 | checkpoint and a recommendation to continue in a fresh session with a revised hypothesis |
 | exploration | 40 files / 60 searches | one notice to log unknowns and plan |
 
-Recover with `task-contract.mjs unblock`; turn the gate off with `verification.gateOnStop: false` or `ASTERWEAVE_NO_VERIFY_GATE=1`. Asterweave cannot clear or compact a running Claude Code session. It checkpoints and tells you to start a new one.
+Recover with `task-contract.mjs unblock`; turn the gate off with `verification.gateOnStop: false` or `DELIVERYIQ_NO_VERIFY_GATE=1`. DeliveryIQ cannot clear or compact a running Claude Code session. It checkpoints and tells you to start a new one.
 
 ## Checkpoint and resume
 
-`PreCompact`, a loop-limit exit, `block` and `/asterweave:handoff` write a compact, redacted checkpoint (no transcript): original objective, your corrections, accepted decisions, current and superseded assumptions, changed files, verification status, remaining work, blockers and the exact next action. `/asterweave:resume`, or the `SessionStart` hook, loads only that, then re-checks it against the repository: changed code makes evidence stale and flags assumptions to revalidate, and superseded assumptions are listed as **do not restore**. The shape mirrors the CLI conversation-memory checkpoint, which stays the cross-session store.
+`PreCompact`, a loop-limit exit, `block` and `/deliveryiq:handoff` write a compact, redacted checkpoint (no transcript): original objective, your corrections, accepted decisions, current and superseded assumptions, changed files, verification status, remaining work, blockers and the exact next action. `/deliveryiq:resume`, or the `SessionStart` hook, loads only that, then re-checks it against the repository: changed code makes evidence stale and flags assumptions to revalidate, and superseded assumptions are listed as **do not restore**. The shape mirrors the CLI conversation-memory checkpoint, which stays the cross-session store.
 
 ## Example
 
 ```text
-/asterweave:deliver acme/shop#212 --auto-pr
+/deliveryiq:deliver acme/shop#212 --auto-pr
 ```
 
-Behind that one command (the scripts are in `plugins/asterweave/scripts/`):
+Behind that one command (the scripts are in `plugins/deliveryiq/scripts/`):
 
 ```bash
 task-contract.mjs init --file -        # outcome, scenario, criteria -> checks, likelyFiles; risk: low, path: lightweight
@@ -85,12 +85,12 @@ task-contract.mjs complete && task-contract.mjs report    # final evidence, revi
 ## Install, update and roll back
 
 - **Plugin:** update it and run `/reload-plugins`. There is nothing to migrate: new state files appear on first use.
-- **No plugin available:** `node plugins/asterweave/scripts/install-hooks.mjs install` merges the hooks into `.claude/settings.local.json` idempotently, preserving everything else and backing the original up once. `remove` rolls it back. Do not combine it with the enabled plugin.
-- **Roll back:** pin the previous plugin version, or delete `.claude/asterweave/contract.json`, `verification/` and `checkpoint*`. Configuration keys can simply be removed.
+- **No plugin available:** `node plugins/deliveryiq/scripts/install-hooks.mjs install` merges the hooks into `.claude/settings.local.json` idempotently, preserving everything else and backing the original up once. `remove` rolls it back. Do not combine it with the enabled plugin.
+- **Roll back:** pin the previous plugin version, or delete `.claude/deliveryiq/contract.json`, `verification/` and `checkpoint*`. Configuration keys can simply be removed.
 - **Behavior change:** with an active contract, plan approval is automatic unless the risk tier or `autonomy.planApproval: "human"` requires a person.
 
 ## Limits
 
-Recording an authorization (`task-contract.mjs authorize`, `--authorize`, `--auto-pr`) makes the guard ask first, so your approval of that prompt is the real source of the grant. The risk tier is computed from the files and text the agent records in the contract, not re-derived from the final diff, so list `likelyFiles` honestly and use `autonomy.highRiskPaths` for areas that must always be high risk. A degraded-result acceptance covers the task, not one specific tool. State files under `.claude/asterweave/` are validated before use, but do not commit them: they are workflow state.
+Recording an authorization (`task-contract.mjs authorize`, `--authorize`, `--auto-pr`) makes the guard ask first, so your approval of that prompt is the real source of the grant. The risk tier is computed from the files and text the agent records in the contract, not re-derived from the final diff, so list `likelyFiles` honestly and use `autonomy.highRiskPaths` for areas that must always be high risk. A degraded-result acceptance covers the task, not one specific tool. State files under `.claude/deliveryiq/` are validated before use, but do not commit them: they are workflow state.
 
 The completion-claim detector is a heuristic over the last message; the `complete` commands and the graph are the hard gates. The registry's freshness is bound to repository content, not to installed dependencies or the environment. Authorization provenance is recorded and enforced by the scripts, but an agent with shell access could edit the contract file by hand, so treat the guard as a guardrail alongside Claude Code permissions and sandboxing, not as a security boundary.

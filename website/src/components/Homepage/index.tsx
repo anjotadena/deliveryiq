@@ -9,7 +9,7 @@ import styles from './styles.module.css';
 
 const FLOW_STEPS = [
   'Developer',
-  'Asterweave',
+  'DeliveryIQ',
   'Repository context',
   'Specs',
   'Agents + skills',
@@ -28,17 +28,17 @@ const CAPABILITIES: {title: string; description: string}[] = [
 ];
 
 function HomepageHeader() {
-  const logoUrl = useBaseUrl('img/asterweave.png');
+  const logoUrl = useBaseUrl('img/deliveryiq.png');
   return (
     <header className={clsx('hero hero--primary', styles.heroBanner)}>
       <div className="container">
-        <img src={logoUrl} alt="Asterweave" className={styles.logo} />
+        <img src={logoUrl} alt="DeliveryIQ" className={styles.logo} />
         <Heading as="h1" className="hero__title">
-          Asterweave
+          DeliveryIQ
         </Heading>
         <p className="hero__subtitle">Reusable agentic software delivery for Claude Code.</p>
         <p className={styles.positioning}>
-          Define the goal. Asterweave understands the repository, coordinates specialized agents,
+          Define the goal. DeliveryIQ understands the repository, coordinates specialized agents,
           implements the change, verifies it, and drives delivery to a pull request — pausing for
           your approval at the decisions that are still yours to make.
         </p>
@@ -89,7 +89,7 @@ function CapabilitiesSection() {
     <section className={styles.sectionAlt}>
       <div className="container">
         <Heading as="h2" className={styles.sectionTitle}>
-          What Asterweave is
+          What DeliveryIQ is
         </Heading>
         <p className={styles.sectionSubtitle}>Not full autonomy where human approval is still required — deliberate, verifiable delivery.</p>
         <div className={styles.capGrid}>
@@ -118,15 +118,15 @@ function QuickStartSection() {
         <div className={styles.quickStartGrid}>
           <div className={styles.quickStartStep}>
             <h3>1. Align your repository</h3>
-            <CodeBlock language="text">{'/asterweave:scaffold'}</CodeBlock>
+            <CodeBlock language="text">{'/deliveryiq:scaffold'}</CodeBlock>
             <p>
               Reads your code, tests, and CI, then proposes an evidence-backed <code>CLAUDE.md</code>,{' '}
-              <code>.claude/rules/</code>, and <code>.claude/asterweave.json</code> for your approval.
+              <code>.claude/rules/</code>, and <code>.claude/deliveryiq.json</code> for your approval.
             </p>
           </div>
           <div className={styles.quickStartStep}>
             <h3>2. Deliver a work item</h3>
-            <CodeBlock language="text">{'/asterweave:deliver owner/repository#123'}</CodeBlock>
+            <CodeBlock language="text">{'/deliveryiq:deliver owner/repository#123'}</CodeBlock>
             <p>
               Analyzes, plans, implements, tests, verifies, reviews, and opens a pull request —
               pausing for your approval before push/PR unless invoked with <code>--auto-pr</code>.

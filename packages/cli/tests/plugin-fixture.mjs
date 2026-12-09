@@ -1,5 +1,5 @@
 // Shared helpers for the plugin tests (not a test file). Every world uses temp HOME / USERPROFILE / APPDATA / config dirs: nothing
-// touches the real ~/.claude or %APPDATA%\asterweave. The fake mutation envelope applies `claude plugin ...` to fixture files the way
+// touches the real ~/.claude or %APPDATA%\deliveryiq. The fake mutation envelope applies `claude plugin ...` to fixture files the way
 // the (UNVERIFIED) real tool is assumed to, so the plugin-specific snapshot/verify pair is exercised end to end without any claude.
 
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -79,7 +79,7 @@ export function fakeMutation(world, { mode = "normal" } = {}) {
       const after = request.snapshot();
       const verdict = request.verify(before, after);
       if (!verdict.ok) throw new CliError(`UNEXPECTED_CHANGE: ${verdict.problems.join("; ")}`, { code: "UNEXPECTED_CHANGE", exitCode: 1, remediation: "Review with git diff." });
-      return { ok: true, command: ["claude", ...request.args], verified: true, trust: { state: request.scope === "repo" ? "untrusted" : "not applicable", remediation: request.scope === "repo" ? "asterweave trust grant" : undefined }, exitCode: request.scope === "repo" ? 4 : 0 };
+      return { ok: true, command: ["claude", ...request.args], verified: true, trust: { state: request.scope === "repo" ? "untrusted" : "not applicable", remediation: request.scope === "repo" ? "deliveryiq trust grant" : undefined }, exitCode: request.scope === "repo" ? 4 : 0 };
     },
   };
 }
@@ -92,7 +92,7 @@ export function world({ mode, marketplaces = { market: { source: { source: "gith
   const appdata = tempDir("aw-plug-appdata-");
   if (marketplaces) writeJson(join(home, ".claude", "plugins", "known_marketplaces.json"), marketplaces);
   const mutation = fakeMutation({ home, repo }, { mode });
-  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), HOME: home, USERPROFILE: home, APPDATA: appdata, ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), HOME: home, USERPROFILE: home, APPDATA: appdata, DELIVERYIQ_CONFIG_DIR: userDir };
   const registryFor = (injected) => new Map([["plugin", { handler: (ctx) => pluginCommand({ ...ctx, ...(injected ? { mutation: injected } : {}) }), summary: pluginCommandMeta.summary, boolean: [...pluginCommandMeta.boolean], options: [...pluginCommandMeta.options], hidden: false }]]);
   const run = async (argv, { env: extraEnv, inject = true, io } = {}) => {
     const out = sink();
@@ -106,7 +106,7 @@ export function world({ mode, marketplaces = { market: { source: { source: "gith
 
 /**
  * A world that runs the REAL admin runner and mutation envelope against the scripted fake claude (admin mode). `behavior` is the fake's
- * (ok | fail | hang | edit-settings | edit-asterweave | ...). `calls()` is the argv log of every claude call.
+ * (ok | fail | hang | edit-settings | edit-deliveryiq | ...). `calls()` is the argv log of every claude call.
  */
 export function realWorld(behavior = "ok", { marketplaces = { market: {}, other: {} } } = {}) {
   const repo = tempDir("aw-penv-repo-");
@@ -121,7 +121,7 @@ export function realWorld(behavior = "ok", { marketplaces = { market: {}, other:
   writeFileSync(join(home, ".claude", "plugins", "known_marketplaces.json"), JSON.stringify(marketplaces));
   mkdirSync(join(repo, ".claude"), { recursive: true });
   writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify({ permissions: { allow: [] } }));
-  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), HOME: home, USERPROFILE: home, APPDATA: appdata, ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), HOME: home, USERPROFILE: home, APPDATA: appdata, DELIVERYIQ_CONFIG_DIR: userDir };
   const claude = { claudePath: process.execPath, claudeArgs: [FAKE_CLAUDE, "--fake-scenario", scenarioFile] };
   const registry = new Map([["plugin", { handler: (ctx) => pluginCommand({ ...ctx, claude }), summary: pluginCommandMeta.summary, boolean: [...pluginCommandMeta.boolean], options: [...pluginCommandMeta.options], hidden: false }]]);
   const run = async (argv, { stdin, stdout, stderr, io } = {}) => {

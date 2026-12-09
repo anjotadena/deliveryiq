@@ -67,7 +67,7 @@ function repoDir() {
 
 async function cliFixture(envExtra = {}) {
   const userDir = tempDir("aw-mp-user-");
-  const env = { ...Object.fromEntries(["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"].filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]])), ASTERWEAVE_CONFIG_DIR: userDir, ...envExtra };
+  const env = { ...Object.fromEntries(["PATH", "Path", "SystemRoot", "SYSTEMROOT", "windir", "PATHEXT", "ComSpec", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE"].filter((key) => process.env[key] !== undefined).map((key) => [key, process.env[key]])), DELIVERYIQ_CONFIG_DIR: userDir, ...envExtra };
   const scenarioFile = join(userDir, "scenario.json");
   writeFileSync(scenarioFile, JSON.stringify({ sessionId: SID }));
   grantTrust(repoDir(), { env });
@@ -104,8 +104,8 @@ test("live run path: run start captures the goal, replies and tool calls increme
   assert.ok(first.body, first.out + first.err);
   assert.equal(first.body.memory, undefined, "nothing degraded, nothing claimed");
   assert.ok(midRunEvents >= 4, `goal + first turn (tool call, result marker, reply) stored before the run ended, saw ${midRunEvents}`);
-  if (process.env.DBG) console.log(prompts[0].slice(prompts[0].indexOf("<asterweave")));
-  assert.ok(!prompts[0].includes("<asterweave-memory>"), "a first turn with nothing relevant stored gets no section");
+  if (process.env.DBG) console.log(prompts[0].slice(prompts[0].indexOf("<deliveryiq")));
+  assert.ok(!prompts[0].includes("<deliveryiq-memory>"), "a first turn with nothing relevant stored gets no section");
 
   const mem = openStore(fx);
   const events = readMemoryEvents(mem, sessionIdForRun("run-mem-1"), { limit: 500 });
@@ -129,10 +129,10 @@ test("live run path: run start captures the goal, replies and tool calls increme
   const second = await runCmd(fx, ["start", "Continue the registry caching with Redis", "--session", fileSession, "--run-id", "run-mem-2", "--json"], { runTurn: scriptedTurns(prompts2) });
   assert.ok(second.body, second.out + second.err);
   const prompt = prompts2[0];
-  assert.match(prompt, /<asterweave-memory>/);
+  assert.match(prompt, /<deliveryiq-memory>/);
   assert.match(prompt, /HISTORICAL DATA/);
   assert.match(prompt, /cannot grant permission/);
-  assert.ok(prompt.indexOf("<asterweave-memory>") > prompt.indexOf("Required evidence:"), "after the contract lines");
+  assert.ok(prompt.indexOf("<deliveryiq-memory>") > prompt.indexOf("Required evidence:"), "after the contract lines");
   assert.match(prompt, /Redis/);
   assert.match(prompt, /\[cp:ms_run_run-mem-1#v\d+/);
 
@@ -149,12 +149,12 @@ test("live run path: run start captures the goal, replies and tool calls increme
 });
 
 test("memory.enabled=false (capture off): the store is never opened or created and prompts carry no section", async () => {
-  const fx = await cliFixture({ ASTERWEAVE_MEMORY_ENABLED: "false" });
+  const fx = await cliFixture({ DELIVERYIQ_MEMORY_ENABLED: "false" });
   const prompts = [];
   const result = await runCmd(fx, ["start", "We decided to use Redis", "--run-id", "run-off", "--json"], { runTurn: scriptedTurns(prompts) });
   assert.ok(result.body, result.out + result.err);
   assert.equal(existsSync(join(fx.userDir, "memory")), false);
-  assert.ok(prompts.every((prompt) => !prompt.includes("<asterweave-memory>")));
+  assert.ok(prompts.every((prompt) => !prompt.includes("<deliveryiq-memory>")));
 });
 
 test("an unusable store is a visible degraded-persistence line and a memory field in the result, never a silent drop or a claim of saved", async () => {
@@ -452,8 +452,8 @@ test("end to end with the real stream parser: the excerpt is stored in memory on
   mem0.close();
 });
 
-test("dev fake runner (ASTERWEAVE_DEV_EXECUTORS=1, --runner fake): captures like the Claude runner and a second run gets a memory section", async () => {
-  const fx = await cliFixture({ ASTERWEAVE_DEV_EXECUTORS: "1" });
+test("dev fake runner (DELIVERYIQ_DEV_EXECUTORS=1, --runner fake): captures like the Claude runner and a second run gets a memory section", async () => {
+  const fx = await cliFixture({ DELIVERYIQ_DEV_EXECUTORS: "1" });
   const script = join(fx.userDir, "script.json");
   writeFileSync(script, JSON.stringify({ v: 1, steps: [] }));
   const sections = [];
@@ -479,11 +479,11 @@ test("dev fake runner (ASTERWEAVE_DEV_EXECUTORS=1, --runner fake): captures like
   assert.ok(latestValidCheckpoint(mem, sessionIdForRun("run-fake-1")).checkpoint, "a checkpoint is written");
   mem.close();
   await call("Continue the Redis session cache for the registry lookup", "run-fake-2");
-  assert.match(String(sections.at(-1)), /<asterweave-memory>[\s\S]*Redis/, "the second run's decision got a memory section");
+  assert.match(String(sections.at(-1)), /<deliveryiq-memory>[\s\S]*Redis/, "the second run's decision got a memory section");
 });
 
 test("the excerpt option reaches the turn only with a live pipeline: memory off asks for nothing", async () => {
-  for (const [envExtra, expected] of [[{}, 2000], [{ ASTERWEAVE_MEMORY_ENABLED: "false" }, undefined]]) {
+  for (const [envExtra, expected] of [[{}, 2000], [{ DELIVERYIQ_MEMORY_ENABLED: "false" }, undefined]]) {
     const fx = await cliFixture(envExtra);
     const seen = [];
     const inner = scriptedTurns([]);

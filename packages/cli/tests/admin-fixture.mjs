@@ -1,6 +1,6 @@
-// Shared world for the Phase F2 admin tests (not a test file). EVERY world isolates HOME / USERPROFILE / APPDATA / ASTERWEAVE_CONFIG_DIR in
+// Shared world for the Phase F2 admin tests (not a test file). EVERY world isolates HOME / USERPROFILE / APPDATA / DELIVERYIQ_CONFIG_DIR in
 // temp directories and runs the fake claude (tests/fixtures/fake-claude.mjs, admin mode): the real ~/.claude, ~/.claude.json and
-// %APPDATA%\asterweave are never touched, and no real claude is ever started.
+// %APPDATA%\deliveryiq are never touched, and no real claude is ever started.
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -38,7 +38,7 @@ export function world({ behavior = "ok", mcpServers, settings, extraScenario = {
   scenario();
   if (mcpServers) writeFileSync(join(repo, ".mcp.json"), JSON.stringify({ mcpServers }, null, 2));
   if (settings) { mkdirSync(join(repo, ".claude"), { recursive: true }); writeFileSync(join(repo, ".claude", "settings.json"), JSON.stringify(settings, null, 2)); }
-  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), HOME: home, USERPROFILE: home, APPDATA: appdata, ASTERWEAVE_CONFIG_DIR: userDir };
+  const env = { PATH: process.env.PATH ?? process.env.Path ?? "", ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}), HOME: home, USERPROFILE: home, APPDATA: appdata, DELIVERYIQ_CONFIG_DIR: userDir };
   const claude = { claudePath: process.execPath, claudeArgs: [FAKE_CLAUDE, "--fake-scenario", scenarioFile] };
   const registry = () => new Map([["mcp", { handler: (ctx) => mcpCommand({ ...ctx, claude }), summary: mcpCommandMeta.summary, boolean: [...mcpCommandMeta.boolean], options: [...mcpCommandMeta.options], hidden: false }]]);
   const run = async (argv, extra = {}) => {
