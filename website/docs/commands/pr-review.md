@@ -10,7 +10,7 @@ description: Review a diff or pull request and report prioritized, actionable fi
 
 Review a diff or pull request and report prioritized, actionable findings with file references, evidence, impact and a suggested resolution.
 
-Aliases: `/deliveryiq:review-pr`.
+Other names: `review-pr`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:pr-review`.
 
 ## Syntax
 
@@ -43,4 +43,4 @@ findings by severity with file:line, evidence, impact, suggested resolution; ver
 - Stops when: verdict given.
 - Follow-up skills: bug-fix, feature-implement, pr-prepare.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

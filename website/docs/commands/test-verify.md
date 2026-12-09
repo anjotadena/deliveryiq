@@ -10,7 +10,7 @@ description: Validate a change or investigate a failing check.
 
 Validate a change or investigate a failing check. Runs the appropriate checks, reports actual results, attributes failures, and states unresolved limitations.
 
-Aliases: `/deliveryiq:verify-change`.
+Other names: `verify-change`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:test-verify`.
 
 ## Syntax
 
@@ -43,4 +43,4 @@ checks run with real results, failure attribution (pre-existing or introduced), 
 - Stops when: a check cannot run (report it as blocked, not passed).
 - Follow-up skills: bug-fix, feature-implement, pr-review.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

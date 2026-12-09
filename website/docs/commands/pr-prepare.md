@@ -10,7 +10,7 @@ description: Prepare a contribution for maintainer review.
 
 Prepare a contribution for maintainer review. Produces a focused diff, commits where authorized, a PR title and body, issue linkage and a validation summary, without publishing.
 
-Aliases: `/deliveryiq:prepare-pr`, `/deliveryiq:contribution-package`.
+Other names: `prepare-pr`, `contribution-package`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:pr-prepare`.
 
 ## Syntax
 
@@ -43,4 +43,4 @@ focused diff summary, commits where authorized, PR title and body, issue linkage
 - Stops when: package written locally; publishing needs the submit-pr skill and authorization.
 - Follow-up skills: submit-pr.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

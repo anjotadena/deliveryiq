@@ -69,6 +69,33 @@ claude "/deliveryiq:handoff resume --task <slug>"
 /deliveryiq:doctor
 ```
 
+**See how DeliveryIQ fits this repository's existing `.claude` setup (read-only)**
+
+```text
+/deliveryiq:audit
+/deliveryiq:status
+```
+
+**Let DeliveryIQ improve the configuration it manages, or provision domain experts**
+
+```text
+/deliveryiq:sync --grant enhance create,managed
+/deliveryiq:sync
+```
+
+**Write or update documentation**
+
+```text
+/deliveryiq:doc-coauthoring update <what changed, for whom>
+/deliveryiq:doc-coauthoring audit
+```
+
+**Move a repository from the Asterweave layout**
+
+```text
+/deliveryiq:sync --migrate
+```
+
 **Learn from a finished or blocked workflow**
 
 ```text
@@ -76,7 +103,7 @@ claude "/deliveryiq:handoff resume --task <slug>"
 ```
 
 :::note
-There is no separate `bootstrap`, `analyze-user-story`, `security-review`, or `resolve-pr-comments` command — use `scaffold`, `analyze`/`challenge`, `review`, and `deliver`/`resume` respectively. See the [command overview](/commands/overview).
+There is no separate `bootstrap`, `analyze-user-story`, `security-review`, or `resolve-pr-comments` command — use `init`, `analyze`/`challenge`, `review`, and `deliver`/`resume` respectively. See the [command overview](/commands/overview).
 :::
 
 ## Related

@@ -10,7 +10,7 @@ description: Build a requested feature or satisfy defined acceptance criteria, i
 
 Build a requested feature or satisfy defined acceptance criteria, integrated with the existing architecture and verified against each criterion.
 
-Aliases: `/deliveryiq:implement-feature`, `/deliveryiq:add-feature`.
+Other names: `implement-feature`, `add-feature`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:feature-implement`.
 
 ## Syntax
 
@@ -43,4 +43,4 @@ integrated implementation, tests, per-criterion verification.
 - Stops when: the change needs an unapproved dependency, schema migration or public API break; attempt or cost limit reached.
 - Follow-up skills: test-verify, pr-review, pr-prepare.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

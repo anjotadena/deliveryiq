@@ -10,6 +10,19 @@ DeliveryIQ ships no HR, finance, healthcare or retail experts. It works out whic
 
 You don't run anything by hand before a delivery. `/deliveryiq:deliver` runs domain consultation inside its `challenge` stage, `/deliveryiq:audit` reports coverage, `/deliveryiq:sync` provisions or retires experts within your grant, and `/deliveryiq:status` shows the current state.
 
+```mermaid
+flowchart LR
+    D[Discover<br/>domain-intel discover] --> E[Assess<br/>domain-intel assess]
+    E --> R[Resolve a provider<br/>project, plugin or consult]
+    R --> A[Activate<br/>domain-intel route + brief]
+    A --> V{Verdict with<br/>cited evidence}
+    V -->|PASS / PASS_WITH_ASSUMPTIONS| L[Learn<br/>accepted rules in docs/domains]
+    V -->|BLOCKED| H([Delivery halts])
+    L -.->|you accept, docs change,<br/>next run rediscovers| D
+```
+
+Only confirmed domains are consulted or get an expert. Each expert is read-only and gets one consultation per task, at most one resolution round and at most one revalidation. The dashed edge is human-gated: an expert's recommendation is not a stakeholder decision until someone accepts it.
+
 ## 1. Discover
 
 A candidate domain is a word the repository uses repeatedly. For each candidate DeliveryIQ records which independent kinds of evidence it has: directories, code file names, contracts (schema, migrations, API definitions), tests, and documentation headings.

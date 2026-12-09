@@ -72,6 +72,24 @@ description: The vocabulary DeliveryIQ documentation uses, defined precisely.
 **What it is not:** Not a way to bypass a gate — routing can only add checks or narrow permissions, never remove approval, evidence, testing, verification, review, security, or Git-safety requirements.
 **Example:** Routing `implement` to a repository's `payments-implementer` agent for a payments-domain change.
 
+## Capability resolution and integration modes
+
+**What it is:** DeliveryIQ asks for a *capability* (security review, implementation, business validation…) rather than a fixed agent, and resolves it in order: the provider configured in `.claude/deliveryiq.json`, then a suitable existing project or user agent, then DeliveryIQ's own, then a one-off consultation. What DeliveryIQ may change in your configuration is set by the lower of the repository's `integration.mode` ceiling and your own local grant. See [Integration modes](/repositories/integration-modes) and [Your `.claude` directory](/repositories/claude-directory).
+**What it is not:** Not a reason to replace your agents. A file you edited is yours; repository content can lower what DeliveryIQ may do but never raise it.
+**Example:** A repository whose own `security-auditor` agent describes security review gets that agent for the capability; pin it with `capabilities.security-review.agent` to make the choice explicit.
+
+## Domain intelligence
+
+**What it is:** Discovery of the business domains a repository actually has, graded by evidence (structure, code, contracts, tests, documentation), and consultation of a read-only domain expert only when a task changes business behavior in a confirmed domain. See [Domain intelligence](/repositories/domain-intelligence).
+**What it is not:** Not a library of industry experts. Nothing ships for HR, finance or healthcare; an expert's recommendation is not a stakeholder decision.
+**Example:** A payroll-rule change consults the repository's payroll expert once in `challenge`; a CSS fix in the same module consults nobody.
+
+## Documentation impact
+
+**What it is:** At the end of `implement`, DeliveryIQ lists the documentation a change affects (public API, database, configuration, deployment, security, user-facing behavior, CLI, dependencies), and [`/deliveryiq:doc-coauthoring`](/commands/doc-coauthoring) writes it with each claim labeled by its evidence and review scaled to risk (none for low, one reviewer for medium, up to two for high, plus human approval for critical).
+**What it is not:** Not a documentation generator that runs on every change. No affected documentation means no documentation step.
+**Example:** Adding a configuration key flags the configuration reference; fixing a typo in a README gets no reviewer.
+
 ## Verification gate (evidence)
 
 **What it is:** The requirement that every node's exit claim be backed by an environment-grounded [evidence record](/architecture/overview#evidence) — a command, its result, and an artifact reference — not a model's summary.

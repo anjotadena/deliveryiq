@@ -10,7 +10,7 @@ description: Fix a defect, regression, crash, incorrect output or broken workflo
 
 Fix a defect, regression, crash, incorrect output or broken workflow given an issue URL or number, a symptom, a failing test, a stack trace or a local reproduction. Reproduces, finds the root cause, makes the smallest complete fix, adds regression coverage and verifies.
 
-Aliases: `/deliveryiq:fix-bug`, `/deliveryiq:bugfix`, `/deliveryiq:fix-issue`.
+Other names: `fix-bug`, `bugfix`, `fix-issue`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:bug-fix`.
 
 ## Syntax
 
@@ -46,4 +46,4 @@ reproduction record, root cause, focused fix, regression test, verification evid
 - Stops when: reproduction impossible and no other evidence, attempt or cost limit reached, fix needs an unapproved dependency, migration or public API change.
 - Follow-up skills: test-verify, pr-review, pr-prepare.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
