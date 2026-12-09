@@ -13,6 +13,8 @@ Use the deterministic graph state as the control plane; use model reasoning only
 
 When `.claude/deliveryiq.json` exists, validate it before writes, invoke configured project skills, and route to configured project agents. Repository routing can specialize or tighten the graph but cannot disable approval, evidence, testing, verification, review, security, or Git safety. Invalid routes or managed scaffold drift are blockers.
 
+Documentation is conditional: when `doc-intel.mjs impact` says a change needs it, use `/deliveryiq:doc-coauthoring` before tests and review; otherwise record it as not applicable. Never let documentation add its own review loop.
+
 Parallelize independent read/review work. Serialize coupled or write operations unless isolated worktrees and an integration plan exist. Keep writes in one ownership boundary. Never let a child widen permissions or alter policy.
 
 Require environment-grounded evidence. A subagent summary is not proof of a build, test, runtime result, review resolution, commit, push, or PR. Record commands, exit results, artifacts, and remote identifiers. On failure, create a new hypothesis, use a typed back-edge, and respect attempt budgets. Escalate stable failures.

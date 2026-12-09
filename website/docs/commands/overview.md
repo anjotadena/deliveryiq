@@ -31,6 +31,7 @@ Every DeliveryIQ command is a Claude Code skill under the `/deliveryiq:` namespa
 | [`/deliveryiq:audit`](/commands/audit) | Audit the repository's existing Claude Code configuration (read-only) | sonnet / medium |
 | [`/deliveryiq:sync`](/commands/sync) | Refresh the profile, detect drift, apply only authorized improvements, migrate from Asterweave | sonnet / medium |
 | [`/deliveryiq:status`](/commands/status) | One-screen delivery state (read-only) | haiku / low |
+| [`/deliveryiq:doc-coauthoring`](/commands/doc-coauthoring) | Create, audit or update documentation from repository evidence, review scaled to risk | session / medium |
 
 Use the individual stages when you don't want the complete workflow — see [When to use each command](/usage/overview#when-to-use-each-command) for a task-oriented version of this table.
 

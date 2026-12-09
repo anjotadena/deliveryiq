@@ -23,7 +23,7 @@ const STOP = new Set(("src source app apps lib libs library common shared core u
 
 const tokenize = (text) => text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 export const stem = (word) => (word.length > 4 && word.endsWith("ies") ? `${word.slice(0, -3)}y` : word.length > 4 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word);
-const meaningful = (text) => [...new Set(tokenize(text).filter((word) => word.length >= 4 && !STOP.has(word) && !/^\d+$/.test(word)).map(stem))];
+export const meaningful = (text) => [...new Set(tokenize(text).filter((word) => word.length >= 4 && !STOP.has(word) && !/^\d+$/.test(word)).map(stem))];
 
 function list(directory) {
   try {

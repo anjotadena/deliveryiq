@@ -40,6 +40,10 @@ Scopes: `create`, `managed`, `user-owned`, `remove`. The repository's `integrati
 
 `verification-registry.mjs` binds each result to a hash of the code it verified. By default any change invalidates every result. A check may declare `inputs` globs in the adapter (`qualityGates.required[].inputs`); its result then stays valid across edits to other files. Dependency manifests, lockfiles, the adapter and the check's own command always invalidate it, and changing the declared globs invalidates it. Reviewers evaluate recorded evidence; they do not rerun an equivalent check on an unchanged tree. Required CI checks still run on the pushed commit; local evidence never substitutes for them. **script**
 
+## Documentation, only when a change needs it
+
+`doc-intel.mjs impact` decides from the diff whether documentation must change: a public contract, database, configuration, deployment, security, CLI or user-facing surface moved, or an existing document cites a changed file. Internal refactors, tests, styles, lockfiles and documentation-only diffs need nothing more. When it is needed, `deliver` runs `/deliveryiq:doc-coauthoring` in update mode at the end of `implement`, so the documentation is in the diff that tests and reviewers already examine and never adds a review loop of its own. Standalone requests go straight to the skill; `doc-intel.mjs classify` sizes them (document type, audience, risk tier low/medium/high/critical, review cycles 0/1/2/2, reviewers resolved like any other capability) and `doc-intel.mjs check` blocks broken links, credential-shaped values and broken diagrams. No application test suite runs for documentation. **script** sizes and checks; **instruction** writes and reviews.
+
 ## What is not verified
 
 Routing and capability matching are keyword and structure heuristics. They are evidence for a decision, not the decision: confirm a low-confidence finding by reading the files. Whether a model follows the bounded-collaboration and orchestrator rules is not measured by any test here.
