@@ -8,7 +8,7 @@ description: The persisted task contract, risk-scaled lifecycle, autonomy bounda
 
 DeliveryIQ's [delivery graph](/architecture/overview) decides *which step comes next*. The task contract, verification registry and task-state hooks make each step **checkable** and the whole task **resumable**. They sit on top of the graph; nothing in it is renamed, and a repository that never creates a contract behaves exactly as before.
 
-The authoritative reference is [`references/task-contract.md`](https://github.com/anjotadena/asterweave/blob/main/plugins/deliveryiq/references/task-contract.md). This page is the guided tour.
+The authoritative reference is [`references/task-contract.md`](https://github.com/anjotadena/deliveryiq/blob/main/plugins/deliveryiq/references/task-contract.md). This page is the guided tour.
 
 ## Lifecycle
 
@@ -48,6 +48,19 @@ For a bug, the regression test is shown failing on the unfixed code (`run <id> -
 ## Bounded loops
 
 Every retry has a limit, and every limit ends in a checkpoint and a clear blocker rather than another attempt:
+
+```mermaid
+flowchart LR
+    W[Work on the task] --> S[Claim done<br/>Stop hook]
+    S --> Q{Required checks<br/>fresh and passing?}
+    Q -->|yes| OK([Stop allowed])
+    Q -->|no| R[Block the stop<br/>repair attempt]
+    R --> W
+    R -->|3rd block, 2nd claim with no change,<br/>or 3rd identical failure| B[Checkpoint<br/>contract blocked]
+    B -->|task-contract.mjs unblock| W
+```
+
+The stage loops in the [delivery graph](/architecture/overview#node-contracts) have their own attempt budgets. Above a budget the workflow is `blocked` until `graph-state.mjs resume`.
 
 | Loop | Default | At the limit |
 | --- | --- | --- |

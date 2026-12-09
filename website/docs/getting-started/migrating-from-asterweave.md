@@ -49,5 +49,6 @@ or `node plugins/deliveryiq/scripts/migrate.mjs plan|apply|rollback|status`. The
 - Update CI workflows, scripts and documentation that call `/asterweave:*`, `asterweave` or `ASTERWEAVE_*`.
 - Update hooks an old install wrote into your own Claude settings; they point at the old install path.
 - Existing `asterweave/<name>` worktree branches keep their names.
-- Rename the GitHub repository, marketplace repository and docs site, and publish the CLI package, only after checking the names are available and you approve. Until then the repository URL, `anjotadena/asterweave-marketplace` and the docs base path still say `asterweave`.
+- The GitHub repository is now `anjotadena/deliveryiq` and the docs live at `anjotadena.github.io/deliveryiq`. GitHub redirects the old repository URL, so an existing clone or a marketplace added as `anjotadena/asterweave` keeps updating; to record the new name, run `git remote set-url origin` with the new URL, or remove the `at-digital-labs` marketplace and add `anjotadena/deliveryiq` again. Links to the old docs path (`/asterweave/...`) do not redirect.
+- The CLI package is not published yet; check the name is available before publishing it.
 - Replace the logo artwork (`website/static/img/deliveryiq.png` is the old image under a new file name).

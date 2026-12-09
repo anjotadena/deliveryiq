@@ -2,7 +2,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-const REPO_URL = 'https://github.com/anjotadena/asterweave';
+const REPO_URL = 'https://github.com/anjotadena/deliveryiq';
 
 // The public path depends on the host: GitHub Pages serves this as a project site under
 // /deliveryiq/, while Vercel (and any root-domain host) serves it from /. A baseUrl that does not
@@ -16,7 +16,7 @@ const siteUrl =
   process.env.DOCUSAURUS_URL ??
   (isVercel && vercelDomain ? `https://${vercelDomain}` : 'https://anjotadena.github.io');
 
-const siteBaseUrl = process.env.DOCUSAURUS_BASE_URL ?? (isVercel ? '/' : '/asterweave/');
+const siteBaseUrl = process.env.DOCUSAURUS_BASE_URL ?? (isVercel ? '/' : '/deliveryiq/');
 
 const config: Config = {
   title: 'DeliveryIQ',
@@ -32,7 +32,7 @@ const config: Config = {
 
   // Deployed by .github/workflows/docs.yml via actions/deploy-pages, not `docusaurus deploy`.
   organizationName: 'anjotadena',
-  projectName: 'asterweave',
+  projectName: 'deliveryiq',
   trailingSlash: false,
 
   onBrokenLinks: 'throw',

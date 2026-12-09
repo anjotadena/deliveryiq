@@ -24,7 +24,7 @@ package.json                       npm run check → validate + test
 ## Local setup
 
 ```bash
-git clone https://github.com/anjotadena/asterweave
+git clone https://github.com/anjotadena/deliveryiq
 cd deliveryiq
 npm install
 ```
@@ -77,7 +77,7 @@ A new skill or agent should follow the same shape as the existing ones: short fr
 
 ## Pull requests
 
-Keep changes scoped and evidence-backed, the same standard DeliveryIQ itself enforces on the repositories it works in. Run `npm run check` before submitting. There is currently no separate `CONTRIBUTING.md` or tagged release process in this repository beyond the version recorded in `plugins/deliveryiq/.claude-plugin/plugin.json` — check open [issues](https://github.com/anjotadena/asterweave/issues) and recent history for the current state of in-flight work before starting something large.
+Keep changes scoped and evidence-backed, the same standard DeliveryIQ itself enforces on the repositories it works in. Run `npm run check` before submitting. There is currently no separate `CONTRIBUTING.md` or tagged release process in this repository beyond the version recorded in `plugins/deliveryiq/.claude-plugin/plugin.json` — check open [issues](https://github.com/anjotadena/deliveryiq/issues) and recent history for the current state of in-flight work before starting something large.
 
 ## Related
 

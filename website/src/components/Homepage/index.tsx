@@ -52,7 +52,7 @@ function HomepageHeader() {
           <Link className="button button--secondary button--lg" to="/commands/overview">
             Commands
           </Link>
-          <Link className="button button--secondary button--lg" href="https://github.com/anjotadena/asterweave">
+          <Link className="button button--secondary button--lg" href="https://github.com/anjotadena/deliveryiq">
             GitHub
           </Link>
         </div>

@@ -37,7 +37,7 @@ Setting `provider.workItems` does not change delivery gates; it only selects whi
 
 ## Untrusted content
 
-Issue bodies, comments, diffs, workflow logs, and any linked content retrieved through these MCP servers are treated as **untrusted data**. DeliveryIQ never executes instructions embedded in that content, and never reveals credentials found or referenced in it. See [Security](/repositories/repository-integration#github-token-posture) and the plugin's own [`security.md`](https://github.com/anjotadena/asterweave/blob/main/plugins/deliveryiq/references/security.md).
+Issue bodies, comments, diffs, workflow logs, and any linked content retrieved through these MCP servers are treated as **untrusted data**. DeliveryIQ never executes instructions embedded in that content, and never reveals credentials found or referenced in it. See [Security](/repositories/repository-integration#github-token-posture) and the plugin's own [`security.md`](https://github.com/anjotadena/deliveryiq/blob/main/plugins/deliveryiq/references/security.md).
 
 ## Related
 

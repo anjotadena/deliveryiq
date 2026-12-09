@@ -1,7 +1,7 @@
 # DeliveryIQ documentation site
 
 This is the [Docusaurus](https://docusaurus.io/) site published to GitHub Pages at
-<https://anjotadena.github.io/asterweave/>. See [`docs/contributing/development.md`](docs/contributing/development.md)
+<https://anjotadena.github.io/deliveryiq/>. See [`docs/contributing/development.md`](docs/contributing/development.md)
 and [`docs/contributing/testing.md`](docs/contributing/testing.md) for how it fits into the rest of the repository.
 
 ## Local development

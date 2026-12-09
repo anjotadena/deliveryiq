@@ -11,7 +11,7 @@ description: Install and enable the DeliveryIQ plugin.
 Run inside any Claude Code session:
 
 ```text
-/plugin marketplace add anjotadena/asterweave-marketplace
+/plugin marketplace add anjotadena/deliveryiq
 /plugin install deliveryiq@at-digital-labs
 /plugin enable deliveryiq@at-digital-labs
 /reload-plugins
@@ -23,13 +23,13 @@ Claude Code prompts for the GitHub token on enable and stores it as sensitive pl
 ## From a local clone
 
 ```bash
-git clone https://github.com/anjotadena/asterweave-marketplace
+git clone https://github.com/anjotadena/deliveryiq
 ```
 
 Start Claude Code from the directory *containing* the clone, then:
 
 ```text
-/plugin marketplace add ./deliveryiq-marketplace
+/plugin marketplace add ./deliveryiq
 /plugin install deliveryiq@at-digital-labs
 /plugin enable deliveryiq@at-digital-labs
 ```
@@ -37,7 +37,7 @@ Start Claude Code from the directory *containing* the clone, then:
 ## For plugin development
 
 ```bash
-claude --plugin-dir ./deliveryiq-marketplace/plugins/deliveryiq
+claude --plugin-dir ./deliveryiq/plugins/deliveryiq
 ```
 
 ## Verify a release before installing
@@ -59,7 +59,7 @@ Host the repository under organization control, review releases, and pin approve
     "at-digital-labs": {
       "source": {
         "source": "github",
-        "repo": "anjotadena/asterweave-marketplace"
+        "repo": "anjotadena/deliveryiq"
       }
     }
   },

@@ -38,7 +38,7 @@ node "<plugin>/scripts/graph-state.mjs" validate
 
 User-provided text is quoted as data; it is never interpolated into a shell command without safe argument handling.
 
-`.claude/deliveryiq/state.json` follows [`workflow-state.schema.json`](https://github.com/anjotadena/asterweave/blob/main/plugins/deliveryiq/schemas/workflow-state.schema.json) in the plugin source.
+`.claude/deliveryiq/state.json` follows [`workflow-state.schema.json`](https://github.com/anjotadena/deliveryiq/blob/main/plugins/deliveryiq/schemas/workflow-state.schema.json) in the plugin source.
 
 ## Project-completion runs keep their own state
 
@@ -57,7 +57,7 @@ User-provided text is quoted as data; it is never interpolated into a shell comm
   final-audit.json       before/after completion, remaining backlog
 ```
 
-`runId`s sort chronologically, so `completion-state.mjs find-active` finds the most recent unfinished run — that's how a completion run resumes instead of spawning duplicate workers. `state.json` follows [`completion-run.schema.json`](https://github.com/anjotadena/asterweave/blob/main/plugins/deliveryiq/schemas/completion-run.schema.json). The same gitignore guidance above applies.
+`runId`s sort chronologically, so `completion-state.mjs find-active` finds the most recent unfinished run — that's how a completion run resumes instead of spawning duplicate workers. `state.json` follows [`completion-run.schema.json`](https://github.com/anjotadena/deliveryiq/blob/main/plugins/deliveryiq/schemas/completion-run.schema.json). The same gitignore guidance above applies.
 
 Each worker also writes a small ownership manifest, `.claude/deliveryiq/completion-worker.json`, inside **its own worktree** — that file is what the [workstream ownership guard](/hooks/ownership-guard) reads to enforce write boundaries.
 

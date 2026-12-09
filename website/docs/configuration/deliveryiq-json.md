@@ -6,7 +6,7 @@ description: Every supported property of .claude/deliveryiq.json.
 
 # `deliveryiq.json` reference
 
-`.claude/deliveryiq.json` connects DeliveryIQ's reusable graph to project-specific skills, agents, and quality gates. It is optional — a repository with no adapter simply uses DeliveryIQ's defaults everywhere. DeliveryIQ validates it against [`repository-adapter.schema.json`](https://github.com/anjotadena/asterweave/blob/main/plugins/deliveryiq/schemas/repository-adapter.schema.json) before any write stage runs; an invalid adapter blocks those stages until fixed.
+`.claude/deliveryiq.json` connects DeliveryIQ's reusable graph to project-specific skills, agents, and quality gates. It is optional — a repository with no adapter simply uses DeliveryIQ's defaults everywhere. DeliveryIQ validates it against [`repository-adapter.schema.json`](https://github.com/anjotadena/deliveryiq/blob/main/plugins/deliveryiq/schemas/repository-adapter.schema.json) before any write stage runs; an invalid adapter blocks those stages until fixed.
 
 :::note File name
 The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
@@ -22,6 +22,8 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 | `routing.<stage>.agent` | string (`^[a-z0-9]+(-[a-z0-9]+)*$`) | — | — | Name of a project agent under `.claude/agents/` to delegate this stage to. |
 | `routing.<stage>.skills` | string[] (same pattern, unique) | — | `[]` | Project skills to invoke before delegating this stage. |
 | `completion.parallelism.maxWorkers` | integer (1–12) | — | `3` | Upper bound on concurrent [`/deliveryiq:complete-project`](/commands/complete-project) workers. |
+| `completion.requiredChecks` | string[] (≤ 50, each 1–200 chars) | — | — | CI checks (a workflow file such as `ci.yml`, or an exact check-run name) that must pass on the target-branch commit before the DeliveryIQ CLI reports a merged pull request as closable. Read only for a trusted repository. See [CLI pipeline](/cli/pipeline). |
+| `hooks[]` | array of `{ id, event, argv, kind, timeoutMs?, onFailure? }` | — | `[]` | Executable hooks for the DeliveryIQ **CLI** runtime (not Claude Code hooks). `kind` is `validate` (only on `node.before-enter` or `tool.before`, and can only tighten a decision) or `log`. `argv` is run without a shell. Loaded only for a trusted repository. See [CLI hooks](/cli/hooks). |
 | `handoff.staleAfterHours` | number (> 0) | — | `24` | Age after which a [handoff](/commands/handoff) is `stale` and its evidence must be rechecked. |
 | `handoff.expireAfterHours` | number (> 0) | — | `336` | Age after which a handoff is `expired` and must be reconstructed. |
 | `handoff.track` | boolean | — | `false` | `true` lets handoffs be committed. By default a self-ignoring `.gitignore` keeps them out of commits. |

@@ -13,14 +13,14 @@
 </p>
 
 <p align="center">
-  <a href="https://anjotadena.github.io/asterweave/"><img alt="Documentation" src="https://img.shields.io/badge/docs-deliveryiq-c15f3c"></a>
-  <a href="https://github.com/anjotadena/asterweave/actions/workflows/docs.yml"><img alt="Documentation build" src="https://github.com/anjotadena/asterweave/actions/workflows/docs.yml/badge.svg"></a>
+  <a href="https://anjotadena.github.io/deliveryiq/"><img alt="Documentation" src="https://img.shields.io/badge/docs-deliveryiq-c15f3c"></a>
+  <a href="https://github.com/anjotadena/deliveryiq/actions/workflows/docs.yml"><img alt="Documentation build" src="https://github.com/anjotadena/deliveryiq/actions/workflows/docs.yml/badge.svg"></a>
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
 DeliveryIQ understands your repository, reuses the Claude Code configuration it already has, resolves the capabilities a task needs instead of assuming agent names, sizes the workflow to the task's risk, implements and verifies the change, and drives delivery toward a pull request — pausing for your approval at the decisions that stay yours to make.
 
-Coming from Asterweave? DeliveryIQ is the same project, renamed and extended: see **[Migrating from Asterweave](https://anjotadena.github.io/asterweave/getting-started/migrating-from-asterweave)**. Old repositories keep working until you migrate.
+Coming from Asterweave? DeliveryIQ is the same project, renamed and extended: see **[Migrating from Asterweave](https://anjotadena.github.io/deliveryiq/getting-started/migrating-from-asterweave)**. Old repositories keep working until you migrate.
 
 It does not impose Clean Architecture, DDD, CQRS, MVVM, or Redux. It discovers and preserves whatever architecture is already there.
 
@@ -29,7 +29,7 @@ It does not impose Clean Architecture, DDD, CQRS, MVVM, or Redux. It discovers a
 ## Quick start
 
 ```text
-/plugin marketplace add anjotadena/asterweave-marketplace
+/plugin marketplace add anjotadena/deliveryiq
 /plugin install deliveryiq@at-digital-labs
 /plugin enable deliveryiq@at-digital-labs      → prompts for your GitHub token
 /reload-plugins
@@ -50,7 +50,7 @@ Reads your code, tests, and CI, then proposes an evidence-backed `CLAUDE.md`, `.
 
 Analyzes the issue, writes an executable task contract, plans and reviews the plan, implements in increments, verifies with code-bound checks, runs code and security review, and opens a pull request. Routine decisions proceed without asking; it pauses for your approval of high-risk plans (migrations, authentication, financial behavior, infrastructure) and before push/PR unless invoked with `--auto-pr`.
 
-Full walkthrough: **[Getting started →](https://anjotadena.github.io/asterweave/getting-started/installation)**
+Full walkthrough: **[Getting started →](https://anjotadena.github.io/deliveryiq/getting-started/installation)**
 
 ---
 
@@ -97,7 +97,7 @@ flowchart TD
     M --> N[Report]
 ```
 
-It never merges, self-approves, dismisses reviews, bypasses checks, or deletes branches. **[Full architecture →](https://anjotadena.github.io/asterweave/architecture/overview)**
+It never merges, self-approves, dismisses reviews, bypasses checks, or deletes branches. **[Full architecture →](https://anjotadena.github.io/deliveryiq/architecture/overview)**
 
 ---
 
@@ -111,7 +111,7 @@ DeliveryIQ reads the ticket, loads repository context, plans, implements, tests,
 
 Run `/deliveryiq:init` when adopting a repository or when its architecture/tooling changes meaningfully — not before every ticket.
 
-**[Daily workflow guide →](https://anjotadena.github.io/asterweave/usage/daily-workflow)** · **[Cheat sheet →](https://anjotadena.github.io/asterweave/usage/cheat-sheet)**
+**[Daily workflow guide →](https://anjotadena.github.io/deliveryiq/usage/daily-workflow)** · **[Cheat sheet →](https://anjotadena.github.io/deliveryiq/usage/cheat-sheet)**
 
 ---
 
@@ -140,7 +140,7 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 
 > Do not duplicate DeliveryIQ's workflows or generic agents inside a repository's `.claude/`.
 
-**[DeliveryIQ vs. the repository →](https://anjotadena.github.io/asterweave/concepts/plugin-vs-repository)**
+**[DeliveryIQ vs. the repository →](https://anjotadena.github.io/deliveryiq/concepts/plugin-vs-repository)**
 
 ---
 
@@ -164,12 +164,12 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 | `deliveryiq skill list|show|route` (CLI, preview) | Discover, inspect and route the contribution skills; `run start --workflow auto|contribute|audit` |
 | `deliveryiq run show\|approve\|abort` (CLI, preview) | Inspect, approve or abort a persisted workflow run (graphs, guard, approvals, hooks). Phase B is simulated: no model calls and no real tool execution; starting a run is a hidden development command |
 
-**[Complete command reference →](https://anjotadena.github.io/asterweave/commands/overview)**
+**[Complete command reference →](https://anjotadena.github.io/deliveryiq/commands/overview)**
 
 ### CLI (preview)
 
 `packages/cli` is a zero-dependency Node 22+ command-line interface that is not published to npm yet. Run it from a clone with `node packages/cli/bin/deliveryiq.mjs doctor`. Its tests (`npm run test:cli`) also need Node 22+ (the repository root still allows Node 18 for the plugin scripts); the runner stops with a clear message on an older Node.
-**[CLI documentation →](https://anjotadena.github.io/asterweave/cli/overview)**
+**[CLI documentation →](https://anjotadena.github.io/deliveryiq/cli/overview)**
 
 ---
 
@@ -179,7 +179,7 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 - **13 specialist agents**, least-privilege by design — read-only analyzers/reviewers, write-capable implementers/testers.
 - **GitHub MCP** for issues, PRs, CI checks, and review comments, with an **optional Azure DevOps MCP** for organizations tracking work in Azure Boards instead.
 - **Deterministic hooks**: a destructive-command guard that also asks before pushes to `main`/`master` and, under a task contract, before any external action you have not granted; an auto-continue stop gate for active runs; a bounded completion gate that blocks a "done" claim over failing, stale or missing checks; checkpoint/resume hooks for long sessions; a per-workstream ownership guard for parallel completion runs; and an opt-in context-budget handoff reminder.
-- **Task contract and verification registry**: a persisted contract (outcome, criteria mapped to checks, scope, assumptions, authorized actions), risk-scaled lifecycle paths, code-bound check results that go stale when code changes, and bounded retry/no-progress/drift limits. See [Task contract and verification](https://anjotadena.github.io/asterweave/advanced/task-contract-and-verification).
+- **Task contract and verification registry**: a persisted contract (outcome, criteria mapped to checks, scope, assumptions, authorized actions), risk-scaled lifecycle paths, code-bound check results that go stale when code changes, and bounded retry/no-progress/drift limits. See [Task contract and verification](https://anjotadena.github.io/deliveryiq/advanced/task-contract-and-verification).
 - **Progressive stack rule packs**: .NET/ASP.NET Core/WPF/WinForms, Angular/React/React Native/Node/Next/Nest/Electron, PHP/Laravel, WordPress, Python/Django, Flutter, and mobile concerns.
 
 ---
@@ -208,7 +208,7 @@ DeliveryIQ handles the routine delivery. You remain responsible for ambiguous pr
 
 ## Documentation
 
-**[anjotadena.github.io/asterweave →](https://anjotadena.github.io/asterweave/)**
+**[anjotadena.github.io/deliveryiq →](https://anjotadena.github.io/deliveryiq/)**
 
 Getting started · Using DeliveryIQ day to day · Architecture · Commands · Agents · Rules · Hooks · Repository integration · Specifications · Configuration · Troubleshooting · Contributing.
 
@@ -224,7 +224,7 @@ Getting started · Using DeliveryIQ day to day · Architecture · Commands · Ag
 | Fine-grained GitHub token | Scoped to the repos and operations you allow |
 | Node.js 20+ (only for Azure DevOps) | Required by the official Azure DevOps MCP server |
 
-The plugin ships **disabled by default** — enabling it activates hooks and requests GitHub configuration. Full details: **[Prerequisites →](https://anjotadena.github.io/asterweave/getting-started/prerequisites)**
+The plugin ships **disabled by default** — enabling it activates hooks and requests GitHub configuration. Full details: **[Prerequisites →](https://anjotadena.github.io/deliveryiq/getting-started/prerequisites)**
 
 ---
 
@@ -235,7 +235,7 @@ npm install
 npm run check   # validate manifest + run unit tests, offline
 ```
 
-See **[Contributing →](https://anjotadena.github.io/asterweave/contributing/development)** for repository layout, testing, and documentation guidelines.
+See **[Contributing →](https://anjotadena.github.io/deliveryiq/contributing/development)** for repository layout, testing, and documentation guidelines.
 
 ## License
 

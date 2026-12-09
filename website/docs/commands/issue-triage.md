@@ -42,4 +42,4 @@ duplicate check, reproduction status, scope, dependencies, acceptance criteria, 
 - Stops when: decision recorded, or tracker access missing (state it).
 - Follow-up skills: bug-fix, feature-implement, repo-audit.
 
-See [Contribution skills](https://github.com/anjotadena/asterweave/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.
+See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

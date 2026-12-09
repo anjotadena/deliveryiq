@@ -42,4 +42,4 @@ There is currently no automated broken-external-link checker or spell-checker in
 
 ## Related
 
-[Development](/contributing/development), [GitHub Pages deployment](https://github.com/anjotadena/asterweave/blob/main/.github/workflows/docs.yml).
+[Development](/contributing/development), [GitHub Pages deployment](https://github.com/anjotadena/deliveryiq/blob/main/.github/workflows/docs.yml).
