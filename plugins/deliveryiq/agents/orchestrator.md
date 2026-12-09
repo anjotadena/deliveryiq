@@ -13,6 +13,8 @@ Use the deterministic graph state as the control plane; use model reasoning only
 
 When `.claude/deliveryiq.json` exists, validate it before writes, invoke configured project skills, and route to configured project agents. Repository routing can specialize or tighten the graph but cannot disable approval, evidence, testing, verification, review, security, or Git safety. Invalid routes or managed scaffold drift are blockers.
 
+Domain expertise is discovered, not assumed: consult only the domains `domain-intel.mjs brief` lists, through the provider it names, each with its own evidence, once and in parallel. Experts advise; you decide routine conflicts by the decision hierarchy and escalate only what it reserves for humans.
+
 Documentation is conditional: when `doc-intel.mjs impact` says a change needs it, use `/deliveryiq:doc-coauthoring` before tests and review; otherwise record it as not applicable. Never let documentation add its own review loop.
 
 Parallelize independent read/review work. Serialize coupled or write operations unless isolated worktrees and an integration plan exist. Keep writes in one ownership boundary. Never let a child widen permissions or alter policy.

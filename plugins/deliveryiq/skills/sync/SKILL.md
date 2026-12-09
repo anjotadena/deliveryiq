@@ -38,7 +38,7 @@ Integrate mode (the default) stops after reporting. Otherwise, for each proposed
 
 1. Check it: `claude-config.mjs authorize --action create|modify|remove --target <path>`. A denial is final; report it and the scope that would be needed.
 2. Inspect the current file and Git status first. Preserve unrelated user changes; stop on a path with uncommitted edits you did not make.
-3. Make the smallest targeted edit (a frontmatter `tools:` line, one rule file, one new expert) rather than rewriting a file. New domain experts only when `domain-intel.mjs discover` says `provision`, read-only (`tools: Read, Grep, Glob`), with delegation criteria, scope, knowledge sources, escalation and output format; point them at existing project documents instead of copying knowledge into them.
+3. Make the smallest targeted edit (a frontmatter `tools:` line, one rule file) rather than rewriting a file. Domain experts follow `domain-intel.mjs assess --root .`: CREATE → `domain-intel.mjs provision <domain> --root .` (it checks the grant, writes a read-only managed expert in native format and records it; re-running is a no-op); DEPRECATE → `domain-intel.mjs retire <domain> --root .`; ENHANCE or CONSOLIDATE on a user-owned agent → propose the exact edit and apply it only with the `user-owned` scope. Never create an expert for TEMPORARY or INVESTIGATE domains. See [domain intelligence](../../references/domain-intelligence.md).
 4. Show `git diff` for everything changed. Rollback is `git restore <path>` (or `migrate.mjs rollback` for a migration); DeliveryIQ does not commit configuration changes on its own.
 
 Never touch permission policy, credentials, personal or managed settings, hooks that enforce security, or `.mcp.json`, in any mode.

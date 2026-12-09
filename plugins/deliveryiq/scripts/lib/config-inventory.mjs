@@ -101,6 +101,7 @@ function component(type, scope, file, displayRoot) {
     name,
     description: typeof data.description === "string" ? scrub(data.description).slice(0, 600) : "",
     tools: toList(data.tools ?? data["allowed-tools"]),
+    disallowedTools: toList(data.disallowedTools) ?? [],
     model: typeof data.model === "string" ? data.model : null,
     paths: toList(data.paths),
     disableModelInvocation: data["disable-model-invocation"] === true,

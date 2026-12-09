@@ -21,7 +21,7 @@ Read-only: change nothing. This audits configuration; use `/deliveryiq:repo-audi
 
    `node "${CLAUDE_SKILL_DIR}/../../scripts/claude-config.mjs" resolve <capability> --root .` for requirements-analysis, business-validation, architecture-analysis, implementation, security-review, test-execution, code-review, documentation, pr-management, deployment-validation.
 
-4. Discover domains and who covers them: `node "${CLAUDE_SKILL_DIR}/../../scripts/domain-intel.mjs" discover --root .`. Recommend `reuse`, `consult`, or `provision` exactly as reported; never create an agent from this skill.
+4. Assess domain expertise: `node "${CLAUDE_SKILL_DIR}/../../scripts/domain-intel.mjs" assess --root .` gives each discovered domain REUSE, ENHANCE, CONSOLIDATE, TEMPORARY, CREATE, DEPRECATE, SKIP or INVESTIGATE with its reason, confidence and evidence kinds. For ENHANCE and CONSOLIDATE, open the agents and confirm before reporting. Report as given; never create or edit an agent from this skill (that is `/deliveryiq:sync`).
 5. Report the effective authority: `node "${CLAUDE_SKILL_DIR}/../../scripts/claude-config.mjs" authority --root .`, and `node "${CLAUDE_SKILL_DIR}/../../scripts/migrate.mjs" status --root .` when the legacy Asterweave layout is present.
 6. Return, concisely: a table of non-KEEP components with reasons, real conflicts by severity with the resolution each needs, capability to provider with how it was resolved, domain coverage, current mode and scope, and the next command (`/deliveryiq:sync`, `/deliveryiq:init`, or none). Include the always-loaded context size; recommend trimming only with the number.
 

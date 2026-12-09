@@ -26,6 +26,7 @@ Claude Code plugin (`plugins/deliveryiq`), a preview Node CLI (`packages/cli`), 
 - Graph, nodes, evidence: `references/graph-contract.md`, `references/evidence-contract.md`
 - Hooks wiring: `plugins/deliveryiq/hooks/hooks.json`; scripts in `plugins/deliveryiq/scripts/`
 - Adaptive delivery (capability resolution, routing, integration modes, evidence reuse): `references/adaptive-delivery.md`; scripts `claude-config.mjs`, `domain-intel.mjs`, `repo-profile.mjs`, `migrate.mjs`
+- Domain intelligence (discover, assess, route/brief, provision/retire managed read-only experts): `references/domain-intelligence.md`; `scripts/domain-intel.mjs`, `lib/domains.mjs`, `lib/domain-experts.mjs`. No industry experts ship globally.
 - Documentation (`/deliveryiq:doc-coauthoring`): skill in `skills/doc-coauthoring/` with its own `references/`; sizing, impact and checks in `scripts/doc-intel.mjs` + `scripts/lib/docs.mjs`
 - Adapter config: `schemas/repository-adapter.schema.json` and `scripts/scaffold-repo.mjs` (validator; keep both in sync)
 - Docs: `website/docs/`

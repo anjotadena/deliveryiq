@@ -95,7 +95,17 @@ function structureInputs(root) {
   return lines.sort();
 }
 
-const fingerprintOf = (files, display) => sha(files.map((file) => `${display(file)}\0${fileHash(file)}`).join("\n"));
+/** Domain knowledge files (`docs/domains/**`, two levels): a change there refreshes the domain section. */
+function domainKnowledge(root) {
+  const found = [];
+  for (const entry of list(join(root, "docs", "domains"))) {
+    if (entry.isFile()) found.push(`docs/domains/${entry.name}`);
+    else if (entry.isDirectory()) for (const child of list(join(root, "docs", "domains", entry.name))) if (child.isFile()) found.push(`docs/domains/${entry.name}/${child.name}`);
+  }
+  return found.sort().slice(0, 200);
+}
+
+const fingerprintOf =(files, display) => sha(files.map((file) => `${display(file)}\0${fileHash(file)}`).join("\n"));
 
 function inputsFor(root, home) {
   const rel = (file) => (file.startsWith(root) ? relative(root, file).split(sep).join("/") : `~/${relative(home, file).split(sep).join("/")}`);
@@ -104,7 +114,7 @@ function inputsFor(root, home) {
   return {
     stack: fingerprintOf(manifestInputs(root), rel),
     config,
-    domains: sha([structureInputs(root).join("\n"), fingerprintOf(["README.md", "docs/README.md", "docs/index.md"].map((name) => join(root, name)), rel), adapterText, config].join("\0")),
+    domains: sha([structureInputs(root).join("\n"), fingerprintOf(["README.md", "docs/README.md", "docs/index.md", ...domainKnowledge(root)].map((name) => join(root, name)), rel), adapterText, config].join("\0")),
   };
 }
 
@@ -124,7 +134,7 @@ const SECTIONS = {
   },
   domains: (root, options) => {
     const result = discover(root, options);
-    return { scanned: result.scanned, top: result.domains.slice(0, 10).map(({ domain, score, recommendation, coveredBy }) => ({ domain, score, recommendation, coveredBy: coveredBy.map((expert) => expert.name) })) };
+    return { scanned: result.scanned, top: result.domains.slice(0, 10).map(({ domain, score, confidence, recommendation, coveredBy }) => ({ domain, score, confidence, recommendation, coveredBy: coveredBy.map((expert) => expert.name) })) };
   },
 };
 

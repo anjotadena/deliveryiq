@@ -751,9 +751,12 @@ export function validateBlueprint(blueprint, rootInput = process.cwd()) {
 
 function buildManifest(blueprint, validation, previousManifest = null) {
   const touched = new Set(validation.operations.map(({ path }) => path));
-  const stale = (previousManifest?.artifacts || [])
-    .filter((artifact) => !touched.has(artifact.path))
-    .map((artifact) => ({ ...artifact, stale: true }));
+  // Domain experts are provisioned by domain-intel.mjs, not by the blueprint: carry them over unchanged.
+  const previous = (previousManifest?.artifacts || []).filter((artifact) => !touched.has(artifact.path));
+  const stale = [
+    ...previous.filter((artifact) => artifact.kind === "domain-expert"),
+    ...previous.filter((artifact) => artifact.kind !== "domain-expert").map((artifact) => ({ ...artifact, stale: true })),
+  ];
   return {
     schemaVersion: SCAFFOLD_VERSION,
     pluginVersion: blueprint.pluginVersion || DEFAULT_PLUGIN_VERSION,

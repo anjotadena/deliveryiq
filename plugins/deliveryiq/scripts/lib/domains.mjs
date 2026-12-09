@@ -11,7 +11,11 @@ import { classifyRisk, deriveGates, LIGHTWEIGHT_MAX_FILES } from "../task-contra
 
 const SKIP = new Set(["node_modules", "dist", "build", "bin", "obj", "target", "vendor", "coverage", "venv", "__pycache__", "out", "packages-lock"]);
 const TEST_DIR = /^(?:tests?|specs?|__tests__|__mocks__|fixtures?|e2e|mocks?|testdata|snapshots?)$/i;
-const CODE = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".cs", ".java", ".kt", ".py", ".go", ".rs", ".php", ".rb", ".dart", ".swift", ".sql", ".vue", ".svelte", ".scala"]);
+const CODE = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".cs", ".java", ".kt", ".py", ".go", ".rs", ".php", ".rb", ".dart", ".swift", ".sql", ".vue", ".svelte", ".scala", ".proto", ".graphql", ".gql", ".prisma",
+  ".ex", ".exs", ".erl", ".clj", ".fs", ".fsx", ".hs", ".ml", ".lua", ".pl", ".r", ".jl", ".c", ".cc", ".cpp", ".h", ".hpp", ".m", ".mm", ".vb", ".cbl", ".abap", ".groovy", ".cls", ".apex", ".tf", ".bicep"]);
+// Contracts: schema, migrations, API and message definitions. A word that also names a contract is a
+// stronger domain signal than a folder name alone.
+const CONTRACT = /(?:^|\/)(?:migrations?|schemas?|entities|models|contracts?|openapi|proto|graphql|dto)\/|\.(?:sql|proto|graphql|gql|prisma)$/i;
 const STOP = new Set(("src source app apps lib libs library common shared core util utils utility helper helpers base index main test tests spec specs docs doc config configs configuration " +
   "api apis web ui ux component components model models service services controller controllers domain domains infrastructure application features feature modules module package packages " +
   "public assets asset style styles types type interface interfaces dto dtos entity entities repository repositories handler handlers migration migrations script scripts tool tools " +
@@ -47,6 +51,7 @@ function gather(root, { maxDepth = 4, maxEntries = 8_000 } = {}) {
   const dirs = [];
   const files = [];
   const docs = [];
+  const tests = [];
   const queue = [{ path: root, depth: 0 }];
   let visited = 0;
   while (queue.length && visited < maxEntries) {
@@ -56,17 +61,21 @@ function gather(root, { maxDepth = 4, maxEntries = 8_000 } = {}) {
       const full = join(path, entry.name);
       const rel = relative(root, full).split(sep).join("/");
       if (entry.isDirectory()) {
-        if (SKIP.has(entry.name) || entry.name.startsWith(".") || TEST_DIR.test(entry.name)) continue;
-        dirs.push(rel);
+        if (SKIP.has(entry.name) || entry.name.startsWith(".")) continue;
+        // Test directories are walked for test evidence but never count as module structure.
+        const inTests = TEST_DIR.test(entry.name) || TEST_DIR.test(rel.split("/")[0]) || rel.split("/").some((part) => TEST_DIR.test(part));
+        if (!inTests) dirs.push(rel);
         if (depth < maxDepth) queue.push({ path: full, depth: depth + 1 });
       } else if (entry.isFile()) {
         const extension = extname(entry.name).toLowerCase();
-        if (CODE.has(extension) && !/\.(?:test|spec|d)\./.test(entry.name)) files.push(rel);
+        const testFile = /\.(?:test|spec)\./.test(entry.name) || rel.split("/").slice(0, -1).some((part) => TEST_DIR.test(part));
+        if (CODE.has(extension) && testFile) tests.push(rel);
+        else if (CODE.has(extension) && !/\.d\./.test(entry.name)) files.push(rel);
         else if ((extension === ".md" || extension === ".mdx") && (depth <= 1 || /^docs?\//i.test(rel))) docs.push(rel);
       }
     }
   }
-  return { dirs, files, docs, truncated: visited >= maxEntries };
+  return { dirs, files, docs, tests, truncated: visited >= maxEntries };
 }
 
 /**
@@ -75,47 +84,87 @@ function gather(root, { maxDepth = 4, maxEntries = 8_000 } = {}) {
  */
 export function discoverDomains(rootInput, { experts = [], ignore = [], recurrence = {}, provisionAfter = 3 } = {}) {
   const root = resolve(rootInput);
-  const { dirs, files, docs, truncated } = gather(root);
+  const { dirs, files, docs, tests, truncated } = gather(root);
   const ignored = new Set(ignore.map((word) => stem(word.toLowerCase())));
+  const skipped = new Set();
   const table = new Map();
   const touch = (word, kind, evidence) => {
-    if (ignored.has(word)) return;
-    const row = table.get(word) ?? { word, dirs: new Set(), files: new Set(), docs: new Set() };
+    if (ignored.has(word)) {
+      skipped.add(word);
+      return;
+    }
+    const row = table.get(word) ?? { word, dirs: new Set(), files: new Set(), docs: new Set(), contracts: new Set(), tests: new Set(), vocabulary: new Map() };
     row[kind].add(evidence);
     table.set(word, row);
   };
+  for (const file of tests) {
+    const base = file.split("/").pop().replace(/\.[^.]+$/, "");
+    for (const word of meaningful(base)) touch(word, "tests", file);
+  }
   for (const dir of dirs) {
     const segments = dir.split("/");
     for (const word of meaningful(segments[segments.length - 1])) touch(word, "dirs", dir);
   }
   for (const file of files) {
     const base = file.split("/").pop().replace(/\.[^.]+$/, "");
-    for (const word of meaningful(base)) touch(word, "files", file);
+    const words = meaningful(base);
+    for (const word of words) {
+      touch(word, CONTRACT.test(file) ? "contracts" : "files", file);
+      // Vocabulary: the other words a domain's own file names use (entities, operations, states).
+      const row = table.get(word);
+      if (row) for (const other of words) if (other !== word) row.vocabulary.set(other, (row.vocabulary.get(other) ?? 0) + 1);
+    }
+    // Files inside a domain's own directory contribute their words too (an entity named without the domain word).
+    for (const segment of file.split("/").slice(0, -1)) {
+      for (const owner of meaningful(segment)) {
+        const row = table.get(owner);
+        if (row) for (const other of words) if (other !== owner) row.vocabulary.set(other, (row.vocabulary.get(other) ?? 0) + 1);
+      }
+    }
   }
   for (const doc of docs) for (const heading of headings(join(root, doc))) for (const word of meaningful(heading)) touch(word, "docs", `${doc}: ${heading.slice(0, 80)}`);
 
+  const code = (row) => row.files.size + row.contracts.size;
   const candidates = [...table.values()]
-    .map((row) => ({ ...row, score: row.dirs.size * 3 + row.files.size + row.docs.size * 3 }))
-    .filter((row) => (row.dirs.size >= 1 && row.dirs.size + row.files.size >= 3) || (row.docs.size >= 1 && row.dirs.size + row.files.size >= 2))
+    .map((row) => ({ ...row, score: row.dirs.size * 3 + row.files.size + row.contracts.size * 2 + row.tests.size + row.docs.size * 3 }))
+    .filter((row) => (row.dirs.size >= 1 && row.dirs.size + code(row) >= 3) || (row.docs.size >= 1 && row.dirs.size + code(row) >= 2))
     .sort((a, b) => b.score - a.score || a.word.localeCompare(b.word))
     .slice(0, 15);
 
+  // Vocabulary that only one candidate uses distinguishes it; shared or candidate words do not.
+  const candidateWords = new Set(candidates.map((row) => row.word));
+  const vocabularyOwners = new Map();
+  for (const row of candidates) for (const term of row.vocabulary.keys()) vocabularyOwners.set(term, (vocabularyOwners.get(term) ?? 0) + 1);
+
   const expertTokens = experts.map((expert) => ({ expert, words: new Set(meaningful(`${expert.name} ${expert.description}`)) }));
   const domains = candidates.map((row) => {
+    // Independent kinds of evidence: a folder name alone is never enough to call something a business domain.
+    const kinds = [row.dirs.size && "structure", row.files.size && "code", row.contracts.size && "contracts", row.tests.size && "tests", row.docs.size && "documentation"].filter(Boolean);
+    // Code, tests and folders name technical concepts as readily as business ones; only documentation that
+    // describes the word, together with code that implements it, confirms a business domain.
+    const confidence = row.docs.size && kinds.length >= 3 ? "confirmed" : kinds.length >= 2 ? "probable" : "weak";
     const covering = expertTokens.filter((entry) => entry.words.has(row.word)).map((entry) => entry.expert);
     const uses = recurrence[row.word] ?? 0;
-    const recommendation = covering.length ? "reuse" : uses >= provisionAfter ? "provision" : row.score >= 9 ? "consult" : "observe";
+    const recommendation = covering.length ? "reuse" : uses >= provisionAfter && confidence === "confirmed" ? "provision" : row.score >= 9 && confidence === "confirmed" ? "consult" : "observe";
+    const vocabulary = [...row.vocabulary.entries()]
+      .filter(([term]) => term.length >= 5 && !candidateWords.has(term) && vocabularyOwners.get(term) === 1)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 8)
+      .map(([term]) => term);
     return {
       domain: row.word,
       score: row.score,
-      evidence: { directories: [...row.dirs].slice(0, 4), files: [...row.files].slice(0, 4), documentation: [...row.docs].slice(0, 3) },
+      confidence,
+      evidenceKinds: kinds,
+      vocabulary,
+      evidence: { directories: [...row.dirs].slice(0, 4), files: [...row.files].slice(0, 4), contracts: [...row.contracts].slice(0, 3), tests: [...row.tests].slice(0, 3), documentation: [...row.docs].slice(0, 3) },
       coveredBy: covering.map((expert) => ({ name: expert.name, scope: expert.scope, path: expert.path })),
       recurrence: uses,
       recommendation,
-      reason: covering.length ? `existing expert ${covering[0].name} already describes this domain` : recommendation === "provision" ? `needed in ${uses} tasks with no covering expert` : recommendation === "consult" ? "strong repository evidence, no expert; use a temporary consultation first" : "weak evidence; watch only",
+      reason: covering.length ? `existing expert ${covering[0].name} already describes this domain` : recommendation === "provision" ? `needed in ${uses} tasks with no covering expert` : recommendation === "consult" ? "strong repository evidence, no expert; use a temporary consultation first" : `weak evidence (${kinds.join(", ") || "none"}); watch only`,
     };
   });
-  return { root, scanned: { directories: dirs.length, files: files.length, documents: docs.length, truncated }, domains };
+  return { root, scanned: { directories: dirs.length, files: files.length, tests: tests.length, documents: docs.length, truncated }, domains, skipped: [...skipped].sort() };
 }
 
 const DOC_ONLY = /\.(?:md|mdx|rst|txt|adoc)$|(?:^|\/)(?:docs?|documentation)\//i;
@@ -124,6 +173,9 @@ const TEST_ONLY = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|\.(?:test|spec)\.[a-z
 const STYLE_WORDS = /\b(?:colou?r|spacing|padding|margin|font|typo|typography|wording|copy|css|styl(?:e|ing)|theme|icon|alignment|layout polish)\b/i;
 const LOGIC_WORDS = /\b(?:calculat\w*|validat\w*|api|endpoint|query|database|permission|logic|rule|workflow|submit|save|auth\w*|payment|migrat\w*)\b/i;
 const SECURITY = /\b(?:auth\w*|permission\w*|token|secret|encrypt\w*|tenant|inject\w*|password|oauth|session|credential\w*|rbac|sso)\b/i;
+// Industry-neutral signals of business semantics versus purely technical work. Neither names a domain.
+const BUSINESS = /\b(?:rules?|polic(?:y|ies)|calculat\w*|deduct\w*|eligib\w*|approv\w*|workflows?|post(?:s|ed|ing)?\s+(?:to|in|into)|reconcil\w*|valuat\w*|accru\w*|rates?|pric\w*|discounts?|fees?|charges?|refunds?|balances?|limits?|thresholds?|quotas?|entitle\w*|allocat\w*|prorat\w*|rounding|currenc\w*|cut-?offs?|status(?:es)? transitions?|state machine|business|compliance|regulat\w*|statutory|contributions?)\b/i;
+const TECHNICAL = /\b(?:paginat\w*|refactor\w*|renam\w*|performance|perf|cach\w*|logging|lint\w*|format(?:ting)?|typos?|dependenc\w*|upgrade|bump|flaky|retr(?:y|ies)|timeouts?|memory|n\+1|dead code|clean ?up|type errors?|build|telemetry|metrics|tracing|off-by-one)\b/i;
 const ARCH = /\b(?:architectur\w*|public api|breaking|shared (?:package|library)|new (?:service|module)|rewrite)\b/i;
 
 /**
@@ -143,7 +195,19 @@ export function routeTask({ task, paths = [], domains = [], highRiskPaths = [] }
   const risk = classifyRisk({ texts: presentationOnly ? [] : [task], files, highRiskPaths });
   const gates = deriveGates(risk, { planApproval: "auto" });
   const words = new Set([...meaningful(task), ...files.flatMap((file) => meaningful(file))]);
-  const relevant = kind === "docs-only" || kind === "style-only" ? [] : domains.filter((entry) => words.has(entry.domain));
+  // Activation follows the business meaning of the task, not the directory it touches. A domain is
+  // mentioned when the task or a path uses its name or its distinctive vocabulary; it is consulted only
+  // when the task changes business behavior (or a high-risk area for non-technical reasons). A purely
+  // technical or security-only change in a domain's code loads its knowledge as context, no expert.
+  const mentioned = kind === "docs-only" || kind === "style-only" ? [] : domains.filter((entry) => words.has(entry.domain) || (entry.vocabulary ?? []).some((term) => words.has(term)));
+  const business = BUSINESS.test(task);
+  const technicalOnly = TECHNICAL.test(task) && !business;
+  const securityOnly = SECURITY.test(task) && !business;
+  const consultReason = business ? "changes business behavior" : risk.tier === "high" && !technicalOnly && !securityOnly ? "high-risk change in this domain" : null;
+  // Only confirmed domains get an expert; an unconfirmed one is context until documentation confirms it.
+  const confirmed = (entry) => entry.confidence === undefined || entry.confidence === "confirmed";
+  const relevant = consultReason ? mentioned.filter(confirmed) : [];
+  const context = mentioned.filter((entry) => !relevant.includes(entry)).map((entry) => ({ domain: entry.domain, why: !confirmed(entry) ? `${entry.confidence} domain: not confirmed by documentation, so no expert` : technicalOnly ? "technical change: business semantics unchanged" : securityOnly ? "security change: security review, not business experts" : "business semantics unchanged; reuse accepted requirements" }));
 
   const capabilities = [];
   const skipped = [];
@@ -177,7 +241,9 @@ export function routeTask({ task, paths = [], domains = [], highRiskPaths = [] }
     risk,
     path: docsOnly ? "lightweight" : gates.path,
     capabilities,
-    domains: relevant.map((entry) => ({ domain: entry.domain, recommendation: entry.recommendation, coveredBy: entry.coveredBy.map((expert) => expert.name) })),
+    domains: relevant.map((entry) => ({ domain: entry.domain, why: consultReason, recommendation: entry.recommendation, coveredBy: entry.coveredBy.map((expert) => expert.name) })),
+    domainContext: context,
+    crossDomain: relevant.length > 1,
     skipped,
     validation,
     collaboration: { initialConsultation: 1, resolutionRound: "only if consultants disagree on a material point", revalidation: "only if the plan changed materially", recursiveDelegation: false },
