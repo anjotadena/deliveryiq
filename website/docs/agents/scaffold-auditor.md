@@ -16,7 +16,7 @@ Verifies that every instruction, path glob, command, framework/version claim, ar
 
 ## When invoked
 
-During `/deliveryiq:scaffold`'s "validate, audit, and approve" phase, always independently from `scaffold-architect`.
+During `/deliveryiq:init`'s "validate, audit, and approve" phase, always independently from `scaffold-architect`.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ Runs after `scaffold-architect` proposes a scaffold and before a human ever sees
 
 ## Related skills
 
-[`/deliveryiq:scaffold`](/commands/scaffold)
+[`/deliveryiq:init`](/commands/init)

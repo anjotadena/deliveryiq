@@ -16,7 +16,7 @@ Separates stable universal facts, path-specific conventions, reusable workflows,
 
 ## When invoked
 
-During `/deliveryiq:scaffold`'s "design the minimum scaffold" phase, delegated the raw inventory rather than a predetermined file list.
+During `/deliveryiq:init`'s "design the minimum scaffold" phase, delegated the raw inventory rather than a predetermined file list.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ A scaffold proposal against `scaffold-blueprint.schema.json`: proposed `CLAUDE.m
 
 ## Related skills
 
-[`/deliveryiq:scaffold`](/commands/scaffold)
+[`/deliveryiq:init`](/commands/init)

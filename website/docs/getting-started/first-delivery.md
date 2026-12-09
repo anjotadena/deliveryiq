@@ -19,13 +19,13 @@ This walks through delivering a single GitHub issue end to end, without reading 
 ## 2. Align the repository (once)
 
 ```text
-/deliveryiq:scaffold --dry-run
+/deliveryiq:init --dry-run
 ```
 
 then, after reviewing the digest:
 
 ```text
-/deliveryiq:scaffold
+/deliveryiq:init
 ```
 
 If the repository already has an evidence-backed `.claude/`, this may propose few or no changes. Skip straight to step 3 if you already know the repository is aligned.

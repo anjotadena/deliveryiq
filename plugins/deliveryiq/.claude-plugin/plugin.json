@@ -2,20 +2,21 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "deliveryiq",
   "displayName": "DeliveryIQ",
-  "version": "0.7.0",
-  "description": "Graph paths woven into reliable delivery through evidence-backed repository scaffolding, deterministic orchestration, bounded engineering loops, specialist subagents, stack-aware quality gates, and GitHub or Azure DevOps issue-to-PR automation.",
+  "version": "0.8.0",
+  "description": "DeliveryIQ: from business intent to production-ready software. An adaptive, domain-aware delivery framework that discovers the repository, reuses its existing Claude Code configuration, resolves capabilities instead of assuming agents, sizes the workflow to the task, and delivers through evidence-backed gates from issue to pull request.",
   "author": {
     "name": "AT Digital Labs"
   },
   "license": "MIT",
   "keywords": [
     "agentic-coding",
-    "loop-engineering",
-    "graph-engineering",
-    "repository-scaffolding",
+    "software-delivery",
+    "repository-intelligence",
+    "capability-resolution",
+    "domain-aware",
+    "risk-based-testing",
     "github",
     "azure-devops",
-    "testing",
     "security",
     "enterprise"
   ],

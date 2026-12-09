@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: Command overview
-description: "All eighteen /deliveryiq: commands, what they do, and when to use each."
+description: "All twenty-one /deliveryiq: commands, what they do, and when to use each."
 ---
 
 # Command overview
@@ -10,9 +10,9 @@ Every DeliveryIQ command is a Claude Code skill under the `/deliveryiq:` namespa
 
 | Command | Purpose | Model / effort |
 | --- | --- | --- |
-| [`/deliveryiq:scaffold`](/commands/scaffold) | Analyze and generate/refresh repository-specific Claude Code context | opus / high |
+| [`/deliveryiq:init`](/commands/init) | Analyze and generate/refresh repository-specific Claude Code context | opus / high |
 | [`/deliveryiq:analyze`](/commands/analyze) | Read-only repository and impact analysis | sonnet / high |
-| [`/deliveryiq:challenge`](/commands/challenge) | Requirements/design challenge (the "grill" phase) | opus / high |
+| [`/deliveryiq:challenge`](/commands/challenge) | Requirements/design challenge (the "grill" step; there is no separate `grill` command) | opus / high |
 | [`/deliveryiq:plan`](/commands/plan) | Approval-ready implementation DAG | opus / high |
 | [`/deliveryiq:implement`](/commands/implement) | Execute an approved plan | sonnet / high |
 | [`/deliveryiq:test`](/commands/test) | Add and run unit and integration/contract tests | sonnet / high |
@@ -27,12 +27,15 @@ Every DeliveryIQ command is a Claude Code skill under the `/deliveryiq:` namespa
 | [`/deliveryiq:resume`](/commands/resume) | Resume durable local graph state | sonnet / medium |
 | [`/deliveryiq:handoff`](/commands/handoff) | `create`, `resume`, `status` an evidence-labeled session handoff | sonnet / high |
 | [`/deliveryiq:retro`](/commands/retro) | Improve the workflow from its event ledger | sonnet / high |
-| [`/deliveryiq:doctor`](/commands/doctor) | Diagnose plugin, state, hooks, stack, and MCP | haiku / medium |
+| [`/deliveryiq:doctor`](/commands/doctor) | Diagnose plugin, state, hooks, stack, MCP, configuration conflicts and legacy layout | haiku / medium |
+| [`/deliveryiq:audit`](/commands/audit) | Audit the repository's existing Claude Code configuration (read-only) | sonnet / medium |
+| [`/deliveryiq:sync`](/commands/sync) | Refresh the profile, detect drift, apply only authorized improvements, migrate from Asterweave | sonnet / medium |
+| [`/deliveryiq:status`](/commands/status) | One-screen delivery state (read-only) | haiku / low |
 
 Use the individual stages when you don't want the complete workflow — see [When to use each command](/usage/overview#when-to-use-each-command) for a task-oriented version of this table.
 
 :::note No standalone "bootstrap", "security-review", or "resolve-pr-comments" commands
-Some names circulating informally don't match the plugin's actual command set. Repository setup is `/deliveryiq:scaffold`, not `bootstrap`. Security review runs automatically as a second, independent pass inside `/deliveryiq:review` — there is no separate `security-review` command. PR comment triage is the `resolve-review-comments` **graph node**, run automatically inside `/deliveryiq:deliver` (and resumable with `/deliveryiq:resume`); there is no standalone `resolve-pr-comments` command. This page and the rest of the docs use only commands that exist.
+Some names circulating informally don't match the plugin's actual command set. Repository setup is `/deliveryiq:init`, not `bootstrap`. Security review runs automatically as a second, independent pass inside `/deliveryiq:review` — there is no separate `security-review` command. PR comment triage is the `resolve-review-comments` **graph node**, run automatically inside `/deliveryiq:deliver` (and resumable with `/deliveryiq:resume`); there is no standalone `resolve-pr-comments` command. This page and the rest of the docs use only commands that exist.
 :::
 
 ## Related

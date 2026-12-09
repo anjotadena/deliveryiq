@@ -11,7 +11,7 @@ Each row: situation → recommended command → what happens → what you do.
 ## First day on an existing repository
 
 **Situation:** Repository has no DeliveryIQ context yet.
-**Command:** [`/deliveryiq:scaffold --dry-run`](/commands/scaffold), then `/deliveryiq:scaffold`.
+**Command:** [`/deliveryiq:init --dry-run`](/commands/init), then `/deliveryiq:init`.
 **DeliveryIQ:** Proposes an evidence-backed `CLAUDE.md`/`.claude/rules/`/`.claude/deliveryiq.json`.
 **You:** Review and approve the digest; correct anything it detected wrong before committing the result.
 
@@ -60,7 +60,7 @@ Each row: situation → recommended command → what happens → what you do.
 ## Repository architecture changed
 
 **Situation:** A framework upgrade, reorganization, or new testing tooling.
-**Command:** [`/deliveryiq:scaffold --refresh`](/commands/scaffold).
+**Command:** [`/deliveryiq:init --refresh`](/commands/init).
 **DeliveryIQ:** Reconciles `.claude/` against current reality.
 **You:** Approve the updated digest.
 
@@ -85,8 +85,8 @@ Each row: situation → recommended command → what happens → what you do.
 
 ## Scaffold finds a conflicting local agent
 
-**Situation:** `/deliveryiq:scaffold --check` reports a duplicate agent.
-**Command:** `/deliveryiq:scaffold --refresh`.
+**Situation:** `/deliveryiq:init --check` reports a duplicate agent.
+**Command:** `/deliveryiq:init --refresh`.
 **DeliveryIQ:** Proposes `KEEP`/`MERGE`/`REMOVE` for the conflicting agent, with evidence.
 **You:** Approve the classification, or override it with your own reasoning.
 

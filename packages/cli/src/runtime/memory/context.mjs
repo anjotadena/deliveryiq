@@ -44,7 +44,7 @@ const PASSAGE_CHARS = 600;
 const EVENT_CHARS = 400;
 const ITEM_CHARS = 600;
 const RECENT_FETCH = 24;
-const TAG_PATTERN = /<(\s*\/?\s*deliveryiq-memory)/gi;
+const TAG_PATTERN = /<(\s*\/?\s*(?:deliveryiq|asterweave)-memory)/gi; // the legacy tag name is neutralised too (stored text may carry it)
 /** Characters a renderer may treat as a line break; normalised to \n before every line is prefixed. */
 const LINE_BREAKS = /\r\n|[\r\v\f\u0085\u2028\u2029]/g;
 

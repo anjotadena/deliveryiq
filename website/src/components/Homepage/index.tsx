@@ -118,7 +118,7 @@ function QuickStartSection() {
         <div className={styles.quickStartGrid}>
           <div className={styles.quickStartStep}>
             <h3>1. Align your repository</h3>
-            <CodeBlock language="text">{'/deliveryiq:scaffold'}</CodeBlock>
+            <CodeBlock language="text">{'/deliveryiq:init'}</CodeBlock>
             <p>
               Reads your code, tests, and CI, then proposes an evidence-backed <code>CLAUDE.md</code>,{' '}
               <code>.claude/rules/</code>, and <code>.claude/deliveryiq.json</code> for your approval.

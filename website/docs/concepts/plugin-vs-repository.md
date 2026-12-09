@@ -71,7 +71,7 @@ Concretely:
 - Don't write a repository hook that re-blocks `git push --force` — DeliveryIQ's `PreToolUse` hook already does that. Write a repository hook only for enforcement DeliveryIQ genuinely does not cover.
 - Don't put product requirements in `CLAUDE.md` — that belongs in `specs/`, read by `analyze` and `challenge`.
 
-`/deliveryiq:scaffold` applies exactly this classification when it proposes changes: every existing `.claude/agents/*.md` is judged `KEEP` (bounded domain expertise), `MERGE` (fold real domain rules into a rule file, drop the agent), or `REMOVE` (duplicates a generic DeliveryIQ role) — never by file name, by actual responsibility. See [Repository scaffolding](/repositories/scaffolding).
+`/deliveryiq:init` applies exactly this classification when it proposes changes: every existing `.claude/agents/*.md` is judged `KEEP` (bounded domain expertise), `MERGE` (fold real domain rules into a rule file, drop the agent), or `REMOVE` (duplicates a generic DeliveryIQ role) — never by file name, by actual responsibility. See [Repository scaffolding](/repositories/scaffolding).
 
 ## A decision tree for new project knowledge
 
@@ -94,6 +94,6 @@ flowchart TD
 
 ## Next
 
-- [Repository scaffolding](/repositories/scaffolding) — what `/deliveryiq:scaffold` actually detects, writes, preserves, and refuses to delete.
+- [Repository scaffolding](/repositories/scaffolding) — what `/deliveryiq:init` actually detects, writes, preserves, and refuses to delete.
 - [Rules](/rules/overview) — the difference between plugin-enforced policy and project rules.
 - [Agent routing](/architecture/agent-routing) — how `.claude/deliveryiq.json` connects the two sides.

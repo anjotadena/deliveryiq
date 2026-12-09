@@ -16,7 +16,7 @@ Determines languages, frameworks, package managers, architecture, module boundar
 
 ## When invoked
 
-By default, at the `analyze` graph node (and during `/deliveryiq:scaffold`'s discovery phase), unless routed to a project-specific agent.
+By default, at the `analyze` graph node (and during `/deliveryiq:init`'s discovery phase), unless routed to a project-specific agent.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ Invoked at the start of `analyze` or `scaffold` discovery, before any design or 
 
 ## Related skills
 
-[`/deliveryiq:analyze`](/commands/analyze), [`/deliveryiq:scaffold`](/commands/scaffold)
+[`/deliveryiq:analyze`](/commands/analyze), [`/deliveryiq:init`](/commands/init)

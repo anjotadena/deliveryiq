@@ -13,6 +13,7 @@ import path from "node:path";
 import * as nodeFs from "node:fs";
 import { CliError, EXIT } from "./exit-codes.mjs";
 import { HOST_PATTERN } from "./host.mjs";
+import { ADAPTER_FILE, envSource, envValue } from "./legacy.mjs";
 import { userFilePath } from "./paths.mjs";
 import { isSecretKeyName, redactDeep, sanitizeForTerminal } from "./redact.mjs";
 import { validateHookEntries } from "./runtime/hooks.mjs";
@@ -244,7 +245,7 @@ function validateAdapter(data, file) {
  * @returns {{file: string, values: Record<string, unknown>} | null}
  */
 function readRepoLayer(repoRoot, adapter) {
-  const file = path.join(repoRoot, ".claude", "deliveryiq.json");
+  const file = path.join(repoRoot, ...(adapter?.file ?? ADAPTER_FILE).split("/"));
   const origin = `repo:${file}`;
   if (!adapter || typeof adapter !== "object" || !("state" in adapter)) {
     throw new ConfigError(`${file} cannot be read: the trust check did not provide the file content that was hashed.`, { origin, remediation: "Rerun the command. If this persists, it is a bug in DeliveryIQ." });
@@ -328,7 +329,7 @@ export function resolveConfig(options = {}) {
     }
     repo = {
       path: status.realpath,
-      file: path.join(status.realpath, ".claude", "deliveryiq.json"),
+      file: path.join(status.realpath, ...(status.adapter?.file ?? ADAPTER_FILE).split("/")),
       hasAdapter: adapter !== null,
       trusted: status.trusted,
       trustReason: status.reason,
@@ -341,9 +342,10 @@ export function resolveConfig(options = {}) {
   // env
   for (const [key, def] of Object.entries(KNOWN_KEYS)) {
     if (!def.env) continue;
-    const raw = env[def.env];
+    const raw = envValue(env, def.env);
     if (raw === undefined || raw === "") continue;
-    entries[key] = { value: coerceValue(key, raw, { origin: `env:${def.env}`, fromString: true }), origin: `env:${def.env}` };
+    const source = envSource(env, def.env) ?? def.env;
+    entries[key] = { value: coerceValue(key, raw, { origin: `env:${source}`, fromString: true }), origin: `env:${source}` };
   }
 
   // flags
@@ -428,10 +430,11 @@ function resolvePrefixConfig(prefix, options = {}) {
   }
   for (const key of keys) {
     const name = KNOWN_KEYS[key].env;
-    const raw = name ? env[name] : undefined;
+    const raw = name ? envValue(env, name) : undefined;
     if (raw === undefined || raw === "") continue;
+    const source = envSource(env, name) ?? name;
     try {
-      entries[key] = { value: coerceValue(key, raw, { origin: `env:${name}`, fromString: true }), origin: `env:${name}` };
+      entries[key] = { value: coerceValue(key, raw, { origin: `env:${source}`, fromString: true }), origin: `env:${source}` };
     } catch (error) {
       withRemediation(error, userFile);
     }

@@ -21,7 +21,7 @@ A repository can **add** checks or **narrow** permissions on top of this. It can
 
 ## Project rules (`.claude/rules/*.md`)
 
-Specific to one repository: path-scoped conventions that `/deliveryiq:scaffold` generates or refreshes from real evidence, never invented.
+Specific to one repository: path-scoped conventions that `/deliveryiq:init` generates or refreshes from real evidence, never invented.
 
 ```text
 .claude/

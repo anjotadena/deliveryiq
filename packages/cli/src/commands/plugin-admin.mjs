@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { CliError, EXIT, UsageError } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { LEGACY_ADAPTER_FILE } from "../legacy.mjs";
 import { isSecretKeyName, redactText, sanitizeForTerminal, sanitizeLines } from "../redact.mjs";
 import { assertHumanContext } from "../runtime/approvals.mjs";
 import { inspectInstalled } from "../runtime/plugin-inspect.mjs";
@@ -141,6 +142,8 @@ export function capturePluginState({ homedir, repoRoot, fs, platform, scope, id,
     digests.localSettings = fromGoverning ? textDigest(governing[".claude/settings.local.json"]) : state.digests.localSettings;
     digests.projectMcp = fromGoverning ? textDigest(governing[".mcp.json"]) : sha(readJsonFile(state.paths.projectMcp, { fs }));
     digests.deliveryiq = fromGoverning ? textDigest(governing[".claude/deliveryiq.json"]) : sha(readJsonFile(path.join(repoRoot, ".claude", "deliveryiq.json"), { fs }));
+    // the legacy adapter (.claude/asterweave.json) governs trust like the DeliveryIQ one while that does not exist
+    digests.legacyAdapter = fromGoverning ? textDigest(governing[LEGACY_ADAPTER_FILE]) : sha(readJsonFile(path.join(repoRoot, ".claude", "asterweave.json"), { fs }));
   }
   // files this change may legitimately touch, as digests, only to LABEL what changed (never compared by verify)
   const touched = { "~/.claude/plugins/installed_plugins.json": state.digests.installed };

@@ -23,7 +23,7 @@ import { ConfigError, resolveConfig } from "./config.mjs";
 import { resolveUserDir } from "./paths.mjs";
 import { redactDeep, suggestCommand } from "./redact.mjs";
 import { StoreError } from "./store.mjs";
-import { classifyExecutableConfig, safeTrustStatus, TRUST_FILES } from "./trust.mjs";
+import { classifyExecutableConfig, GOVERNING_FILES, safeTrustStatus } from "./trust.mjs";
 
 export const MIN_NODE_MAJOR = 22;
 
@@ -210,7 +210,7 @@ function repoConnectionCheck(read) {
 }
 
 function hasGoverningFile(dir, fs) {
-  return TRUST_FILES.some((relative) => {
+  return GOVERNING_FILES.some((relative) => {
     try {
       return fs.statSync(path.join(dir, ...relative.split("/"))).isFile();
     } catch {

@@ -10,7 +10,7 @@ DeliveryIQ builds a component map rather than treating a monorepo as one undiffe
 
 - Component-level quality gates run first, then integration gates at shared contracts.
 - Not every stack rule pack loads into every subagent — only the ones relevant to the components actually touched.
-- `/deliveryiq:scaffold` sizes its output to this reality: a monorepo with genuinely distinct subsystems may end up with several scoped `.claude/rules/*.md` files (one per component) instead of one flat rule file, each with its own `paths` frontmatter.
+- `/deliveryiq:init` sizes its output to this reality: a monorepo with genuinely distinct subsystems may end up with several scoped `.claude/rules/*.md` files (one per component) instead of one flat rule file, each with its own `paths` frontmatter.
 
 ## Discovery order (applies to any stack, monorepo or not)
 

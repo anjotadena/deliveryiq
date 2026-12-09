@@ -17,6 +17,7 @@ Work on `$ARGUMENTS`. Read these contracts before acting:
 - [security policy](../../references/security.md)
 - [repository adapter](../../references/repository-adapter.md)
 - [task contract, verification and long-session state](../../references/task-contract.md)
+- [adaptive delivery: capability resolution, task routing, bounded collaboration, integration modes, evidence reuse](../../references/adaptive-delivery.md)
 
 ## Initialize or resume
 
@@ -27,6 +28,14 @@ Work on `$ARGUMENTS`. Read these contracts before acting:
 
 3. Use the state script for every node entry, evidence record, and outcome. Never edit state or the append-only event ledger manually.
 4. If `.claude/deliveryiq/checkpoint.json` exists, run `node "${CLAUDE_SKILL_DIR}/../../scripts/task-checkpoint.mjs" resume --brief` first: continue from its next action, revalidate flagged assumptions, re-run stale checks, and never restore a superseded assumption.
+
+## Adapt to the repository and the task
+
+1. Reuse, do not re-analyze: `node "${CLAUDE_SKILL_DIR}/../../scripts/repo-profile.mjs" refresh --root .` recomputes only stale profile sections. `analyze` reads that profile and inspects the modules the task touches.
+2. After `intake`, size the work: `node "${CLAUDE_SKILL_DIR}/../../scripts/domain-intel.mjs" route --task "<outcome>" --paths <likely files> --root .`. Delegate only to the capabilities it lists, through the providers it resolved (an existing project agent or skill wins over a DeliveryIQ one); perform the rest inline. Consult a relevant domain expert once, in parallel with independent consultations; at most one resolution round and one revalidation, no recursive delegation.
+3. If `claude-config.mjs audit` reports `multiple-orchestrators`, DeliveryIQ remains the only coordinator unless the adapter sets `integration.orchestrator: "project:<agent>"`; never run a second full workflow for the same task.
+4. Mandatory protections do not shrink with the task: the task contract, the verification gate, the destructive-command guard, security review of security-relevant diffs, and required CI. A node the route does not need is done inline with explicit `info` evidence or a waived criterion with a reason.
+5. Never change the repository's own `.claude/` configuration from `deliver`; that is `/deliveryiq:sync`, under the user's authorization.
 
 ## Execute the graph
 

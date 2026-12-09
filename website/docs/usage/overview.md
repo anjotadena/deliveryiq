@@ -13,7 +13,7 @@ description: The normal mental model and the simplest day-to-day flow.
 ```text
 Open repository
         ↓
-/deliveryiq:scaffold        (once, when adopting or realigning)
+/deliveryiq:init        (once, when adopting or realigning)
         ↓
 Review detected project context
         ↓
@@ -26,7 +26,7 @@ That is the entire normal flow. Everything else in this documentation is detail 
 
 ## When to scaffold
 
-Run [`/deliveryiq:scaffold`](/commands/scaffold):
+Run [`/deliveryiq:init`](/commands/init):
 
 - when onboarding DeliveryIQ into a repository for the first time;
 - when the repository's architecture changes significantly;
@@ -39,9 +39,9 @@ It should **not** normally run before every ticket once the repository is alread
 
 | Situation | Command |
 | --- | --- |
-| First time using DeliveryIQ in a repository | [`/deliveryiq:scaffold`](/commands/scaffold) |
-| Repository structure changed meaningfully | [`/deliveryiq:scaffold --refresh`](/commands/scaffold) |
-| Check repository alignment without changing anything | [`/deliveryiq:scaffold --check`](/commands/scaffold) |
+| First time using DeliveryIQ in a repository | [`/deliveryiq:init`](/commands/init) |
+| Repository structure changed meaningfully | [`/deliveryiq:init --refresh`](/commands/init) |
+| Check repository alignment without changing anything | [`/deliveryiq:init --check`](/commands/init) |
 | Understand a ticket before committing to a plan | [`/deliveryiq:analyze`](/commands/analyze) then [`/deliveryiq:challenge`](/commands/challenge) |
 | Full end-to-end delivery | [`/deliveryiq:deliver <id>`](/commands/deliver) |
 | Finish a half-built repository, module by module, in parallel | [`/deliveryiq:complete-project`](/commands/complete-project) |
@@ -62,7 +62,7 @@ See [Manual vs. autonomous responsibility](/usage/starting-new-work#manual-vs-au
 
 Avoid:
 
-- Running `/deliveryiq:scaffold` before every ticket unnecessarily.
+- Running `/deliveryiq:init` before every ticket unnecessarily.
 - Duplicating DeliveryIQ's generic agents or workflows inside a repository's `.claude/`.
 - Putting business requirements in `CLAUDE.md` instead of `specs/`.
 - Manually invoking every internal specialist agent during a normal delivery — the orchestrator decides which agents and checks are needed.

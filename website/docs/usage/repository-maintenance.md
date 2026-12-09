@@ -8,7 +8,7 @@ description: Keeping .claude healthy, adding project rules and agents, and team/
 
 ## When to reconcile
 
-Run [`/deliveryiq:scaffold --refresh`](/commands/scaffold) when:
+Run [`/deliveryiq:init --refresh`](/commands/init) when:
 
 - a major framework upgrade occurs;
 - the architecture changes;
@@ -21,7 +21,7 @@ Run [`/deliveryiq:scaffold --refresh`](/commands/scaffold) when:
 To check for drift without changing anything first:
 
 ```text
-/deliveryiq:scaffold --check
+/deliveryiq:init --check
 ```
 
 which reports something like:
@@ -95,7 +95,7 @@ Committed repository context is what gives every developer, and every DeliveryIQ
 2. Clone the repository.
 3. Read the project's `CLAUDE.md`.
 4. Skim the relevant `.claude/rules/*.md` files.
-5. Run [`/deliveryiq:scaffold --check`](/commands/scaffold) to confirm repository alignment.
+5. Run [`/deliveryiq:init --check`](/commands/init) to confirm repository alignment.
 6. Review `.claude/deliveryiq.json` if the repository has one.
 7. Run [`/deliveryiq:analyze`](/commands/analyze) on something familiar, to see how DeliveryIQ understands the codebase.
 8. Deliver a low-risk ticket end to end with [`/deliveryiq:deliver`](/commands/deliver).

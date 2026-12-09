@@ -32,6 +32,7 @@ import { homedir as osHomedir } from "node:os";
 import path from "node:path";
 import { EXIT, UsageError } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { envSource } from "../legacy.mjs";
 import { evaluate } from "../runtime/guard.mjs";
 import { loadPolicy } from "../runtime/policy.mjs";
 import { worktreeRootProblem } from "../runtime/repo-root.mjs";
@@ -203,7 +204,7 @@ async function preToolUse(ctx) {
   if (decision.decision === "require-approval") {
     // Inside a DeliveryIQ run (the runner sets DELIVERYIQ_RUN_ID) claude is headless: nobody can answer an "ask", and what
     // happens to one is unverified. Refuse, with a way forward, instead.
-    if (typeof (ctx.env ?? process.env).DELIVERYIQ_RUN_ID === "string" && (ctx.env ?? process.env).DELIVERYIQ_RUN_ID !== "") {
+    if (envSource(ctx.env ?? process.env, "DELIVERYIQ_RUN_ID") !== null) {
       return deny(`${message}; this needs a person's approval and a headless run cannot ask for one. Do not retry it: choose another approach, or report it in your evidence so a person can do it at a terminal`);
     }
     const advice = decision.reason === "DEFAULT_BRANCH_PUSH" ? "DeliveryIQ lands work through /deliveryiq:submit-pr and CI; approve only if you asked for a direct push." : "Approve only if you asked for this.";

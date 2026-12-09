@@ -16,11 +16,11 @@ Run [`/deliveryiq:doctor`](/commands/doctor) first for any of these — it check
 
 **Diagnose:** Run `/deliveryiq:doctor --verbose` and compare its reported commands against your actual build/test scripts.
 
-**Resolution:** Run [`/deliveryiq:scaffold`](/commands/scaffold) so an evidence-backed `CLAUDE.md`/`.claude/rules/` captures the real commands and conventions going forward — subsequent nodes read those first instead of re-deriving them from detection each time.
+**Resolution:** Run [`/deliveryiq:init`](/commands/init) so an evidence-backed `CLAUDE.md`/`.claude/rules/` captures the real commands and conventions going forward — subsequent nodes read those first instead of re-deriving them from detection each time.
 
 ## Scaffold keeps changing files on `--refresh`
 
-**Symptoms:** Repeated `/deliveryiq:scaffold --refresh` proposes changes to the same files.
+**Symptoms:** Repeated `/deliveryiq:init --refresh` proposes changes to the same files.
 
 **Cause:** Usually a genuinely moving target — the repository's build/test commands, architecture, or CI keep changing — or a hand-edited managed file has drifted from what scaffolding last generated, and each refresh re-detects the same drift.
 
@@ -36,7 +36,7 @@ Run [`/deliveryiq:doctor`](/commands/doctor) first for any of these — it check
 
 **Diagnose:** Compare the repository agent's actual system prompt against the [agent reference](/agents/overview) — is it doing generic code/security review or generic implementation?
 
-**Resolution:** Run `/deliveryiq:scaffold --refresh` and accept the classification it proposes, or manually fold genuine domain rules into a `.claude/rules/*.md` file and delete the duplicate agent. Never let both silently coexist. See [DeliveryIQ vs. the repository](/concepts/plugin-vs-repository).
+**Resolution:** Run `/deliveryiq:init --refresh` and accept the classification it proposes, or manually fold genuine domain rules into a `.claude/rules/*.md` file and delete the duplicate agent. Never let both silently coexist. See [DeliveryIQ vs. the repository](/concepts/plugin-vs-repository).
 
 ## The `PreToolUse` hook blocks a command unexpectedly
 
@@ -56,7 +56,7 @@ Run [`/deliveryiq:doctor`](/commands/doctor) first for any of these — it check
 
 **Diagnose:** Check `/deliveryiq:doctor --verbose` output against your actual CI workflow file.
 
-**Resolution:** Run `/deliveryiq:scaffold` — evidence-backed `qualityGates.required` entries in `.claude/deliveryiq.json` (see the [reference](/configuration/deliveryiq-json)) let you declare the exact command, with its CI source, once.
+**Resolution:** Run `/deliveryiq:init` — evidence-backed `qualityGates.required` entries in `.claude/deliveryiq.json` (see the [reference](/configuration/deliveryiq-json)) let you declare the exact command, with its CI source, once.
 
 ## A work item cannot be loaded
 
@@ -118,7 +118,7 @@ See the dedicated [Pipeline failures](/usage/pipeline-failures) guide for retry 
 
 **Diagnose:** Compare `routing.<stage>` in the adapter against the [agent routing precedence](/architecture/agent-routing#precedence) and the actual files present.
 
-**Resolution:** Fix the adapter, or run `/deliveryiq:scaffold --refresh` to regenerate it from current evidence.
+**Resolution:** Fix the adapter, or run `/deliveryiq:init --refresh` to regenerate it from current evidence.
 
 ## Migrating from a LoopForge installation
 

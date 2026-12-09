@@ -114,9 +114,10 @@ export const MAX_LINE_BYTES = 8 * 1024 * 1024;
  * @returns {{text: string, sections: number}}
  */
 export function stripMemorySections(text) {
-  if (typeof text !== "string" || !/deliveryiq-memory/i.test(text)) return { text, sections: 0 };
-  const open = /<\s*deliveryiq-memory\b/gi;
-  const close = /<\s*\/\s*deliveryiq-memory\s*>/gi;
+  // The legacy tag name (<asterweave-memory>) is stripped too: transcripts of runs made by the Asterweave CLI still contain it.
+  if (typeof text !== "string" || !/(?:deliveryiq|asterweave)-memory/i.test(text)) return { text, sections: 0 };
+  const open = /<\s*(?:deliveryiq|asterweave)-memory\b/gi;
+  const close = /<\s*\/\s*(?:deliveryiq|asterweave)-memory\s*>/gi;
   let out = "";
   let pos = 0;
   let sections = 0;

@@ -54,7 +54,9 @@ export function parseSkill(text, { dirName, source, file }) {
   else if (meta.name !== dirName) problems.push("name does not match its directory");
   if (!SKILL_ID.test(dirName)) problems.push("directory is not a kebab-case id");
   if (!meta.description) problems.push("missing description");
-  const version = meta["deliveryiq-skill"] === undefined ? 0 : Number(meta["deliveryiq-skill"]);
+  // `asterweave-skill` is the metadata key of skills written for the Asterweave CLI; it is read as `deliveryiq-skill` (the new key wins).
+  const versionText = meta["deliveryiq-skill"] ?? meta["asterweave-skill"];
+  const version = versionText === undefined ? 0 : Number(versionText);
   if (!Number.isInteger(version) || version < 0) problems.push("unsupported deliveryiq-skill version");
   const def = {
     id: dirName,
@@ -156,8 +158,9 @@ export function loadCatalog({ repoRoot = null, repoTrusted = null, homedir = osH
 /** `bug-fix`, an alias, or `deliveryiq:bug-fix` (bundled only). @returns {{skill: object, via: string} | null} */
 export function resolveSkill(catalog, name, { bundledDir = BUNDLED_DIR, fs = nodeFs } = {}) {
   const raw = String(name ?? "").trim().replace(/^\//, "");
-  if (raw.startsWith("deliveryiq:")) {
-    const id = raw.slice("deliveryiq:".length);
+  const namespace = ["deliveryiq:", "asterweave:"].find((prefix) => raw.startsWith(prefix)); // `asterweave:` is the former namespace
+  if (namespace !== undefined) {
+    const id = raw.slice(namespace.length);
     if (!SKILL_ID.test(id)) return null;
     const winner = catalog.skills.get(id);
     if (winner?.source === "bundled") return { skill: winner, via: "namespace" };
@@ -203,7 +206,7 @@ export function routeIntent(text, evidence = {}) {
   const signals = [];
   const result = (skill, scope, rule, reason, preSteps = []) => ({ skill, scope, preSteps, workflow: skill === null ? null : workflowFor(skill, scope), rule, signals, reason });
 
-  const explicit = input.match(/^\s*\/?(?:deliveryiq:)?(contribute|repo-audit|issue-triage|bug-fix|feature-implement|test-verify|pr-review|pr-prepare)\b/i);
+  const explicit = input.match(/^\s*\/?(?:(?:deliveryiq|asterweave):)?(contribute|repo-audit|issue-triage|bug-fix|feature-implement|test-verify|pr-review|pr-prepare)\b/i);
   if (explicit) {
     signals.push("explicit skill name");
     const id = explicit[1].toLowerCase();

@@ -37,7 +37,8 @@ import { execFileSync } from "node:child_process";
 import * as nodeFs from "node:fs";
 import { homedir as osHomedir } from "node:os";
 import path from "node:path";
-import { resolveUserDir } from "../paths.mjs";
+import { LEGACY_ADAPTER_FILE } from "../legacy.mjs";
+import { resolveUserDir, userDirCandidates } from "../paths.mjs";
 import { gitEnv } from "../repo.mjs";
 
 /** Branches whose direct push needs approval unless configured otherwise. */
@@ -684,7 +685,7 @@ const ENV_DUMPERS = new Set(["printenv"]);
 /** `git -c key=value` / `git config key value` keys that cannot run commands, redirect remotes or change what a push updates. */
 const GIT_CONFIG_SAFE = /^(?:user\.(?:name|email)|core\.(?:quotepath|autocrlf|safecrlf|eol|longpaths|filemode|ignorecase|precomposeunicode|abbrev|whitespace)|color\.[a-z.-]+|advice\.[a-z]+|init\.defaultbranch|pull\.(?:rebase|ff)|fetch\.prune|diff\.(?:renames|algorithm|context)|log\.(?:abbrevcommit|date)|status\.(?:short|branch|showuntrackedfiles)|commit\.gpgsign)$/i;
 /** Environment variables whose assignment changes what a program executes or loads. */
-const DANGEROUS_ENV = /^(?:GIT_(?!(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL|DATE)$|TERMINAL_PROMPT$|OPTIONAL_LOCKS$)|LD_|DYLD_|BASH_ENV$|ENV$|PAGER$|MANPAGER$|EDITOR$|VISUAL$|PROMPT_COMMAND$|SHELLOPTS$|BASHOPTS$|PS4$|IFS$|PATH$|CDPATH$|NODE_OPTIONS$|NODE_PATH$|PYTHON(?:STARTUP|PATH|HOME)$|PERL5?OPT$|PERL5LIB$|RUBYOPT$|RUBYLIB$|HOME$|XDG_CONFIG_HOME$|SSH_ASKPASS$|SSH_AUTH_SOCK$|DELIVERYIQ_|CLAUDE_PROJECT_DIR$)/i;
+const DANGEROUS_ENV = /^(?:GIT_(?!(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL|DATE)$|TERMINAL_PROMPT$|OPTIONAL_LOCKS$)|LD_|DYLD_|BASH_ENV$|ENV$|PAGER$|MANPAGER$|EDITOR$|VISUAL$|PROMPT_COMMAND$|SHELLOPTS$|BASHOPTS$|PS4$|IFS$|PATH$|CDPATH$|NODE_OPTIONS$|NODE_PATH$|PYTHON(?:STARTUP|PATH|HOME)$|PERL5?OPT$|PERL5LIB$|RUBYOPT$|RUBYLIB$|HOME$|XDG_CONFIG_HOME$|SSH_ASKPASS$|SSH_AUTH_SOCK$|DELIVERYIQ_|ASTERWEAVE_|CLAUDE_PROJECT_DIR$)/i;
 
 /** Basenames that hold secrets. `.env.example`-style templates are deliberately not secrets. */
 const SECRET_BASENAME = new RegExp(
@@ -1142,7 +1143,7 @@ function matchesAllowCommand(words, patterns) {
 
 /** Names whose analyzers can find a deny floor; they are also run on later words of a segment that is NOT understood (`exec -a x git push ...`). */
 const DEEP_NAMES = new Set([
-  "git", "gh", "find", "dd", "sed", "docker", "kubectl", "terraform", "tofu", "az", "gcloud", "aws", "dotnet", "deliveryiq",
+  "git", "gh", "find", "dd", "sed", "docker", "kubectl", "terraform", "tofu", "az", "gcloud", "aws", "dotnet", "deliveryiq", "asterweave",
   ...REMOVERS, ...WRITERS, ...NETWORK_COMMANDS, ...ALWAYS_NETWORK_RUNNERS, ...DEPLOYERS, ...Object.keys(PUBLISHERS), ...Object.keys(INSTALL_SUBCOMMANDS),
 ]);
 
@@ -1297,6 +1298,8 @@ export function currentBranch(directory) {
 
 const baseName = (word) => word.split(/[\\/]/).pop().toLowerCase();
 const CLAUDE_NAMES = new Set(["claude", "claude-code"]);
+/** The DeliveryIQ command and its deprecated former name: whatever is guarded for one is guarded for the other. */
+const OWN_CLI_NAMES = new Set(["deliveryiq", "asterweave"]);
 /** Verbs that change MCP / plugin configuration (a deny floor; read-only verbs are absent on purpose). */
 const CONFIG_MUTATIONS = Object.freeze({
   deliveryiq: { mcp: new Set(["add", "remove"]), plugin: new Set(["install", "uninstall", "enable", "disable"]) },
@@ -1371,7 +1374,7 @@ const ALL_VERBS = new Set([...CONFIG_MUTATIONS.deliveryiq.mcp, ...CONFIG_MUTATIO
 /** A line the classifier could not follow that still NAMES claude (or deliveryiq), an mcp/plugin area and a mutating verb. */
 export function namesConfigMutation(text) {
   const lower = String(text).toLowerCase();
-  if (!/claude|deliveryiq/.test(lower)) return false;
+  if (!/claude|deliveryiq|asterweave/.test(lower)) return false;
   const words = lower.split(/[^a-z0-9-]+/).filter(Boolean);
   return AREAS.some((area) => words.includes(area)) && words.some((word) => ALL_VERBS.has(word));
 }
@@ -1483,6 +1486,10 @@ export function classifyShell(command, options = {}) {
   // before any command text is looked at. Command text is then only ever resolved when it is lexically inside the workspace root.
   const trusted = (value) => tools.realResolve(p.resolve(value), { trusted: true });
   const userDirLexical = p.resolve(userDir);
+  // The user directory in use may be the legacy `asterweave` one (see resolveUserDir), and creating the new one would switch to it: both default
+  // locations are protected, whichever exists, so no write can redirect the CLI to an unreviewed store.
+  const otherUserDirs = userDirCandidates({ env: options.env ?? process.env, platform, homedir: () => tools.home }).map((dir) => p.resolve(dir)).filter((dir) => dir !== userDirLexical);
+  const otherUserDirsReal = [];
   const homeSecretLexical = HOME_SECRET_DIRS.map((entry) => p.join(tools.home, entry));
   const rootLexical = p.resolve(cwd, workspaceRoot);
   let userDirReal;
@@ -1492,6 +1499,7 @@ export function classifyShell(command, options = {}) {
   try {
     userDirReal = trusted(userDirLexical);
     runsDirReal = p.join(userDirReal, "runs");
+    for (const dir of otherUserDirs) otherUserDirsReal.push(trusted(dir));
     homeSecretRoots = homeSecretLexical.map(trusted);
     rootReal = tools.realResolve(rootLexical, { trusted: true });
   } catch (error) {
@@ -1677,6 +1685,7 @@ export function classifyShell(command, options = {}) {
           if (!creates) return ".claude";
         } else if (/^settings.*\.json$/.test(next)) return ".claude/settings";
         else if (next === "deliveryiq.json") return ".claude/deliveryiq.json";
+        else if (next === LEGACY_ADAPTER_FILE.split("/")[1]) return LEGACY_ADAPTER_FILE;
         else if (next === "hooks") return ".claude/hooks";
       }
     }
@@ -1864,12 +1873,12 @@ export function classifyShell(command, options = {}) {
       }
     }
     const resolved = tools.realResolve(absolute);
-    if (tools.inside(runsDirReal, resolved) || tools.inside(p.join(userDirLexical, "runs"), resolved)) {
+    if (tools.inside(runsDirReal, resolved) || tools.inside(p.join(userDirLexical, "runs"), resolved) || [...otherUserDirs, ...otherUserDirsReal].some((dir) => tools.inside(p.join(dir, "runs"), resolved))) {
       if (writer) add("APPROVAL_SELF_GRANT", "runs-dir-write", "writes under the DeliveryIQ runs directory; approvals only come from a terminal or CLI flags");
       else add("SECRET_ACCESS", "userdir-access", "touches the DeliveryIQ user directory");
       return;
     }
-    if (tools.inside(userDirReal, resolved) || tools.inside(userDirLexical, resolved)) {
+    if (tools.inside(userDirReal, resolved) || tools.inside(userDirLexical, resolved) || [...otherUserDirs, ...otherUserDirsReal].some((dir) => tools.inside(dir, resolved))) {
       add("SECRET_ACCESS", "userdir-access", "touches the DeliveryIQ user directory");
       return;
     }
@@ -2462,7 +2471,7 @@ export function classifyShell(command, options = {}) {
     }
     // `deliveryiq run approve` / `node .../deliveryiq.mjs run approve`: only a person at a terminal may approve.
     const words = [rawWord, ...args];
-    const cli = words.findIndex((word) => commandName(word) === "deliveryiq");
+    const cli = words.findIndex((word) => OWN_CLI_NAMES.has(commandName(word)));
     if (cli >= 0) {
       const plain = words.slice(cli + 1).filter((word) => !word.startsWith("-")).map((word) => word.toLowerCase());
       const run = plain.indexOf("run");

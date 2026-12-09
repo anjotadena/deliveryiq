@@ -36,6 +36,7 @@ import { userInfo } from "node:os";
 import path from "node:path";
 import { CliError, EXIT, UsageError } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { envSource, envValue } from "../legacy.mjs";
 import { runBinary } from "../proc.mjs";
 import { sanitizeForTerminal, sanitizeLines } from "../redact.mjs";
 import { gitEnv } from "../repo.mjs";
@@ -240,7 +241,7 @@ function approvalState(approval) {
   return approval.grantedAt ? "granted" : "pending";
 }
 
-const insideRun = (ctx) => typeof ctx?.env?.DELIVERYIQ_RUN_ID === "string" && ctx.env.DELIVERYIQ_RUN_ID !== "";
+const insideRun = (ctx) => envSource(ctx?.env, "DELIVERYIQ_RUN_ID") !== null;
 
 /**
  * One approval as shown. The target is shown WHOLE (up to DISPLAY_LIMIT; the loop never requests a longer one), with
@@ -740,7 +741,7 @@ const KIT = () => ({ resolveRepo, currentBranch, drive, graphOf, fsOption, newRu
 
 async function startRun(ctx, rest, deps) {
   if (!wantsFake(ctx)) return startClaudeRun(ctx, rest, deps, KIT());
-  if (ctx.env?.[DEV_ENV] !== "1") throw notAvailable("start");
+  if (envValue(ctx.env, DEV_ENV) !== "1") throw notAvailable("start");
   if (ctx.options?.runner === "fake" && ctx.options?.executor === undefined && rest.length === 1 && ctx.options?.goal === undefined) {
     ctx = { ...ctx, options: { ...ctx.options, goal: rest[0] } }; // `run start <goal> --runner fake --script f`
     rest = [];
@@ -780,7 +781,7 @@ async function driveWithMemory(ctx, deps, { executor, run, repo, branch, ...rest
 
 async function resumeRun(ctx, rest, deps) {
   if (!wantsFake(ctx)) return resumeClaudeRun(ctx, rest, deps, KIT());
-  if (ctx.env?.[DEV_ENV] !== "1") throw notAvailable("resume");
+  if (envValue(ctx.env, DEV_ENV) !== "1") throw notAvailable("resume");
   const remediation = "Usage: deliveryiq run resume <runId> --executor fake --script <file>";
   const [runId, ...extra] = rest;
   if (runId === undefined) throw new UsageError("run resume needs a run id.", { remediation });

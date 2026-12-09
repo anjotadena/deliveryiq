@@ -16,10 +16,20 @@ import { execFileSync } from "node:child_process";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { detectStack } from "./detect-stack.mjs";
+import { CAPABILITIES } from "./lib/capabilities.mjs";
+import { adapterFile, legacyLayout } from "./lib/paths.mjs";
 
 const SCAFFOLD_VERSION = 1;
 const DEFAULT_PLUGIN_VERSION = "0.2.1";
 const MANIFEST_PATH = ".claude/deliveryiq-scaffold.json";
+const LEGACY_MANIFEST_PATH = ".claude/asterweave-scaffold.json";
+
+// A repository that has not migrated yet keeps its Asterweave-era manifest; it is read and updated in place.
+function manifestFile(root) {
+  const current = join(root, MANIFEST_PATH);
+  const legacy = join(root, LEGACY_MANIFEST_PATH);
+  return !existsSync(current) && existsSync(legacy) ? legacy : current;
+}
 const TRANSIENT_PREFIX = ".claude/deliveryiq/";
 const MAX_ARTIFACTS = 60;
 const MAX_FILE_BYTES = 128_000;
@@ -220,9 +230,9 @@ export function inventoryRepository(rootInput = process.cwd()) {
     return path === "CLAUDE.md" || path.startsWith(".claude/");
   });
   let managed = null;
-  if (existsSync(join(root, MANIFEST_PATH))) {
+  if (existsSync(manifestFile(root))) {
     try {
-      const manifest = readJson(join(root, MANIFEST_PATH));
+      const manifest = readJson(manifestFile(root));
       managed = {
         schemaVersion: manifest.schemaVersion,
         pluginVersion: manifest.pluginVersion,
@@ -349,7 +359,7 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
   const errors = [];
   const warnings = [];
   if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) return { errors: ["adapter: must be a JSON object"], warnings };
-  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "autonomy"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
+  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "autonomy", "integration", "capabilities", "domains"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
   errors.push(...validateTaskStateSettings(adapter));
   if (adapter.version !== 1) errors.push("adapter: version must be 1");
   if (adapter.completion !== undefined) {
@@ -430,6 +440,7 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
       errors.push(`adapter: routing.${stage}.skills must contain unscoped kebab-case project skill names`);
     }
   }
+  errors.push(...validateIntegrationFields(adapter));
   if (adapter.qualityGates !== undefined && (!adapter.qualityGates || typeof adapter.qualityGates !== "object" || Array.isArray(adapter.qualityGates))) {
     errors.push("adapter: qualityGates must be an object");
   }
@@ -445,7 +456,7 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
       errors.push(`${prefix} must be an object`);
       continue;
     }
-    for (const field of Object.keys(gate)) if (!["id", "command", "source", "timeoutSeconds"].includes(field)) errors.push(`${prefix} has unsupported field ${field}`);
+    for (const field of Object.keys(gate)) if (!["id", "command", "source", "timeoutSeconds", "inputs"].includes(field)) errors.push(`${prefix} has unsupported field ${field}`);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(gate.id || "")) errors.push(`${prefix}.id must be kebab-case`);
     if (typeof gate.command !== "string" || !gate.command.trim() || /[\r\n]/.test(gate.command)) errors.push(`${prefix}.command must be one non-empty line`);
     if (DESTRUCTIVE_COMMAND.test(gate.command || "")) errors.push(`${prefix}.command contains a destructive or deployment operation`);
@@ -468,11 +479,63 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
         }
       }
     }
+    if (gate.inputs !== undefined) {
+      const globs = gate.inputs;
+      if (!Array.isArray(globs) || globs.length > 20 || globs.some((glob) => typeof glob !== "string" || !glob.trim() || glob.length > 200 || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(glob) || isAbsolute(glob))) errors.push(`${prefix}.inputs must be at most 20 repository-relative glob strings`);
+    }
     if (gate.timeoutSeconds !== undefined && (!Number.isInteger(gate.timeoutSeconds) || gate.timeoutSeconds < 1 || gate.timeoutSeconds > 7_200)) {
       errors.push(`${prefix}.timeoutSeconds must be between 1 and 7200`);
     }
   }
   return { errors, warnings };
+}
+
+const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CAPABILITY_IDS = new Set(Object.keys(CAPABILITIES));
+
+function objectOf(value) {
+  return value && typeof value === "object" && !Array.isArray(value);
+}
+
+function validateIntegrationFields(adapter) {
+  const errors = [];
+  if (adapter.integration !== undefined) {
+    if (!objectOf(adapter.integration)) errors.push("adapter: integration must be an object");
+    else {
+      for (const field of Object.keys(adapter.integration)) if (!["mode", "orchestrator"].includes(field)) errors.push(`adapter: integration has unsupported field ${field} (authorization is granted by the user locally, never by repository config)`);
+      const { mode, orchestrator } = adapter.integration;
+      if (mode !== undefined && !["integrate", "enhance", "optimize"].includes(mode)) errors.push("adapter: integration.mode must be integrate, enhance, or optimize");
+      if (orchestrator !== undefined && !(orchestrator === "deliveryiq" || /^project:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(orchestrator)))) errors.push("adapter: integration.orchestrator must be deliveryiq or project:<kebab-case agent>");
+    }
+  }
+  if (adapter.capabilities !== undefined) {
+    if (!objectOf(adapter.capabilities)) errors.push("adapter: capabilities must be an object");
+    else {
+      for (const [capability, provider] of Object.entries(adapter.capabilities)) {
+        if (!CAPABILITY_IDS.has(capability)) errors.push(`adapter: unsupported capability ${capability}`);
+        if (!objectOf(provider)) errors.push(`adapter: capabilities.${capability} must be an object`);
+        else {
+          for (const field of Object.keys(provider)) if (!["agent", "skills"].includes(field)) errors.push(`adapter: capabilities.${capability} has unsupported field ${field}`);
+          if (provider.agent !== undefined && !KEBAB.test(provider.agent)) errors.push(`adapter: capabilities.${capability}.agent must be an unscoped kebab-case project agent name`);
+          if (provider.skills !== undefined && (!Array.isArray(provider.skills) || provider.skills.some((name) => !KEBAB.test(name)))) errors.push(`adapter: capabilities.${capability}.skills must contain unscoped kebab-case project skill names`);
+        }
+      }
+    }
+  }
+  if (adapter.domains !== undefined) {
+    if (!objectOf(adapter.domains)) errors.push("adapter: domains must be an object");
+    else {
+      for (const field of Object.keys(adapter.domains)) if (!["experts", "ignore", "provisionAfter"].includes(field)) errors.push(`adapter: domains has unsupported field ${field}`);
+      const { experts, ignore, provisionAfter } = adapter.domains;
+      if (experts !== undefined) {
+        if (!objectOf(experts)) errors.push("adapter: domains.experts must be an object");
+        else for (const [domain, agent] of Object.entries(experts)) if (!/^[a-z0-9]{3,40}$/.test(domain) || !KEBAB.test(String(agent))) errors.push(`adapter: domains.experts.${domain} must map a single lowercase word to a kebab-case project agent`);
+      }
+      if (ignore !== undefined && (!Array.isArray(ignore) || ignore.length > 50 || ignore.some((word) => !/^[a-z0-9]{3,40}$/.test(String(word))))) errors.push("adapter: domains.ignore must be at most 50 single lowercase words");
+      if (provisionAfter !== undefined && (!Number.isInteger(provisionAfter) || provisionAfter < 1 || provisionAfter > 20)) errors.push("adapter: domains.provisionAfter must be an integer from 1 to 20");
+    }
+  }
+  return errors;
 }
 
 function validateMarkdownLinks(artifact, root, plannedPaths) {
@@ -563,6 +626,7 @@ export function validateBlueprint(blueprint, rootInput = process.cwd()) {
   if (!Array.isArray(blueprint.artifacts) || blueprint.artifacts.length === 0) errors.push("artifacts must be a non-empty array");
   if ((blueprint.artifacts?.length || 0) > MAX_ARTIFACTS) errors.push(`artifacts cannot exceed ${MAX_ARTIFACTS}`);
   const artifacts = Array.isArray(blueprint.artifacts) ? blueprint.artifacts : [];
+  if (legacyLayout(root).legacyAdapter && artifacts.some((artifact) => artifact?.path === ".claude/deliveryiq.json")) errors.push("This repository still has the legacy .claude/asterweave.json adapter; run migrate.mjs apply before scaffolding a new adapter");
   const seenPaths = new Set();
   let totalBytes = 0;
   const normalizedArtifacts = [];
@@ -714,7 +778,7 @@ export function applyBlueprint(blueprint, { root: rootInput = process.cwd(), app
   if (!validation.valid) throw new Error(`Blueprint validation failed:\n- ${validation.errors.join("\n- ")}`);
   if (!approval || approval !== validation.approvalDigest) throw new Error("Approval digest is missing or does not match the validated blueprint");
 
-  const manifestTarget = join(root, MANIFEST_PATH);
+  const manifestTarget = manifestFile(root);
   let previousManifest = null;
   if (existsSync(manifestTarget)) previousManifest = readJson(manifestTarget);
   const manifest = buildManifest(blueprint, validation, previousManifest);
@@ -774,7 +838,7 @@ export function verifyScaffold(rootInput = process.cwd()) {
   const root = resolve(rootInput);
   const errors = [];
   const warnings = [];
-  const manifestTarget = join(root, MANIFEST_PATH);
+  const manifestTarget = manifestFile(root);
   let manifest = null;
   if (existsSync(manifestTarget)) {
     try {
@@ -794,7 +858,7 @@ export function verifyScaffold(rootInput = process.cwd()) {
       errors.push(error.message);
     }
   }
-  const adapterTarget = join(root, ".claude", "deliveryiq.json");
+  const adapterTarget = adapterFile(root);
   let adapter = null;
   if (existsSync(adapterTarget)) {
     try {
@@ -808,6 +872,13 @@ export function verifyScaffold(rootInput = process.cwd()) {
         if (route.agent && !agents.has(route.agent)) errors.push(`Adapter route ${stage} references missing project agent ${route.agent}`);
         for (const skill of route.skills || []) if (!skills.has(skill)) errors.push(`Adapter route ${stage} references missing project skill ${skill}`);
       }
+      for (const [capability, provider] of Object.entries(adapter.capabilities || {})) {
+        if (provider.agent && !agents.has(provider.agent)) errors.push(`Adapter capability ${capability} references missing project agent ${provider.agent}`);
+        for (const skill of provider.skills || []) if (!skills.has(skill)) errors.push(`Adapter capability ${capability} references missing project skill ${skill}`);
+      }
+      for (const [domain, agent] of Object.entries(adapter.domains?.experts || {})) if (!agents.has(agent)) errors.push(`Adapter domain ${domain} references missing project agent ${agent}`);
+      const orchestrator = adapter.integration?.orchestrator;
+      if (typeof orchestrator === "string" && orchestrator.startsWith("project:") && !agents.has(orchestrator.slice(8))) errors.push(`Adapter integration.orchestrator references missing project agent ${orchestrator.slice(8)}`);
     } catch (error) {
       errors.push(error.message);
     }
@@ -820,7 +891,7 @@ export function resolveRoute(stage, rootInput = process.cwd()) {
   const root = resolve(rootInput);
   const verification = verifyScaffold(root);
   if (!verification.valid) throw new Error(`Repository adapter is invalid:\n- ${verification.errors.join("\n- ")}`);
-  const adapterTarget = join(root, ".claude", "deliveryiq.json");
+  const adapterTarget = adapterFile(root);
   const adapter = existsSync(adapterTarget) ? readJson(adapterTarget) : { version: 1 };
   return {
     stage,

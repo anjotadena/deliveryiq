@@ -25,6 +25,7 @@ import { randomBytes } from "node:crypto";
 import * as nodeFs from "node:fs";
 import path from "node:path";
 import { CliError, EXIT } from "../exit-codes.mjs";
+import { LEGACY_WORKTREE_CREATOR } from "../legacy.mjs";
 import { resolveUserDir } from "../paths.mjs";
 import { runBinary } from "../proc.mjs";
 import { redactText, sanitizeForTerminal, suggestCommand } from "../redact.mjs";
@@ -34,6 +35,9 @@ import { repoDirName } from "./ledger.mjs";
 import { worktreeRootProblem } from "./repo-root.mjs";
 
 export const WORKTREE_MARKER_FILE = "deliveryiq-worktree.json";
+/** Marker file name and `createdBy` value written by the Asterweave CLI: worktrees it created are still recognised (read only; new markers use the DeliveryIQ names). */
+export const LEGACY_WORKTREE_MARKER_FILE = "asterweave-worktree.json";
+const MARKER_CREATORS = new Set(["deliveryiq", LEGACY_WORKTREE_CREATOR]);
 export const WORKTREE_MARKER_VERSION = 1;
 export const WORKTREE_NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const WINDOWS_RESERVED = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
@@ -195,6 +199,16 @@ function readBoundedText(file, fs) {
   return fs.readFileSync(file, "utf8");
 }
 
+/** The marker text: the DeliveryIQ file, else (only when that does not exist) the one an Asterweave CLI wrote. null when unusable. */
+function readMarkerText(admin, fs) {
+  try {
+    return readBoundedText(path.join(admin, WORKTREE_MARKER_FILE), fs);
+  } catch (error) {
+    if (error?.code !== "ENOENT" && error?.code !== "ENOTDIR") throw error;
+  }
+  return readBoundedText(path.join(admin, LEGACY_WORKTREE_MARKER_FILE), fs);
+}
+
 /** The git admin directory of a work tree: the common dir for the main one, `<common>/worktrees/<id>` for a linked one. */
 function adminDirOf(ctx, worktreePath, isMain) {
   if (isMain) return ctx.commonDir;
@@ -216,9 +230,10 @@ function readMarker(ctx, worktreePath, isMain) {
   if (admin === null) return null;
   const f = fold(ctx.platform);
   try {
-    const text = readBoundedText(path.join(admin, WORKTREE_MARKER_FILE), fsOf(ctx.options));
+    const fs = fsOf(ctx.options);
+    const text = readMarkerText(admin, fs);
     const marker = text === null ? null : JSON.parse(text);
-    if (!isObject(marker) || marker.schemaVersion !== WORKTREE_MARKER_VERSION || marker.createdBy !== "deliveryiq") return null;
+    if (!isObject(marker) || marker.schemaVersion !== WORKTREE_MARKER_VERSION || !MARKER_CREATORS.has(marker.createdBy)) return null;
     if (typeof marker.path !== "string" || f(marker.path) !== f(worktreePath) || f(String(marker.repoKey)) !== ctx.key) return null;
     if (typeof marker.name !== "string" || typeof marker.branch !== "string" || !isObject(marker.base) || typeof marker.base.commit !== "string") return null;
     return marker;

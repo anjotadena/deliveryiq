@@ -1,33 +1,65 @@
 // User directory resolution. Everything is injectable so tests can exercise every platform
 // from any host: platform selects win32 vs posix path semantics, not the host's.
 
+import * as nodeFs from "node:fs";
 import { homedir as osHomedir } from "node:os";
 import path from "node:path";
+import { envValue, LEGACY_APP_DIR_NAME } from "./legacy.mjs";
 
 export const APP_DIR_NAME = "deliveryiq";
+
+/** The platform default user directory for the app directory `name` (no override, no legacy fallback). */
+function platformDir(name, { env, platform, homedir }) {
+  const p = platform === "win32" ? path.win32 : path.posix;
+  if (platform === "win32") {
+    const base = env.APPDATA && p.isAbsolute(env.APPDATA) ? env.APPDATA : p.join(homedir(), "AppData", "Roaming");
+    return p.join(base, name);
+  }
+  if (platform === "darwin") return p.join(homedir(), "Library", "Application Support", name);
+  const xdg = env.XDG_CONFIG_HOME && p.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : p.join(homedir(), ".config");
+  return p.join(xdg, name);
+}
+
+function isDirectory(dir, fs) {
+  try {
+    return fs.statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The platform default directories without the DELIVERYIQ_CONFIG_DIR override: `[deliveryiq, legacy asterweave]`.
+ * Callers that PROTECT the user directory (the shell guard) cover both, so creating the new one cannot redirect the
+ * CLI to an unprotected store.
+ * @param {{env?: Record<string,string|undefined>, platform?: string, homedir?: () => string}} [options]
+ * @returns {string[]}
+ */
+export function userDirCandidates({ env = process.env, platform = process.platform, homedir = osHomedir } = {}) {
+  return [platformDir(APP_DIR_NAME, { env, platform, homedir }), platformDir(LEGACY_APP_DIR_NAME, { env, platform, homedir })];
+}
 
 /**
  * Directory holding config.json, credentials.json and trust.json.
  *
- * Order: DELIVERYIQ_CONFIG_DIR (must be absolute, else ignored) → platform default:
+ * Order: DELIVERYIQ_CONFIG_DIR, else the legacy ASTERWEAVE_CONFIG_DIR (must be absolute, else ignored) → platform default:
  * win32 `%APPDATA%\deliveryiq` (falls back to `<home>\AppData\Roaming`), darwin
  * `~/Library/Application Support/deliveryiq`, others `$XDG_CONFIG_HOME/deliveryiq`
  * (absolute only) else `~/.config/deliveryiq`.
  *
- * @param {{env?: Record<string,string|undefined>, platform?: string, homedir?: () => string}} [options]
+ * Existing Asterweave installs: when the `deliveryiq` default directory does not exist but the legacy `asterweave` one
+ * does, the legacy directory is used in place (read and written there; nothing is moved or copied).
+ *
+ * @param {{env?: Record<string,string|undefined>, platform?: string, homedir?: () => string, fs?: typeof nodeFs}} [options]
  * @returns {string}
  */
-export function resolveUserDir({ env = process.env, platform = process.platform, homedir = osHomedir } = {}) {
+export function resolveUserDir({ env = process.env, platform = process.platform, homedir = osHomedir, fs = nodeFs } = {}) {
   const p = platform === "win32" ? path.win32 : path.posix;
-  const override = env.DELIVERYIQ_CONFIG_DIR;
+  const override = envValue(env, "DELIVERYIQ_CONFIG_DIR");
   if (override && p.isAbsolute(override)) return p.normalize(override);
-  if (platform === "win32") {
-    const base = env.APPDATA && p.isAbsolute(env.APPDATA) ? env.APPDATA : p.join(homedir(), "AppData", "Roaming");
-    return p.join(base, APP_DIR_NAME);
-  }
-  if (platform === "darwin") return p.join(homedir(), "Library", "Application Support", APP_DIR_NAME);
-  const xdg = env.XDG_CONFIG_HOME && p.isAbsolute(env.XDG_CONFIG_HOME) ? env.XDG_CONFIG_HOME : p.join(homedir(), ".config");
-  return p.join(xdg, APP_DIR_NAME);
+  const [current, legacy] = userDirCandidates({ env, platform, homedir });
+  if (!isDirectory(current, fs) && isDirectory(legacy, fs)) return legacy;
+  return current;
 }
 
 /** Files inside the user directory. */

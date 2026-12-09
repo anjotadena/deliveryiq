@@ -27,6 +27,7 @@ import * as nodeFs from "node:fs";
 import path from "node:path";
 import { CliError, EXIT } from "../exit-codes.mjs";
 import { stringifyJson } from "../json.mjs";
+import { ADAPTER_FILE, withLegacyEnvTwins } from "../legacy.mjs";
 import { resolveUserDir } from "../paths.mjs";
 import { resolveBinary, run as runProcess } from "../proc.mjs";
 import { isSecretKeyName, redactDeep, redactText } from "../redact.mjs";
@@ -174,7 +175,7 @@ export function loadHooks(options = {}) {
       status = null;
     }
     if (status !== null) {
-      const adapterFile = path.join(status.realpath, ".claude", "deliveryiq.json");
+      const adapterFile = path.join(status.realpath, ...(status.adapter?.file ?? ADAPTER_FILE).split("/"));
       const bytes = status.adapter?.state === "present" ? status.adapter.bytes : null;
       if (!status.trusted) {
         let declared = null;
@@ -337,7 +338,7 @@ export async function runHooks(event, payload, options = {}) {
     const started = Date.now();
     const result = await run(target.exe, hook.argv.slice(1), {
       cwd,
-      env: minimalHookEnv(env, platform, { DELIVERYIQ_HOOK_EVENT: event, DELIVERYIQ_HOOK_ID: hook.id, ...(runId ? { DELIVERYIQ_RUN_ID: String(runId) } : {}) }),
+      env: minimalHookEnv(env, platform, withLegacyEnvTwins({ DELIVERYIQ_HOOK_EVENT: event, DELIVERYIQ_HOOK_ID: hook.id, ...(runId ? { DELIVERYIQ_RUN_ID: String(runId) } : {}) })),
       timeoutMs: hook.timeoutMs,
       input,
       maxOutputBytes: OUTPUT_CAP_BYTES,

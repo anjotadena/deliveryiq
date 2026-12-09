@@ -48,6 +48,18 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 
 `additionalProperties` is `false` at every level — an unrecognized property makes the adapter invalid.
 
+## Adaptive integration fields
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `integration.mode` | `integrate` \| `enhance` \| `optimize` | Ceiling on what DeliveryIQ may change in this repository's own configuration. It only lowers what you have granted locally; it cannot grant anything. See [Integration modes](/repositories/integration-modes). |
+| `integration.orchestrator` | `deliveryiq` \| `project:<agent>` | Who coordinates a delivery. Default `deliveryiq`. |
+| `capabilities.<capability>` | `{ agent?, skills? }` | Explicit provider for a capability (`requirements-analysis`, `business-validation`, `architecture-analysis`, `implementation`, `security-review`, `test-execution`, `code-review`, `documentation`, `pr-management`, `deployment-validation`). Consulted before discovery. |
+| `domains.experts` | `{ domain: agent }` | Maps a discovered domain word to the project agent that is its expert. |
+| `domains.ignore` | string[] | Words that are not business domains here. |
+| `domains.provisionAfter` | 1-20 | Tasks needing an uncovered domain before a persistent specialist is recommended (default 3). |
+| `qualityGates.required[].inputs` | glob[] | Files this check depends on. Its evidence stays valid across edits to other files; dependency manifests, the adapter and the check's command always invalidate it. Omit for the safe default (any change invalidates). |
+
 ## Routable stages
 
 `analyze`, `challenge`, `plan`, `implement`, `test`, `verify`, `review`, `submit-pr`, `monitor-pipeline`, `resolve-review-comments`, `update-work-item`.

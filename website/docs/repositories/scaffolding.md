@@ -1,12 +1,12 @@
 ---
 sidebar_position: 2
 title: Repository scaffolding
-description: What /deliveryiq:scaffold detects, writes, preserves, and refuses to delete.
+description: What /deliveryiq:init detects, writes, preserves, and refuses to delete.
 ---
 
 # Repository scaffolding
 
-`/deliveryiq:scaffold` is DeliveryIQ's repository-onboarding command — there is no separate `bootstrap` command; this is the real name. It is a **reconciler**, not a one-shot generator: run it once when adopting DeliveryIQ in a repository, and again with `--refresh` when architecture, tooling, or policy changes meaningfully. It should not normally run before every ticket — see [When to scaffold](/usage/overview#when-to-scaffold).
+`/deliveryiq:init` is DeliveryIQ's repository-onboarding command — there is no separate `bootstrap` command; this is the real name. It is a **reconciler**, not a one-shot generator: run it once when adopting DeliveryIQ in a repository, and again with `--refresh` when architecture, tooling, or policy changes meaningfully. It should not normally run before every ticket — see [When to scaffold](/usage/overview#when-to-scaffold).
 
 Repository scaffolding is its own approval-gated graph, separate from delivery:
 
@@ -140,7 +140,7 @@ Create a `.claude/agents/*.md` file only for genuinely domain-specific knowledge
 | `--dry-run` / `--check` | Preview the digest without writing anything |
 | `--refresh` | Reconcile an already-scaffolded repository against current evidence |
 
-See the full [`/deliveryiq:scaffold` command reference](/commands/scaffold).
+See the full [`/deliveryiq:init` command reference](/commands/init).
 
 ## Related
 

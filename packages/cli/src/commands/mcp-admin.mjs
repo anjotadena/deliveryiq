@@ -20,7 +20,7 @@ import { buildMcpAddArgs, buildMcpRemoveArgs, isEnvReference, isHeaderReference,
 import { diffUnits, parseUnits, serverEntryProblems } from "../runtime/claude/diff.mjs";
 import { applyMutation } from "../runtime/claude/mutate.mjs";
 import { lintServer, normalizeServer, removeApprovals, SERVER_NAME } from "../runtime/tools/mcp-config.mjs";
-import { repositoryIdentity, TRUST_FILES } from "../trust.mjs";
+import { GOVERNING_FILES, repositoryIdentity } from "../trust.mjs";
 import { repeatedOption } from "./images.mjs";
 import { defaultRepoPath, seams, stringOption } from "./shared.mjs";
 
@@ -37,7 +37,7 @@ export const ADMIN_HELP = [
 
 const safe = (text, limit = 80) => sanitizeForTerminal(String(text ?? "")).slice(0, limit);
 const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
-const COLLECTIONS = Object.freeze({ ".mcp.json": ["mcpServers"], ".claude/settings.json": ["enabledPlugins"], ".claude/settings.local.json": ["enabledPlugins"], ".claude/deliveryiq.json": [] });
+const COLLECTIONS = Object.freeze({ ".mcp.json": ["mcpServers"], ".claude/settings.json": ["enabledPlugins"], ".claude/settings.local.json": ["enabledPlugins"], ".claude/deliveryiq.json": [], ".claude/asterweave.json": [] });
 const USER_LABEL = "~/.claude.json";
 
 /** Admin-only options are refused on the read-only subcommands, and the read-only ones on add/remove. */
@@ -78,7 +78,7 @@ function scopeOf(ctx, usage) {
 
 /** snapshot + verify for one server change: text of the watched files; exactly one unit may differ. */
 function watcher({ scope, repoRoot, userFile, fs, name, action, want }) {
-  const files = scope === "repo" ? TRUST_FILES.map((relative) => ({ label: relative, file: path.join(repoRoot, ...relative.split("/")) })) : [{ label: USER_LABEL, file: userFile }];
+  const files = scope === "repo" ? GOVERNING_FILES.map((relative) => ({ label: relative, file: path.join(repoRoot, ...relative.split("/")) })) : [{ label: USER_LABEL, file: userFile }];
   const target = scope === "repo" ? ".mcp.json" : USER_LABEL;
   // repo scope: the envelope hands over the bytes it hashed (never re-read here); global scope reads its own file
   const snapshot = (governing) => (scope === "repo" && governing ? { ...governing } : Object.fromEntries(files.map(({ label, file }) => {

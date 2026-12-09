@@ -40,6 +40,7 @@
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { CliError, EXIT } from "../exit-codes.mjs";
+import { envSource } from "../legacy.mjs";
 import { redactText, sanitizeForTerminal } from "../redact.mjs";
 import { canonicalJson } from "./graph.mjs";
 
@@ -158,7 +159,8 @@ export function nonceHashOf(value) {
 export function agentContextMarker(env = process.env) {
   if (!isObject(env)) return null;
   for (const name of ["DELIVERYIQ_RUN_ID", "DELIVERYIQ_SESSION_ID", "CLAUDECODE"]) {
-    if (typeof env[name] === "string" && env[name] !== "") return name;
+    const source = envSource(env, name); // the legacy ASTERWEAVE_* twin of a DeliveryIQ marker counts too
+    if (source !== null) return source;
   }
   for (const [name, value] of Object.entries(env)) {
     if (/^CLAUDE_CODE_/i.test(name) && typeof value === "string" && value !== "") return name;

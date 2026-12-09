@@ -35,7 +35,7 @@ import * as nodeFs from "node:fs";
 import path from "node:path";
 import { CliError, EXIT, UsageError } from "../../exit-codes.mjs";
 import { redactText, sanitizeForTerminal, sanitizeLines, suggestCommand } from "../../redact.mjs";
-import { computeTrustHash, grantTrust, safeTrustStatus, TRUST_FILES } from "../../trust.mjs";
+import { computeTrustHash, GOVERNING_FILES, grantTrust, safeTrustStatus, TRUST_FILES } from "../../trust.mjs";
 import { askYesNo, withTerminal } from "../../tui/session.mjs";
 import { createTerminal } from "../../tui/terminal.mjs";
 import { assertHumanContext } from "../approvals.mjs";
@@ -59,7 +59,7 @@ function trustOptions(ctx) {
 function readGoverning(repoRoot, fs) {
   const texts = {};
   const digests = {};
-  for (const relative of TRUST_FILES) {
+  for (const relative of GOVERNING_FILES) {
     try {
       const bytes = fs.readFileSync(path.join(repoRoot, ...relative.split("/")));
       texts[relative] = Buffer.from(bytes).toString("utf8");
@@ -73,9 +73,9 @@ function readGoverning(repoRoot, fs) {
   return { texts, digests };
 }
 
-const sameDigests = (x, y) => TRUST_FILES.every((relative) => x[relative] === y[relative]);
+const sameDigests = (x, y) => GOVERNING_FILES.every((relative) => x[relative] === y[relative]);
 
-const changedBetween = (before, after) => TRUST_FILES.filter((relative) => before[relative] !== after[relative]);
+const changedBetween = (before, after) => GOVERNING_FILES.filter((relative) => before[relative] !== after[relative]);
 
 /** The text a person reviews before anything runs. Pure. @returns {{command: string, lines: string[]}} */
 export function previewMutation(request) {

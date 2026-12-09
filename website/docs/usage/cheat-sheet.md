@@ -9,7 +9,7 @@ description: The scannable, copy-paste version of everything on this page.
 **First time in a repository**
 
 ```text
-/deliveryiq:scaffold
+/deliveryiq:init
 ```
 
 **Normal ticket**
@@ -54,7 +54,7 @@ claude "/deliveryiq:handoff resume --task <slug>"
 **Check repository alignment without changing anything**
 
 ```text
-/deliveryiq:scaffold --check
+/deliveryiq:init --check
 ```
 
 **Triage today**

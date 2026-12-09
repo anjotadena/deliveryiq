@@ -5,7 +5,11 @@
 <h1 align="center">DeliveryIQ</h1>
 
 <p align="center">
-  Agentic software delivery for Claude Code.
+  From business intent to production-ready software.
+</p>
+
+<p align="center">
+  An adaptive, domain-aware, agentic software delivery framework for Claude Code.
 </p>
 
 <p align="center">
@@ -14,7 +18,9 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
 </p>
 
-DeliveryIQ understands your repository, coordinates specialized agents, implements a change, verifies it, and drives delivery toward a pull request — pausing for your approval at the decisions that stay yours to make.
+DeliveryIQ understands your repository, reuses the Claude Code configuration it already has, resolves the capabilities a task needs instead of assuming agent names, sizes the workflow to the task's risk, implements and verifies the change, and drives delivery toward a pull request — pausing for your approval at the decisions that stay yours to make.
+
+Coming from Asterweave? DeliveryIQ is the same project, renamed and extended: see **[Migrating from Asterweave](https://anjotadena.github.io/asterweave/getting-started/migrating-from-asterweave)**. Old repositories keep working until you migrate.
 
 It does not impose Clean Architecture, DDD, CQRS, MVVM, or Redux. It discovers and preserves whatever architecture is already there.
 
@@ -33,7 +39,7 @@ It does not impose Clean Architecture, DDD, CQRS, MVVM, or Redux. It discovers a
 Then, inside a repository:
 
 ```text
-/deliveryiq:scaffold
+/deliveryiq:init
 ```
 
 Reads your code, tests, and CI, then proposes an evidence-backed `CLAUDE.md`, `.claude/rules/`, and `.claude/deliveryiq.json` for your approval — DeliveryIQ's repository-onboarding step.
@@ -103,7 +109,7 @@ It never merges, self-approves, dismisses reviews, bypasses checks, or deletes b
 
 DeliveryIQ reads the ticket, loads repository context, plans, implements, tests, reviews, opens the PR, and monitors CI on its own. You review: ambiguous requirements it flags, important architecture decisions in the plan, and the resulting PR. You don't need to invoke every internal agent by hand — the graph decides which checks a change needs.
 
-Run `/deliveryiq:scaffold` when adopting a repository or when its architecture/tooling changes meaningfully — not before every ticket.
+Run `/deliveryiq:init` when adopting a repository or when its architecture/tooling changes meaningfully — not before every ticket.
 
 **[Daily workflow guide →](https://anjotadena.github.io/asterweave/usage/daily-workflow)** · **[Cheat sheet →](https://anjotadena.github.io/asterweave/usage/cheat-sheet)**
 
@@ -142,7 +148,7 @@ Run `/deliveryiq:scaffold` when adopting a repository or when its architecture/t
 
 | Command | Purpose |
 | --- | --- |
-| `/deliveryiq:scaffold` | Align a repository's `.claude/` with evidence-backed context |
+| `/deliveryiq:init` | Align a repository's `.claude/` with evidence-backed context |
 | `/deliveryiq:deliver <issue>` | Run the full intake → PR graph |
 | `/deliveryiq:complete-project` | Audit an existing repository and finish its remaining modules with parallel workstreams |
 | `/deliveryiq:analyze` / `/deliveryiq:challenge` | Understand and grill a task before planning |
@@ -150,7 +156,10 @@ Run `/deliveryiq:scaffold` when adopting a repository or when its architecture/t
 | `/deliveryiq:resume` | Resume durable workflow state |
 | `/deliveryiq:handoff [create|resume|status]` | Hand a long session's task to a fresh session with an evidence-labeled handoff |
 | `/deliveryiq:daily` | Triage assigned work, read-only |
-| `/deliveryiq:doctor` | Diagnose plugin/repository health |
+| `/deliveryiq:doctor` | Diagnose plugin/repository health, configuration conflicts and legacy layout |
+| `/deliveryiq:audit` | Audit the repository's existing `.claude/` configuration: reuse, conflicts, capability and domain coverage (read-only) |
+| `/deliveryiq:sync` | Refresh the incremental repository profile, detect drift, apply only improvements you authorized, migrate from Asterweave |
+| `/deliveryiq:status` | One-screen delivery state (read-only) |
 | `deliveryiq` (CLI, preview) | Standalone terminal CLI: GitHub sign-in, repository connect, `doctor`, `config`, `trust` — run from `packages/cli`; no agent loop yet |
 | `deliveryiq skill list|show|route` (CLI, preview) | Discover, inspect and route the contribution skills; `run start --workflow auto|contribute|audit` |
 | `deliveryiq run show\|approve\|abort` (CLI, preview) | Inspect, approve or abort a persisted workflow run (graphs, guard, approvals, hooks). Phase B is simulated: no model calls and no real tool execution; starting a run is a hidden development command |

@@ -13,19 +13,19 @@ cd my-project
 ## 1. Align the repository
 
 ```text
-/deliveryiq:scaffold --dry-run
+/deliveryiq:init --dry-run
 ```
 
 Previews the evidence-backed `CLAUDE.md`, `.claude/rules/`, project skills/agents, and `.claude/deliveryiq.json` that DeliveryIQ would create or update, without writing anything. Review the digest, then apply it:
 
 ```text
-/deliveryiq:scaffold
+/deliveryiq:init
 ```
 
 DeliveryIQ shows an audited create/replace plan and asks you to approve its content digest before writing. See [Repository scaffolding](/repositories/scaffolding) for exactly what it can and cannot touch.
 
 :::tip Run this once per adoption, not per ticket
-Run `/deliveryiq:scaffold` when you first adopt DeliveryIQ in a repository, and `--refresh` later when architecture, tooling, or policy changes meaningfully. It is not part of the normal per-ticket loop. See [When to scaffold](/usage/overview#when-to-scaffold).
+Run `/deliveryiq:init` when you first adopt DeliveryIQ in a repository, and `--refresh` later when architecture, tooling, or policy changes meaningfully. It is not part of the normal per-ticket loop. See [When to scaffold](/usage/overview#when-to-scaffold).
 :::
 
 ## 2. Deliver a work item

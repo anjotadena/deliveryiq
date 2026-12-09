@@ -27,7 +27,7 @@ Confirms the plugin, hooks, MCP connectivity, stack detection, and graph-state f
 ## 3. Check for repository drift
 
 ```text
-/deliveryiq:scaffold --check
+/deliveryiq:init --check
 ```
 
 A surprising agent selection, missing quality gate, or unexpected routing often traces back to `.claude/deliveryiq.json` drifting from what the repository actually looks like now.

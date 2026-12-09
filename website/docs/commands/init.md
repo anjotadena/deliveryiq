@@ -1,10 +1,10 @@
 ---
 sidebar_position: 2
-title: /deliveryiq:scaffold
+title: /deliveryiq:init
 description: Analyze a repository and safely scaffold or refresh its evidence-backed Claude Code context.
 ---
 
-# `/deliveryiq:scaffold`
+# `/deliveryiq:init`
 
 ## Purpose
 
@@ -13,7 +13,7 @@ Analyzes a repository and safely scaffolds or refreshes its evidence-backed `CLA
 ## Syntax
 
 ```text
-/deliveryiq:scaffold [--refresh] [--dry-run|--check]
+/deliveryiq:init [--refresh] [--dry-run|--check]
 ```
 
 ## Arguments
@@ -60,15 +60,15 @@ An audited create/replace plan before writing, and after applying: created/updat
 ## Examples
 
 ```text
-/deliveryiq:scaffold --dry-run
+/deliveryiq:init --dry-run
 ```
 
 ```text
-/deliveryiq:scaffold
+/deliveryiq:init
 ```
 
 ```text
-/deliveryiq:scaffold --refresh
+/deliveryiq:init --refresh
 ```
 
 ## Common errors

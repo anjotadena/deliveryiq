@@ -16,7 +16,7 @@ Owns correctness, security, evidence, state transitions, and context discipline 
 
 ## When invoked
 
-Implicitly, as the coordinating identity behind `/deliveryiq:deliver` and `/deliveryiq:scaffold`; it is the agent with the broadest tool access in the plugin.
+Implicitly, as the coordinating identity behind `/deliveryiq:deliver` and `/deliveryiq:init`; it is the agent with the broadest tool access in the plugin.
 
 ## Inputs
 
@@ -44,4 +44,4 @@ Requires environment-grounded evidence at every step — a subagent summary is n
 
 ## Related skills
 
-[`/deliveryiq:deliver`](/commands/deliver), [`/deliveryiq:scaffold`](/commands/scaffold)
+[`/deliveryiq:deliver`](/commands/deliver), [`/deliveryiq:init`](/commands/init)

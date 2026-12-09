@@ -16,6 +16,7 @@ import { pathToFileURL } from "node:url";
 import { classifyAction } from "./lib/action-policy.mjs";
 import { evaluateCommand } from "./hook-guard.mjs";
 import { redactText } from "./handoff-state.mjs";
+import { matchesAny } from "./lib/glob-match.mjs";
 import { findRoot, limitsFor, loadConfig, loadContract, now, paths, readJson, sha, writeJsonAtomic } from "./lib/task-store.mjs";
 
 export const RESULT_STATUSES = ["passed", "failed", "skipped", "unavailable", "blocked"];
@@ -38,7 +39,7 @@ function directorySignature(root) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (["node_modules", ".git", "dist", "build", "target", "__pycache__"].includes(entry.name)) continue;
       const path = join(directory, entry.name);
-      if (relative(root, path).replace(/\\/g, "/").startsWith(".claude/deliveryiq")) continue;
+      if (relative(root, path).replace(/\\/g, "/").startsWith(".claude/deliveryiq") || relative(root, path).replace(/\\/g, "/").startsWith(".claude/asterweave")) continue;
       if (entry.isDirectory()) visit(path, depth + 1);
       else if (entry.isFile()) entries.push(`${relative(root, path)}|${statSync(path).size}|${sha(readFileSync(path))}`);
     }
@@ -52,7 +53,7 @@ export function codeFingerprint(root) {
   if (!inside) return { git: false, head: null, branch: null, clean: null, fingerprint: `dir:${sha(directorySignature(root))}` };
   const head = git(root, ["rev-parse", "--verify", "--quiet", "HEAD"]);
   const branch = git(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
-  const exclude = [":(exclude).claude/deliveryiq"];
+  const exclude = [":(exclude).claude/deliveryiq", ":(exclude).claude/asterweave"];
   const clean = git(root, ["status", "--porcelain", "--untracked-files=all", "--", ".", ...exclude]) === "";
   const indexPath = git(root, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
   const temporary = join(tmpdir(), `deliveryiq-index-${process.pid}-${Date.now()}`);
@@ -62,14 +63,33 @@ export function codeFingerprint(root) {
     const env = { GIT_INDEX_FILE: temporary };
     // `add` rejects an exclude pathspec that names an ignored path, so the state directory is dropped from
     // the temporary index afterwards instead.
-    if (git(root, ["add", "-A", "--", "."], env) !== null && git(root, ["rm", "-r", "--cached", "-q", "--ignore-unmatch", "--", ".claude/deliveryiq"], env) !== null) {
+    if (git(root, ["add", "-A", "--", "."], env) !== null && git(root, ["rm", "-r", "--cached", "-q", "--ignore-unmatch", "--", ".claude/deliveryiq", ".claude/asterweave"], env) !== null) {
       tree = git(root, ["write-tree"], env);
     }
   } finally {
     rmSync(temporary, { force: true });
   }
   if (!tree) throw new Error("could not compute a working-tree fingerprint (git add/write-tree failed)");
-  return { git: true, head, branch, clean, fingerprint: `tree:${tree}` };
+  return { git: true, head, branch, clean, fingerprint: `tree:${tree}`, tree };
+}
+
+// Dependencies and configuration that change what a check means, whatever inputs a check declares.
+const ALWAYS_INPUTS = ["**/package.json", "**/*lock*", "**/*.csproj", "**/*.fsproj", "**/Directory.*.props", "**/pyproject.toml", "**/requirements*.txt", "**/go.mod", "**/go.sum", "**/Cargo.toml", "**/pom.xml", "**/build.gradle*", "**/composer.json", ".claude/deliveryiq.json", ".claude/asterweave.json"];
+
+// A check that declares `inputs` is fresh as long as those files, the dependency manifests and its own
+// command are unchanged, so an unrelated edit (documentation, another module) does not force a rerun. Anything
+// undeclared falls back to the whole-tree fingerprint, which is always safe.
+export function scopedFingerprint(root, current, definition) {
+  const globs = definition?.inputs;
+  if (!current?.git || !current.tree || !Array.isArray(globs) || globs.length === 0) return null;
+  const listing = git(root, ["ls-tree", "-r", current.tree]);
+  if (listing === null) return null;
+  const selected = [];
+  for (const line of listing.split("\n")) {
+    const match = line.match(/^\d+ \w+ ([0-9a-f]+)\t(.+)$/);
+    if (match && (matchesAny(globs, match[2]) || matchesAny(ALWAYS_INPUTS, match[2]))) selected.push(match[2] + "\0" + match[1]);
+  }
+  return { inputs: [...globs].sort(), fingerprint: "scoped:" + sha([definition.command, ...selected.sort()].join("\n")) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -197,6 +217,7 @@ export function adapterGates(root) {
     source: `.claude/deliveryiq.json#qualityGates.${gate.id}`,
     tool: gate.command.trim().split(/\s+/)[0],
     timeoutSeconds: gate.timeoutSeconds,
+    inputs: Array.isArray(gate.inputs) && gate.inputs.every((glob) => typeof glob === "string") ? gate.inputs : undefined,
     required: true,
   }));
 }
@@ -327,13 +348,18 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   // it, and say so, so such a check can be fresh afterwards; an edit made later still invalidates it.
   const after = codeFingerprint(root);
   return finish(status, {
-    revision: { ...base.revision, fingerprint: after.fingerprint, modifiedTree: after.fingerprint !== revision.fingerprint },
+    revision: { ...base.revision, fingerprint: after.fingerprint, modifiedTree: after.fingerprint !== revision.fingerprint, ...scopedRevision(root, after, definition) },
     exitCode: spawned.status,
     summary: timedOut ? `timed out after ${limits.checkTimeoutSeconds}s${tail ? `: ${tail}` : ""}` : tail,
     reason: timedOut ? "timeout" : null,
     signature: status === "failed" ? `${id}:${sha(normalizedFailure(redacted)).slice(0, 12)}` : null,
     logRef: `.claude/deliveryiq/verification/logs/${logName}`,
   });
+}
+
+function scopedRevision(root, after, definition) {
+  const scoped = scopedFingerprint(root, after, definition);
+  return scoped ? { scoped: scoped.fingerprint, scopedInputs: scoped.inputs } : {};
 }
 
 function record(root, run) {
@@ -422,6 +448,14 @@ function evaluate(root, env) {
       entry.runAt = latest.endedAt;
       entry.logRef = latest.logRef;
       entry.fresh = latest.revision?.fingerprint === current.fingerprint;
+      // Scoped freshness: the same declared inputs, unchanged, keep a result valid across unrelated edits.
+      if (!entry.fresh && latest.revision?.scoped) {
+        const scoped = scopedFingerprint(root, current, defs.get(id));
+        if (scoped && scoped.fingerprint === latest.revision.scoped && JSON.stringify(scoped.inputs) === JSON.stringify(latest.revision.scopedInputs)) {
+          entry.fresh = true;
+          entry.freshBy = "declared-inputs";
+        }
+      }
       entry.reason = latest.reason ?? (latest.status === "failed" ? latest.summary : null);
       if (!entry.fresh) {
         entry.reason = "code changed since this result";

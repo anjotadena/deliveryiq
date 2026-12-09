@@ -12,7 +12,7 @@ Every extension point in DeliveryIQ is designed so a repository can **specialize
 
 | Extension point | Mechanism | Guardrail |
 | --- | --- | --- |
-| Project conventions | `.claude/rules/*.md` | Path-scoped, evidence-backed, generated/refreshed by `/deliveryiq:scaffold` |
+| Project conventions | `.claude/rules/*.md` | Path-scoped, evidence-backed, generated/refreshed by `/deliveryiq:init` |
 | Domain-specific review/implementation expertise | `.claude/agents/*.md` + [routing](/architecture/agent-routing) | Only justified for bounded expertise a generic agent cannot provide |
 | Reusable project workflows | `.claude/skills/*/SKILL.md` | Unscoped names, doubling as the repository's own slash commands |
 | Required quality gates | `.claude/deliveryiq.json`'s `qualityGates.required` | Adds commands; cannot remove DeliveryIQ's own gates |
@@ -28,9 +28,9 @@ Every extension point in DeliveryIQ is designed so a repository can **specialize
 ## Adding a repository-specific agent
 
 1. Confirm the need is genuine: bounded, recurring domain expertise a generic DeliveryIQ agent cannot reasonably provide (see the [decision tree](/concepts/plugin-vs-repository#a-decision-tree-for-new-project-knowledge)).
-2. Let `/deliveryiq:scaffold` propose it from real evidence, or write `.claude/agents/<name>.md` with a narrow description, an explicit tool allowlist (least privilege — read-only unless it must write), and a scoped system prompt.
+2. Let `/deliveryiq:init` propose it from real evidence, or write `.claude/agents/<name>.md` with a narrow description, an explicit tool allowlist (least privilege — read-only unless it must write), and a scoped system prompt.
 3. Add a `routing.<stage>.agent` entry in `.claude/deliveryiq.json` pointing at it by name.
-4. Run `/deliveryiq:scaffold --check` (or let the next `deliver` validate the adapter) to confirm it resolves correctly.
+4. Run `/deliveryiq:init --check` (or let the next `deliver` validate the adapter) to confirm it resolves correctly.
 
 ## Adding a required quality gate
 

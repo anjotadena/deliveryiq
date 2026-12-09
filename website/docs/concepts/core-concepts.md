@@ -26,7 +26,7 @@ description: The vocabulary DeliveryIQ documentation uses, defined precisely.
 
 ## Rule
 
-**What it is:** Repository-specific, path-scoped guidance under `.claude/rules/*.md`, generated or refreshed by `/deliveryiq:scaffold` from real evidence in your repository — never invented conventions.
+**What it is:** Repository-specific, path-scoped guidance under `.claude/rules/*.md`, generated or refreshed by `/deliveryiq:init` from real evidence in your repository — never invented conventions.
 **What it is not:** Not a place for product requirements (those belong in `specs/`) and not a duplicate of a plugin-wide policy DeliveryIQ already enforces (like Git safety or evidence discipline).
 **Example:** A rule stating `Persistence handlers use ApplicationDbContext directly; do not introduce repository abstractions.`
 
@@ -62,7 +62,7 @@ description: The vocabulary DeliveryIQ documentation uses, defined precisely.
 
 ## Repository scaffold
 
-**What it is:** The output of `/deliveryiq:scaffold` — an evidence-backed `CLAUDE.md`, `.claude/rules/*.md`, project skills/agents, `.claude/references/*.md`, and `.claude/deliveryiq.json`, produced by its own approval-gated graph (`discover → model → propose → audit → approve → apply → validate`). See [Repository scaffolding](/repositories/scaffolding).
+**What it is:** The output of `/deliveryiq:init` — an evidence-backed `CLAUDE.md`, `.claude/rules/*.md`, project skills/agents, `.claude/references/*.md`, and `.claude/deliveryiq.json`, produced by its own approval-gated graph (`discover → model → propose → audit → approve → apply → validate`). See [Repository scaffolding](/repositories/scaffolding).
 **What it is not:** Not a one-shot template stamp; it is a *reconciler* that preserves useful existing content and flags — but never silently deletes — stale artifacts.
 **Example:** Scaffolding removes a repository's hand-rolled `deliver.md` command once DeliveryIQ's own `/deliveryiq:deliver` supersedes it, but keeps a genuinely domain-specific `finance-reviewer` agent.
 
