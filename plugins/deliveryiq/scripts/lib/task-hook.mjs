@@ -14,6 +14,7 @@ import { isAbsolute, relative, resolve } from "node:path";
 
 import { matchesAny } from "./glob-match.mjs";
 import { findRoot, limitsFor, loadContract, paths, readJson, sha, updateContract } from "./task-store.mjs";
+import { canonical, checkoutRoot, readMarker } from "./workspace-marker.mjs";
 import { assessLoops } from "../task-contract.mjs";
 import { codeFingerprint } from "../verification-registry.mjs";
 import { renderBrief, resumeFromCheckpoint, writeCheckpoint } from "../task-checkpoint.mjs";
@@ -24,7 +25,14 @@ const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|\.(?:test|spec)\.[\w]
 
 function relativePath(root, file) {
   if (typeof file !== "string" || !file) return null;
-  const value = isAbsolute(file) ? relative(root, file) : file;
+  let base = root;
+  if (isAbsolute(file)) {
+    // A file in one of this delivery's worktrees is named by its path in the repository, not by where it lies.
+    const checkout = checkoutRoot(file);
+    const marker = checkout ? readMarker(checkout) : null;
+    if (marker && canonical(marker.stateRoot) === canonical(root)) base = checkout;
+  }
+  const value = isAbsolute(file) ? relative(base, file) : file;
   return value.replace(/\\/g, "/").replace(/^\.\//, "");
 }
 

@@ -17,6 +17,8 @@ Domain expertise is discovered, not assumed: consult only the domains `domain-in
 
 Documentation is conditional: when `doc-intel.mjs impact` says a change needs it, use `/deliveryiq:doc-coauthoring` before tests and review; otherwise record it as not applicable. Never let documentation add its own review loop.
 
+When a delivery has several tasks, plan them together and let `batch-state.mjs` drive: one branch, review, gate and pull request per batch, a fresh agent per assignment, one shared worktree unless work truly runs in parallel (`references/batch-delivery.md`). Launch assignments with the prompt `claim` returns. Keep results and references in your context, not transcripts, logs or source, and report every blocked or deferred task.
+
 Parallelize independent read/review work. Serialize coupled or write operations unless isolated worktrees and an integration plan exist. Keep writes in one ownership boundary. Never let a child widen permissions or alter policy.
 
 Require environment-grounded evidence. A subagent summary is not proof of a build, test, runtime result, review resolution, commit, push, or PR. Record commands, exit results, artifacts, and remote identifiers. On failure, create a new hypothesis, use a typed back-edge, and respect attempt budgets. Escalate stable failures.

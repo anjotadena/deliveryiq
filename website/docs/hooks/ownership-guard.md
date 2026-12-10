@@ -34,6 +34,10 @@ The default is deny: only explicitly owned or explicitly granted paths are writa
 
 Isolated worktrees stop two workers from writing the same working directory at the same time. They do **not** stop one worker from editing another module's files inside its own copy of the repository — a worktree is a full checkout. The worktree gives concurrency safety; this hook gives ownership safety. Both are required.
 
+## Batch agents
+
+When two agents of a [batch](/usage/batch-delivery) work at the same time, the guard denies each one the files the other owns. The rule is stored in the private Git directory of the worktree, found from the path of the edited file, and is lifted as soon as only one agent is working.
+
 ## Shared code
 
 A worker never widens its own access. It calls `completion-state.mjs lock request`, and the orchestrating session decides: grant an exclusive lock, split the change into its own shared workstream, defer it to the next wave, or replan the dependency graph. Only an approved lock adds a path to `approvedShared`.

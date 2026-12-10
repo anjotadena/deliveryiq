@@ -20,7 +20,8 @@ Run a script as `node "<plugin>/scripts/<name>.mjs" <command> [options]`, where 
 | `task-checkpoint.mjs` | Compact, redacted task checkpoints (no transcript) and the revalidated resume brief. | `write`, `show`, `resume`, `prune` |
 | `handoff-state.mjs` | [`/deliveryiq:handoff`](/commands/handoff): repository fingerprint, redaction, per-task handoff files and staleness verdicts. | `snapshot`, `write`, `attach`, `status`, `resume-check`, `list`, `redact`, `sanitize-db` |
 | `completion-state.mjs` | [`/deliveryiq:complete-project`](/commands/complete-project) runs: modules, dependency graph, waves, workers, locks. | `init`, `find-active`, `list`, `status`, `phase`, `approve`, `pause`, `resume`, `complete-run`, `abort` |
-| `worktree.mjs` | Read-only listing and safe removal of `complete-project` worker worktrees. It never creates one, and refuses to remove one with uncommitted changes unless `--force`. | `list`, `remove <path> [--force]` |
+| `batch-state.mjs` | [Delivery plans](/usage/batch-delivery) of several tasks: batches, assignments, briefs, handoffs, integration, the pull-request draft and metrics. | `plan`, `next`, `start`, `claim`, `finish`, `release`, `integrate`, `defer`, `retry`, `partial`, `review-plan`, `pr-body`, `delivered`, `landed`, `status`, `metrics`, `abort` |
+| `worktree.mjs` | Worktrees. `sweep` removes only those DeliveryIQ created and whose work has landed, never with force. `audit` classifies any worktree and changes nothing. `remove` refuses one with uncommitted changes unless `--force`. | `list`, `remove <path> [--force]`, `status [--sizes]`, `sweep [--dry-run]`, `trim <path>`, `deps <path> [--record]`, `audit [--folder <dir>] [--sizes]` |
 
 ## Repository understanding and configuration
 
@@ -41,9 +42,9 @@ These run from the plugin's `hooks/hooks.json`. Each is bounded, and a failure i
 | Script | Event | What it does |
 | --- | --- | --- |
 | `hook-guard.mjs` | `PreToolUse` (Bash, PowerShell) | Blocks a known set of destructive shell commands. |
-| `completion-guard.mjs` | `PreToolUse` (Edit, Write, NotebookEdit) | Keeps a `complete-project` worker inside its write boundary. Inactive in a normal session. |
+| `completion-guard.mjs` | `PreToolUse` (Edit, Write, NotebookEdit) | Keeps a `complete-project` worker, or batch agents working side by side, inside their write boundary. Inactive in a normal session. |
 | `hook-task-state.mjs` | `PostToolUse`, `PostToolUseFailure`, `PreCompact`, `SessionStart` | Exploration budget and scope drift, repeated identical failures, a checkpoint before compaction, and the resume brief at session start. Does nothing when no task contract exists. |
-| `hook-stop-gate.mjs` | `Stop` | Keeps an active `deliver` or `complete-project` run moving instead of waiting for "continue". |
+| `hook-stop-gate.mjs` | `Stop` | Keeps an active `deliver` (including a batch) or `complete-project` run moving instead of waiting for "continue". |
 | `hook-verify-gate.mjs` | `Stop` | The completion gate: blocks a "done" claim over failing, stale or missing checks, within its repair limits. |
 | `hook-handoff-reminder.mjs` | `Stop` | Suggests a handoff past a configured context size. Inert unless you set a threshold. |
 | `install-hooks.mjs` | — | Installs the same hooks into a settings file for environments where the plugin cannot be enabled. Commands: `install`, `remove`, `status`, each with `--dry-run` where it writes. |

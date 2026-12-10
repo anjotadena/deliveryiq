@@ -38,6 +38,8 @@ Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.cl
 
 Drives: `Repository Audit → Module Discovery → Gap Analysis → Dependency Analysis → Workstream Planning → Human review (unless an explicit autonomous mode is configured) → Parallel Implementation → Module Verification → Integration Verification → Completion Report`.
 
+Each worker runs its own targeted tests; one consolidated review covers the integrated result, with an earlier security pass only for workstreams that touch a high-risk area. The work lands as one consolidated pull request unless risk, rollback, deployment target or review size calls for more. Fewer workers start when disk or memory is short.
+
 Each writing workstream runs in its own isolated Git worktree and branch. A worker's write access is bounded to its assigned paths and enforced by a `PreToolUse` hook, not just its prompt — an attempt outside that boundary is denied with the offending path and reason. A worker that needs a shared/core-code change must request a decision from the orchestrating session rather than edit it directly. One worker's failure never discards another independent worker's already-verified work; a newly discovered cross-module coupling stops the affected change and triggers a replan instead of forcing the original plan.
 
 ## Agents used

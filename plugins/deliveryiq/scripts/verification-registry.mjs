@@ -17,7 +17,7 @@ import { classifyAction } from "./lib/action-policy.mjs";
 import { evaluateCommand } from "./hook-guard.mjs";
 import { redactText } from "./handoff-state.mjs";
 import { matchesAny } from "./lib/glob-match.mjs";
-import { findRoot, limitsFor, loadConfig, loadContract, now, paths, readJson, sha, writeJsonAtomic } from "./lib/task-store.mjs";
+import { codeRoot, findRoot, limitsFor, loadConfig, loadContract, now, paths, readJson, sha, writeJsonAtomic } from "./lib/task-store.mjs";
 
 export const RESULT_STATUSES = ["passed", "failed", "skipped", "unavailable", "blocked"];
 const KEEP_RUNS = 10;
@@ -48,7 +48,8 @@ function directorySignature(root) {
   return entries.sort().join("\n");
 }
 
-export function codeFingerprint(root) {
+export function codeFingerprint(stateRoot) {
+  const root = codeRoot(stateRoot);
   const inside = git(root, ["rev-parse", "--is-inside-work-tree"]) === "true";
   if (!inside) return { git: false, head: null, branch: null, clean: null, fingerprint: `dir:${sha(directorySignature(root))}` };
   const head = git(root, ["rev-parse", "--verify", "--quiet", "HEAD"]);
@@ -136,7 +137,8 @@ function topLevelFiles(root) {
   }
 }
 
-export function discoverChecks(root) {
+export function discoverChecks(stateRoot) {
+  const root = codeRoot(stateRoot);
   const found = [];
   const add = (id, kind, command, source) => {
     if (!found.some((check) => check.id === id)) found.push({ id, kind, command, source, tool: command.split(/\s+/)[0], required: false });
@@ -258,9 +260,9 @@ function tokenize(command) {
   return tokens;
 }
 
-export function resolveExecutable(tool, env = process.env) {
+export function resolveExecutable(tool, env = process.env, base = process.cwd()) {
   const extensions = process.platform === "win32" ? (env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").concat([""]) : [""];
-  if (/[\\/]/.test(tool)) return existsSync(tool) ? resolve(tool) : null;
+  if (/[\\/]/.test(tool)) return existsSync(resolve(base, tool)) ? resolve(base, tool) : null;
   for (const directory of String(env.PATH ?? env.Path ?? "").split(delimiter)) {
     if (!directory) continue;
     for (const extension of extensions) {
@@ -316,7 +318,7 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   const unsafe = sandboxCheck(definition.command);
   if (unsafe) return finish("blocked", { reason: unsafe });
   const tokens = tokenize(definition.command);
-  const executable = resolveExecutable(tokens[0], env);
+  const executable = resolveExecutable(tokens[0], env, codeRoot(root));
   if (!executable) return finish("unavailable", { reason: `required tool "${tokens[0]}" is not installed or not on PATH` });
 
   const viaShell = process.platform === "win32" && /\.(?:cmd|bat)$/i.test(executable);
@@ -326,7 +328,7 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   }
   const timeoutMs = (definition.timeoutSeconds ?? limits.checkTimeoutSeconds) * 1000;
   const spawned = spawnSync(viaShell ? `"${executable}" ${tokens.slice(1).join(" ")}` : executable, viaShell ? [] : tokens.slice(1), {
-    cwd: root,
+    cwd: codeRoot(root),
     encoding: "utf8",
     shell: viaShell,
     timeout: timeoutMs,

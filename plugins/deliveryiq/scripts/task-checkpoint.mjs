@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { appendEvent, findRoot, limitsFor, loadContract, now, paths, readJson, withLock, writeJsonAtomic } from "./lib/task-store.mjs";
+import { appendEvent, codeRoot, findRoot, limitsFor, loadContract, now, paths, readJson, withLock, writeJsonAtomic } from "./lib/task-store.mjs";
 import { redactDeep } from "./handoff-state.mjs";
 import { codeFingerprint, evaluateGate, loadRegistry } from "./verification-registry.mjs";
 
@@ -23,7 +23,13 @@ export const CHECKPOINT_VERSION = 1;
 const MAX_FILES = 100;
 
 function gitLines(root, args) {
-  const result = spawnSync("git", args, { cwd: root, encoding: "utf8", timeout: 15_000, windowsHide: true });
+  let cwd;
+  try {
+    cwd = codeRoot(root);
+  } catch {
+    return null; // the workspace is gone; the rest of the checkpoint is still worth keeping
+  }
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 15_000, windowsHide: true });
   return result.status === 0 ? result.stdout.split(/\r?\n/).filter(Boolean) : null;
 }
 

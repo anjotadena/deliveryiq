@@ -18,6 +18,8 @@ Pass paths and decisions, not file contents or conversation history.
 
 Split a slice into separate assignments when its parts can be handed over through a stable contract, such as an API change and the screens that use it.
 
+For a batch, `batch-state.mjs claim` writes this brief; pass its `prompt` unchanged.
+
 ## Builder handoff
 
 When the remaining work will not fit comfortably in the assignment (turn budget, or a large amount of material already read), stop at a coherent point and return `PARTIAL` with:

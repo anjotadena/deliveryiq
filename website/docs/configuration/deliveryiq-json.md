@@ -62,6 +62,27 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 | `domains.provisionAfter` | 1-20 | Tasks needing an uncovered domain before a persistent specialist is recommended (default 3). |
 | `qualityGates.required[].inputs` | glob[] | Files this check depends on. Its evidence stays valid across edits to other files; dependency manifests, the adapter and the check's command always invalidate it. Omit for the safe default (any change invalidates). |
 
+## Batch delivery and worktrees
+
+Limits for [delivering several tasks at once](/usage/batch-delivery). They never authorize a commit, push or pull request.
+
+| Property | Type | Default | Description |
+| --- | --- | --- | --- |
+| `batch.mode` | `"adaptive"` \| `"batch"` \| `"single"` | `"adaptive"` | Default grouping when `--mode` is not given. |
+| `batch.workspace` | `"worktree"` \| `"checkout"` | `"worktree"` | One worktree per batch, or work in the current checkout. |
+| `batch.maxParallel` | integer (1–6) | `2` | Agents that may work at the same time. |
+| `batch.maxTaskAttempts` | integer (1–5) | `3` | Attempts before a task is blocked. |
+| `batch.reviewBudget` | integer | `24` | Effort points (small 1, medium 3, large 8) one pull request may hold. |
+| `batch.unitBudget` | integer | `4` | Effort points of small tasks one agent may receive together. |
+| `batch.softContextTokens` / `batch.hardContextTokens` | integer | `80000` / `160000` | Size at which an agent is told to hand off; size above which an assignment is reported as too large. |
+| `batch.reviewPartitionLines` | integer | `1500` | Changed lines above which the review is split by area. |
+| `worktrees.minFreeGb` | number | `5` | A worktree that would leave less free disk than this is not created. |
+| `worktrees.lowFreeGb` | number | `20` | Below this, nothing runs in parallel. |
+| `worktrees.memoryPerAgentGb` | number | `2` | Free memory needed for each additional agent. |
+| `worktrees.autoCleanup` | boolean | `true` | `false` keeps landed worktrees; remove them with `worktree.mjs remove <path>`. |
+
+`DELIVERYIQ_WORKTREE_ROOT` moves the worktrees out of `.claude/worktrees/`. It is an environment variable on purpose: a repository cannot choose a location on your disk.
+
 ## Routable stages
 
 `analyze`, `challenge`, `plan`, `implement`, `test`, `verify`, `review`, `submit-pr`, `monitor-pipeline`, `resolve-review-comments`, `update-work-item`.

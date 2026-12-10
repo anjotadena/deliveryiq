@@ -214,6 +214,86 @@
         }
       }
     },
+    "batch": {
+      "type": "object",
+      "description": "Batch delivery: how tasks are grouped and how many agents may work at once. All optional; see references/batch-delivery.md.",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "adaptive",
+            "batch",
+            "single"
+          ]
+        },
+        "workspace": {
+          "enum": [
+            "worktree",
+            "checkout"
+          ]
+        },
+        "maxParallel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "maxTaskAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "reviewBudget": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 200
+        },
+        "unitBudget": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "softContextTokens": {
+          "type": "integer",
+          "minimum": 20000,
+          "maximum": 800000
+        },
+        "hardContextTokens": {
+          "type": "integer",
+          "minimum": 40000,
+          "maximum": 1000000
+        },
+        "reviewPartitionLines": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 20000
+        }
+      }
+    },
+    "worktrees": {
+      "type": "object",
+      "description": "Disk and memory limits for DeliveryIQ-managed worktrees. All optional; see references/batch-delivery.md.",
+      "additionalProperties": false,
+      "properties": {
+        "minFreeGb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "lowFreeGb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "memoryPerAgentGb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "autoCleanup": {
+          "type": "boolean"
+        }
+      }
+    },
     "autonomy": {
       "type": "object",
       "description": "Can only tighten the defaults: it never grants an external action.",

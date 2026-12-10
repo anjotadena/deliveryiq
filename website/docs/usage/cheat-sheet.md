@@ -18,6 +18,13 @@ description: The scannable, copy-paste version of everything on this page.
 /deliveryiq:deliver <id>
 ```
 
+**Several tickets, as few pull requests as is safe**
+
+```text
+/deliveryiq:deliver <id> <id> <id>
+/deliveryiq:deliver <ids> --mode batch --scope <domain>
+```
+
 **Finish a half-built repository, module by module**
 
 ```text

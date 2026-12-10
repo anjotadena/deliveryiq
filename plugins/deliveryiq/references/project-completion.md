@@ -43,8 +43,8 @@ implementation -> module-verification -> integration-verification -> report -> d
 | `wave-planning` | Execution waves, workstream ownership boundaries, concurrency plan | `deliveryiq:architect` + orchestrator |
 | `awaiting-approval` | Explicit human approval of the wave plan | Human (skip only in an explicit autonomous mode the repository has configured) |
 | `implementation` | Parallel module workers, one worktree/branch per workstream | `deliveryiq:implementer` per workstream |
-| `module-verification` | Independent tests/reviews per completed workstream | `deliveryiq:test-engineer`, `deliveryiq:staff-reviewer`, `deliveryiq:security-reviewer` |
-| `integration-verification` | Full-repository build/test/E2E and cross-module scenario checks | `deliveryiq:verification-engineer` |
+| `module-verification` | Targeted tests per completed workstream; a security pass only where its risk needs one before integration | `deliveryiq:test-engineer`, `deliveryiq:security-reviewer` |
+| `integration-verification` | Full-repository build/test/E2E, cross-module scenario checks, one consolidated review | `deliveryiq:verification-engineer`, `deliveryiq:staff-reviewer`, `deliveryiq:security-reviewer` |
 | `report` | Before/after completion percentages, remaining backlog by priority | orchestrator |
 
 The orchestrating session (the one that ran `/deliveryiq:complete-project`) stays the coordinator
@@ -179,7 +179,10 @@ current wave, and never launch a wave's workers before the wave plan is approved
 Every writing workstream runs in its own Git worktree (via Agent `isolation: "worktree"`) and
 branch — never two independent writer agents in the same working directory. `scripts/worktree.mjs
 list` inspects existing worktrees for resume; `worktree.mjs remove <path>` safely cleans one up
-only after confirming it has no uncommitted changes (or `--force`, used deliberately).
+only after confirming it has no uncommitted changes (or `--force`, used deliberately). Remove a worker's
+worktree once its branch is integrated: the Agent tool created it, so the automatic sweep of
+[batch delivery](batch-delivery.md#workspaces-and-disk) does not own it. `worktree.mjs audit` lists
+any that were left behind.
 
 ## Failure classification
 
@@ -187,7 +190,7 @@ only after confirming it has no uncommitted changes (or `--force`, used delibera
 
 | Outcome | Meaning | Worker status becomes |
 | --- | --- | --- |
-| `pass` | Assigned P0/P1 tasks done, module gate green, reviews clean | `complete` |
+| `pass` | Assigned P0/P1 tasks done, module gate green, required pre-integration review clean | `complete` |
 | `implementation-failure` | Could not implement within budget | `failed` |
 | `test-failure` | Implementation done, module tests fail | `failed` |
 | `environment-failure` | Toolchain/environment problem, not a code defect | `failed` |
@@ -213,9 +216,9 @@ Integrate into a run integration branch (for example `deliveryiq/<runId>`, or th
 the user named), never into the default branch. A run is delivered when its work is in a pull
 request, not when it is merged locally:
 
-1. Submit through `/deliveryiq:submit-pr` and `deliveryiq:pr-engineer`: one PR per meaningful
-   workstream, or one consolidated PR from the integration branch when the repository's delivery
-   model requires it. Pushing the run's own branches and opening its PRs is part of the run once
+1. Submit through `/deliveryiq:submit-pr` and `deliveryiq:pr-engineer`: one consolidated
+   PR from the integration branch by default; split only where risk, rollback, deployment target or
+   review size requires it, and say why. Pushing the run's own branches and opening its PRs is part of the run once
    the user approved the wave plan; still show the PR plan before the first push.
 2. Monitor the required CI checks on each PR the same way the `deliver` graph's
    `monitor-pipeline` node does. A failing check reopens its workstream as a bounded fix with the

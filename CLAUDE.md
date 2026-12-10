@@ -28,5 +28,6 @@ Claude Code plugin (`plugins/deliveryiq`), a preview Node CLI (`packages/cli`), 
 - Adaptive delivery (capability resolution, routing, integration modes, evidence reuse): `references/adaptive-delivery.md`; scripts `claude-config.mjs`, `domain-intel.mjs`, `repo-profile.mjs`, `migrate.mjs`
 - Domain intelligence (discover, assess, route/brief, provision/retire managed read-only experts): `references/domain-intelligence.md`; `scripts/domain-intel.mjs`, `lib/domains.mjs`, `lib/domain-experts.mjs`. No industry experts ship globally.
 - Documentation (`/deliveryiq:doc-coauthoring`): skill in `skills/doc-coauthoring/` with its own `references/`; sizing, impact and checks in `scripts/doc-intel.mjs` + `scripts/lib/docs.mjs`
+- Batch delivery and worktree lifecycle (planner, control plane, ownership marker, safe cleanup): `references/batch-delivery.md`; `scripts/batch-state.mjs`, `scripts/worktree.mjs`, `lib/batch-plan.mjs`, `lib/workspaces.mjs`, `lib/workspace-marker.mjs`. Inside a batch worktree, `findRoot()` returns the checkout that owns the state and `codeRoot()` the code.
 - Adapter config: `schemas/repository-adapter.schema.json` and `scripts/scaffold-repo.mjs` (validator; keep both in sync)
 - Docs: `website/docs/`

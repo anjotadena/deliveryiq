@@ -8,22 +8,24 @@ description: Run the full intake-to-pull-request delivery graph.
 
 ## Purpose
 
-Executes the complete issue-to-PR delivery workflow: intake, analysis, challenge, plan approval, implementation, tests, runtime verification, independent reviews, bounded repair loops, and PR submission. This is DeliveryIQ's primary command — see [Architecture overview](/architecture/overview) for the full node-by-node contract.
+Executes the complete issue-to-PR delivery workflow, for one task or for several planned together: intake, analysis, challenge, plan approval, implementation, tests, runtime verification, independent reviews, bounded repair loops, and PR submission. This is DeliveryIQ's primary command — see [Architecture overview](/architecture/overview) for the full node-by-node contract.
 
 ## Syntax
 
 ```text
-/deliveryiq:deliver <goal|owner/repo#issue> [--auto-pr]
+/deliveryiq:deliver <goal|owner/repo#issue ...> [--mode adaptive|batch|single|hotfix] [--scope <domain>] [--auto-pr]
 ```
 
 ## Arguments
 
-`<goal|owner/repo#issue>` — a free-text goal, or an issue reference such as `owner/repo#123`.
+`<goal|owner/repo#issue>` — a free-text goal, or one or more issue references such as `owner/repo#123`. Several tasks are grouped into the fewest safe pull requests; see [Delivering several tasks at once](/usage/batch-delivery).
 
 ## Options
 
 | Flag | Effect |
 | --- | --- |
+| `--mode <mode>` | How several tasks are grouped: `adaptive` (default), `batch`, `single` or `hotfix`. |
+| `--scope <domain>` | Deliver only the tasks of one area; the others are reported as out of scope. |
 | `--auto-pr` | Skip the explicit confirmation step before commit/push/PR creation. Every other gate (approval of the plan, tests, verification, review) still applies. |
 
 ## Prerequisites
@@ -33,6 +35,8 @@ Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.cl
 ## What happens
 
 Initializes or resumes durable state, then drives the full graph described in [Architecture overview](/architecture/overview#node-contracts): `intake → analyze → challenge → plan → approve → implement → test → verify → review → submit-pr → monitor-pipeline → resolve-review-comments → update-work-item → done`. A `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` failure routes back to `implement`, invalidating and re-running the stages after it. Pauses for explicit human approval after `plan`, and (unless `--auto-pr`) again before commit/push/PR.
+
+With several tasks, the graph runs once per batch. `implement` then works through the assignments, each in a fresh agent context, and everything after it (tests, verification, review, pull request) happens once for the whole batch.
 
 At the end of `implement`, `doc-intel.mjs impact --base <base branch>` checks the branch diff, plus uncommitted and untracked files, for documentation impact. Documentation is needed when one of these changed:
 - a public contract;
@@ -53,7 +57,7 @@ Across the full graph: `deliveryiq:repo-analyzer`, `deliveryiq:requirements-chal
 
 ## Files modified
 
-Source, test, and configuration files within the approved plan's scope, plus the documentation that `doc-intel.mjs impact` names; `.claude/deliveryiq/state.json` and `.claude/deliveryiq/events.jsonl` throughout.
+Source, test, and configuration files within the approved plan's scope, plus the documentation that `doc-intel.mjs impact` names; `.claude/deliveryiq/state.json` and `.claude/deliveryiq/events.jsonl` throughout. A batch also keeps its plan in `.claude/deliveryiq/batch/` and works in a Git worktree under `.claude/worktrees/`, which is removed once its work has landed.
 
 ## External side effects
 
@@ -71,6 +75,10 @@ A completed pull request whose evidence satisfies every node's contract, plus a 
 
 ```text
 /deliveryiq:deliver owner/repository#123 --auto-pr
+```
+
+```text
+/deliveryiq:deliver #140 #142 #147 --mode batch --scope leave
 ```
 
 ## Common errors

@@ -29,6 +29,7 @@ import { pathToFileURL } from "node:url";
 import { latestContextTokens, resolveThreshold } from "./hook-handoff-reminder.mjs";
 import { repositoryRoot } from "./handoff-state.mjs";
 import { stateDir, adapterFile, envVar } from "./lib/paths.mjs";
+import { ownerRoot, readMarker } from "./lib/workspace-marker.mjs";
 
 export const DEFAULT_MAX_NUDGES = 25;
 const MAX_STALLS = 2;
@@ -135,6 +136,8 @@ export function openLedgers(root, since) {
   const candidates = [];
   const graph = join(base, "state.json");
   if (existsSync(graph)) candidates.push({ kind: "graph", path: graph });
+  const batch = join(base, "batch", "state.json");
+  if (existsSync(batch)) candidates.push({ kind: "batch", path: batch });
   const completion = join(base, "completion");
   if (existsSync(completion)) {
     for (const entry of readdirSync(completion, { withFileTypes: true })) {
@@ -147,6 +150,7 @@ export function openLedgers(root, since) {
   if (taskContract?.status === "blocked") return []; // a bounded loop ended on purpose; do not push on
 
   const open = [];
+  const graphStatus = readJson(graph)?.status;
   for (const candidate of candidates) {
     const stat = statSync(candidate.path);
     if (stat.mtimeMs < since) continue;
@@ -163,6 +167,13 @@ export function openLedgers(root, since) {
         stat,
         summary: `workflow ${state.workflowId} is at node '${state.currentNode}' (attempt ${node?.attempts ?? 0}/${node?.maxAttempts ?? "?"})`,
       });
+    } else if (candidate.kind === "batch") {
+      // While a graph is open it decides when the turn may end (approval, a pause, a pending check). The batch
+      // plan only matters between two graphs, when another batch is still to be started.
+      if (["active", "blocked"].includes(graphStatus)) continue;
+      const pending = (state.batches ?? []).filter((item) => ["pending", "active"].includes(item.status));
+      if (!pending.length) continue;
+      open.push({ ...candidate, stat, summary: `delivery plan ${state.planId} still has ${pending.map((item) => item.id).join(", ")}; run batch-state.mjs next` });
     } else {
       if (["awaiting-approval", "done"].includes(state.phase)) continue;
       open.push({ ...candidate, stat, summary: `completion run ${state.runId} is in phase '${state.phase}' (wave ${state.currentWave ?? 0})` });
@@ -177,9 +188,12 @@ function fingerprint(root, ledgers) {
   for (const ledger of [...ledgers].sort((a, b) => a.path.localeCompare(b.path))) {
     hash.update(`${ledger.path}|${ledger.stat.mtimeMs}|${ledger.stat.size}\n`);
   }
-  for (const args of [["rev-parse", "HEAD"], ["status", "--porcelain"], ["diff", "--stat"]]) {
+  // A batch is worked on in its own worktree, so progress shows there and not in this checkout.
+  const workspace = readJson(join(stateDir(root), "contract.json"))?.workspace;
+  const places = [root, ...(typeof workspace === "string" && readMarker(workspace) ? [workspace] : [])];
+  for (const [cwd, args] of places.flatMap((place) => [["rev-parse", "HEAD"], ["status", "--porcelain"], ["diff", "--stat"]].map((item) => [place, item]))) {
     try {
-      hash.update(execFileSync("git", args, { cwd: root, encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] }));
+      hash.update(execFileSync("git", args, { cwd, encoding: "utf8", timeout: places.length > 1 ? 1500 : 3000, stdio: ["ignore", "pipe", "ignore"] }));
     } catch {
       // Not a Git repository, or Git is unavailable; ledger timestamps still track progress.
     }
@@ -192,7 +206,7 @@ function counterPath(directory, sessionId) {
 }
 
 export function evaluateStop(payload, cwd = process.cwd(), { env = process.env, stateDirectory = join(tmpdir(), "deliveryiq-autocontinue") } = {}) {
-  const root = repositoryRoot(resolve(payload?.cwd || cwd));
+  const root = ownerRoot(repositoryRoot(resolve(payload?.cwd || cwd)));
   const config = readAutoContinueConfig(root, env);
   if (!config.enabled) return null;
 

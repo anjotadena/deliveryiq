@@ -149,7 +149,7 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 | Command | Purpose |
 | --- | --- |
 | `/deliveryiq:init` | Align a repository's `.claude/` with evidence-backed context |
-| `/deliveryiq:deliver <issue>` | Run the full intake → PR graph |
+| `/deliveryiq:deliver <issue ...>` | Run the full intake → PR graph; several tasks are planned together into the fewest safe pull requests |
 | `/deliveryiq:complete-project` | Audit an existing repository and finish its remaining modules with parallel workstreams |
 | `/deliveryiq:analyze` / `/deliveryiq:challenge` | Understand and grill a task before planning |
 | `/deliveryiq:review` | Independent staff **and** security review of a diff |
@@ -179,6 +179,7 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 - **13 specialist agents**, least-privilege by design — read-only analyzers/reviewers, write-capable implementers/testers.
 - **GitHub MCP** for issues, PRs, CI checks, and review comments, with an **optional Azure DevOps MCP** for organizations tracking work in Azure Boards instead.
 - **Deterministic hooks**: a destructive-command guard that also asks before pushes to `main`/`master` and, under a task contract, before any external action you have not granted; an auto-continue stop gate for active runs; a bounded completion gate that blocks a "done" claim over failing, stale or missing checks; checkpoint/resume hooks for long sessions; a per-workstream ownership guard for parallel completion runs; and an opt-in context-budget handoff reminder.
+- **Batch delivery**: several tasks share one plan, one branch, one review, one gate and one pull request where that is safe; each assignment runs in a fresh agent context that ends after its handoff, in one reusable worktree that is removed once its work has landed. See [Delivering several tasks at once](https://anjotadena.github.io/deliveryiq/usage/batch-delivery).
 - **Task contract and verification registry**: a persisted contract (outcome, criteria mapped to checks, scope, assumptions, authorized actions), risk-scaled lifecycle paths, code-bound check results that go stale when code changes, and bounded retry/no-progress/drift limits. See [Task contract and verification](https://anjotadena.github.io/deliveryiq/advanced/task-contract-and-verification).
 - **Progressive stack rule packs**: .NET/ASP.NET Core/WPF/WinForms, Angular/React/React Native/Node/Next/Nest/Electron, PHP/Laravel, WordPress, Python/Django, Flutter, and mobile concerns.
 

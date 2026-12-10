@@ -122,6 +122,8 @@ See [Traceability](/concepts/traceability) for the work-item-to-PR chain this gr
 
 ## Parallelism and delegation
 
+Several tasks are planned together and delivered in batches: the graph runs once per batch, and each assignment inside `implement` gets a fresh agent context. Context isolation does not imply worktree isolation; see [Delivering several tasks at once](/usage/batch-delivery).
+
 DeliveryIQ parallelizes only independent read-only discovery, tests with isolated data, or independent reviews. It serializes changes that share files, schemas, migrations, APIs, generated output, or configuration.
 
 Parallel writers require separate Git worktrees/branches, explicit file/interface ownership, an integration order, and a final combined test run. Subagents receive isolated contexts — every delegation contains the approved criteria, repository facts, the exact assignment, constraints, and the required output contract. Only summaries and evidence references return to the parent.
