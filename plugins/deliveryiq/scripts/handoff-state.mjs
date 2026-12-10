@@ -26,6 +26,7 @@ import {
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stateDir, adapterFile } from "./lib/paths.mjs";
+import { ownerRoot } from "./lib/workspace-marker.mjs";
 
 export const SCHEMA_VERSION = 1;
 export const LABELS = ["Verified", "Reported", "Inferred", "Unknown"];
@@ -335,7 +336,7 @@ export function repositoryRoot(cwd = process.cwd()) {
 }
 
 export function handoffsRoot(root) {
-  return join(stateDir(root), "handoffs");
+  return join(stateDir(ownerRoot(root)), "handoffs");
 }
 
 function taskDirectory(root, slug) {
@@ -887,7 +888,7 @@ function isTrackedOrIgnored(root, path) {
 // a self-ignoring `.gitignore` inside the handoffs directory. Skipped when the repository
 // already ignores the path, deliberately tracks it, or opts in with `handoff.track: true`.
 export function ensureNotCommitted(root, config = readHandoffConfig(root)) {
-  const directory = ensureSafeDirectory(root, handoffsRoot(root));
+  const directory = ensureSafeDirectory(ownerRoot(root), handoffsRoot(root));
   const marker = join(directory, ".gitignore");
   if (config.track) return "tracked by repository configuration (handoff.track: true)";
   if (existsSync(marker)) return "ignored by .claude/deliveryiq/handoffs/.gitignore";
@@ -929,7 +930,7 @@ function readRecord(directory) {
 // Keeps the previous generation (redacted, since a damaged or hand-edited file may hold
 // anything) and prunes only files this script itself names.
 function archive(root, directory, record) {
-  const history = ensureSafeDirectory(root, join(directory, "history"));
+  const history = ensureSafeDirectory(ownerRoot(root), join(directory, "history"));
   const source = join(directory, "handoff.json");
   if (existsSync(source) && lstatSync(source).isFile()) {
     const generation = Number.isInteger(record?.generation) ? record.generation : 0;
@@ -976,8 +977,8 @@ export function writeHandoff({ payload, task = null, baseGeneration = null, repl
   const directory = taskDirectory(root, slug);
   const config = readHandoffConfig(root);
   const ignoreStatus = ensureNotCommitted(root, config);
-  ensureSafeDirectory(root, directory);
-  if (existsSync(join(directory, "evidence"))) ensureSafeDirectory(root, join(directory, "evidence"));
+  ensureSafeDirectory(ownerRoot(root), directory);
+  if (existsSync(join(directory, "evidence"))) ensureSafeDirectory(ownerRoot(root), join(directory, "evidence"));
   const { normalized, warnings, redactions } = normalizePayload(payload, { root, directory, snap });
 
   const record = withLock(directory, () => {
@@ -1043,7 +1044,7 @@ export function attachEvidence({ task, from, name = null, cwd = process.cwd() })
   const source = resolve(cwd, from);
   if (!existsSync(source) || !statSync(source).isFile()) throw new Error(`Evidence source ${from} is not a readable file.`);
   ensureNotCommitted(root);
-  const directory = ensureSafeDirectory(root, join(taskDirectory(root, task), "evidence"));
+  const directory = ensureSafeDirectory(ownerRoot(root), join(taskDirectory(root, task), "evidence"));
   const fileName = (name || basename(source)).replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^\.+/, "") || "evidence.log";
   let content = readFileSync(source);
   let truncated = false;

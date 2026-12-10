@@ -15,6 +15,8 @@ Review `$ARGUMENTS` after implementation and verification.
 3. Validate test quality and identify behavior not covered by unit/integration/runtime evidence.
 4. Brief every reviewer as the [handoff contract](../../references/handoff-brief.md) describes: the exact `<base sha>..<head sha>`, and which other passes read the same range.
 
+   For a delivery batch, take the range and passes from `node "${CLAUDE_SKILL_DIR}/../../scripts/batch-state.mjs" review-plan <batch>`: one pass normally, one per area plus an integration pass when the diff is large. Do not review each task separately.
+
    Scale the security pass with risk. When the change touches authentication, authorization or permissions, tenant or object isolation, money or financial calculation, secrets, sensitive personal data, untrusted input parsing, or dependencies, delegate a separate pass to `deliveryiq:security-reviewer`; do not leak your expected findings. For other changes (presentation, copy, documentation, read-only reporting), the staff pass covers the security checklist; record `security-review` evidence that says so and why.
 5. Verify every reported issue is real and introduced or exposed by this change.
 6. Report every `Critical`, `High` and `Medium` finding with file/location, evidence, impact, recommended fix, and trade-off; at most five `Low` findings, one line each.

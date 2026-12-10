@@ -61,6 +61,20 @@ User-provided text is quoted as data; it is never interpolated into a shell comm
 
 Each worker also writes a small ownership manifest, `.claude/deliveryiq/completion-worker.json`, inside **its own worktree** — that file is what the [workstream ownership guard](/hooks/ownership-guard) reads to enforce write boundaries.
 
+## Batches of tasks
+
+A delivery of [several tasks](/usage/batch-delivery) adds a plan, owned by `scripts/batch-state.mjs`, and a worktree registry:
+
+```text
+.claude/deliveryiq/batch/
+  state.json             tasks, batches, assignments, commits per task
+  events.jsonl           append-only history
+  briefs/  handoffs/     what each agent received and returned
+.claude/deliveryiq/worktrees.json   worktrees DeliveryIQ created
+```
+
+The code of a batch lives in its worktree; all state stays in the checkout where the delivery started, so it survives the worktree.
+
 ## The Stop hook keeps a workflow moving
 
 DeliveryIQ's `Stop` hook (`hook-stop-gate.mjs`) reads `state.json` on every turn boundary. If a workflow is `active` and not at `done` or paused at `approve`, it injects a reminder telling Claude to continue the current node, record evidence, and transition through `graph-state.mjs` — or, if human input is genuinely required, to record a `needs-human` outcome so the workflow becomes properly `blocked` and the turn can end. See [The Stop hook](/hooks/stop).

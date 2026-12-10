@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { redactDeep } from "../handoff-state.mjs";
 import { stateDir, adapterFile, envVar } from "./paths.mjs";
+import { canonical, readMarker } from "./workspace-marker.mjs";
 
 export const sha = (value) => createHash("sha256").update(String(value)).digest("hex");
 export const now = () => new Date().toISOString();
@@ -43,12 +44,17 @@ export function paths(root) {
 }
 
 // The repository root is the nearest ancestor holding a DeliveryIQ contract, else a Git root, else `cwd`.
+// Inside a batch worktree it is the checkout that owns the delivery: task state never lives in a worktree,
+// so removing one loses no state.
 export function findRoot(cwd = process.cwd()) {
   let directory = resolve(cwd);
   for (;;) {
     if (existsSync(join(stateDir(directory), "contract.json"))) return directory;
     // Never reach above the repository: a contract in a parent directory belongs to something else.
-    if (existsSync(join(directory, ".git"))) return directory;
+    if (existsSync(join(directory, ".git"))) {
+      const marker = readMarker(directory);
+      return marker && existsSync(marker.stateRoot) ? marker.stateRoot : directory;
+    }
     const parent = dirname(directory);
     if (parent === directory) break;
     directory = parent;
@@ -129,6 +135,24 @@ export function loadContract(root) {
   return contract;
 }
 
+// Where the code of the active task is: the batch worktree its contract names, else the root itself. The
+// path counts only while that worktree's own marker points back here, so an edited state file cannot aim
+// checks at another directory.
+// Where the caller stands makes no difference: the gate always judges the integrated batch, never one agent's part.
+export function codeRoot(root) {
+  let workspace = null;
+  try {
+    const contract = loadContract(root);
+    if (["active", "blocked"].includes(contract?.status)) workspace = contract.workspace; // a finished task's worktree may be gone
+  } catch {
+    return root; // a damaged contract is reported by its own readers
+  }
+  if (!workspace) return root;
+  const marker = readMarker(workspace);
+  if (!marker || canonical(marker.stateRoot) !== canonical(root)) throw new Error(`The task's workspace ${workspace} is missing or is not owned by this delivery; run batch-state.mjs start again to restore it.`);
+  return workspace;
+}
+
 export function requireContract(root) {
   const contract = loadContract(root);
   if (!contract) throw new Error("No task contract. Run task-contract.mjs init first.");
@@ -139,6 +163,7 @@ export function requireContract(root) {
 export function saveContract(root, contract, event = null) {
   contract.updatedAt = now();
   const { value } = redactDeep(contract);
+  if (contract.workspace) value.workspace = contract.workspace; // a path: redacting part of it would break it
   writeJsonAtomic(paths(root).contract, value);
   if (event) appendEvent(root, { contractId: value.contractId, ...event });
   return value;

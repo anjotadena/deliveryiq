@@ -38,7 +38,9 @@ An existing `.claude/deliveryiq/state.json`.
 4. With `--inspect-only`, stops here.
 5. If blocked and the blocker is resolved, runs `graph-state.mjs resume`.
 6. Revalidates stale evidence when code, dependencies, configuration, environment, or the base branch changed — never blindly reuses a prior pass claim.
-7. Continues from the current node; does not repeat passed nodes unless their evidence became stale.
+7. For a [batch](/usage/batch-delivery), continues the plan: finished tasks are never redone, and an interrupted assignment goes to a fresh agent with its commits and uncommitted files intact.
+8. Removes DeliveryIQ worktrees whose work has landed, and says why others are kept.
+9. Continues from the current node; does not repeat passed nodes unless their evidence became stale.
 
 ## Agents used
 

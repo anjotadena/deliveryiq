@@ -5,7 +5,9 @@
 //
 // Ownership is not centrally polled: each worker writes its own bounded manifest to
 // `.claude/deliveryiq/completion-worker.json` inside its isolated worktree as its first action
-// (see the worker context-manifest contract). This hook reads that local file and denies any
+// (see the worker context-manifest contract). A batch worktree (references/batch-delivery.md) instead carries
+// its boundary in the ownership marker batch-state.mjs wrote when the assignment was claimed; that one is found
+// from the edited file, so it also binds an agent whose session directory is the main checkout. This hook reads that local file and denies any
 // Edit/Write/NotebookEdit whose target path is not inside the worker's `write` (or
 // orchestrator-approved `approvedShared`) boundary. A session with no such manifest is not a
 // completion worker, so this hook is a no-op for every other DeliveryIQ workflow.
@@ -14,6 +16,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { matchesAny, normalizePath } from "./lib/glob-match.mjs";
 import { stateDir, envVar } from "./lib/paths.mjs";
+import { checkoutRoot, readMarker } from "./lib/workspace-marker.mjs";
 
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
 
@@ -48,17 +51,21 @@ export function evaluateWrite(payload, cwd = process.cwd()) {
   if (typeof filePath !== "string" || !filePath.trim()) return null;
 
   const path = manifestPath(cwd);
-  if (!existsSync(path)) return null; // no active completion-worker manifest: not our concern
-
   let manifest;
-  try {
-    manifest = JSON.parse(readFileSync(path, "utf8"));
-  } catch {
-    return null;
+  let base = cwd;
+  if (existsSync(path)) {
+    try {
+      manifest = JSON.parse(readFileSync(path, "utf8"));
+    } catch {
+      return null;
+    }
+  } else {
+    base = checkoutRoot(resolve(cwd, filePath));
+    manifest = base ? readMarker(base)?.guard : null;
   }
-  if (!manifest?.workstreamId) return null;
+  if (!manifest?.workstreamId) return null; // neither a worker nor a guarded workspace: not our concern
 
-  const relative = relativeToCwd(filePath, cwd);
+  const relative = relativeToCwd(resolve(cwd, filePath), base);
   const deny = manifest.deny || [];
   const write = manifest.write || [];
   const approvedShared = manifest.approvedShared || [];

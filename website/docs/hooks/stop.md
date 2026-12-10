@@ -18,6 +18,8 @@ Long runs shouldn't need a human typing "continue". While a `/deliveryiq:deliver
 
 `hook-stop-gate.mjs` looks at `.claude/deliveryiq/state.json` and every `.claude/deliveryiq/completion/<runId>/state.json`. It only considers ledgers written **during the current session** (since the transcript's first timestamp), so an old run left active in the repository never hijacks an unrelated session.
 
+A [batch plan](/usage/batch-delivery) counts as a ledger too when no delivery graph is active, so the gap between two batches does not end the run.
+
 A ledger is unfinished when its status is `active` and it is not at a deliberate stopping point: graph node `approve` or `done`, or completion phase `awaiting-approval` or `done`. When at least one is unfinished, the hook returns `decision: "block"` with a reason that names each run and its node or phase. That tells Claude to keep going, record evidence, and transition through the state script.
 
 It lets the turn end when:

@@ -105,4 +105,6 @@ Bound retries by the node budget. Within an attempt, bound tool/turn/time use pr
 
 Parallelize only independent read-only discovery, tests with isolated data, or independent reviews. Serialize changes sharing files, schemas, migrations, APIs, generated output, or configuration.
 
+When a delivery holds several tasks, one graph run covers one batch, and its tasks are the work of `implement` (see [batch delivery](batch-delivery.md)). Tests, verification, review and submission then run once per batch.
+
 For parallel writers, require separate Git worktrees/branches, explicit file/interface ownership, an integration order, and a final combined test run. Subagents receive isolated contexts: every delegation must contain the approved criteria, repository facts, exact assignment, constraints, and output contract. Only summaries and evidence references return to the parent.

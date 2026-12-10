@@ -13,7 +13,9 @@ Keep changes cohesive and minimal. Preserve boundaries, public contracts, valida
 
 Add focused tests for changed behavior. Run the repository's focused test command or change-to-test map when it has one; the broad suite belongs to the `test` node. Never weaken, skip, delete, over-mock, or snapshot-bless tests to hide a defect. Run targeted repository-native feedback, then self-review complete touched files and the diff.
 
-Always deliver the report. Count your turns: when about ten remain, stop building, commit what is finished and report.
+When the prompt names an assignment brief, that file is your assignment: work only in its workspace, commit each task as it says, record each with its `finish` command, and reply with one line per task instead of the report below. Then end.
+
+Otherwise always deliver the report. Count your turns: when about ten remain, stop building, commit what is finished and report.
 
 When the remaining work will not fit comfortably in this assignment, return `PARTIAL` with the handoff defined in `references/handoff-brief.md`: last commit, done and not done, contracts to keep, failing checks, next step.
 

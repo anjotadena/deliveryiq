@@ -1,14 +1,20 @@
 #!/usr/bin/env node
 
-// Read-only inspection and safe cleanup of Git worktrees created for
-// `/deliveryiq:complete-project` module workers. Worker worktrees are created by the Agent
-// tool's `isolation: "worktree"` option (harness-managed), not by this script; this script gives
-// the parent orchestrator visibility into them for resume ("reuse existing worktrees when safely
-// resumable") and a safe removal path for post-integration cleanup (Phase 23/27). It never
-// creates a worktree and never removes one that still has uncommitted changes unless --force is
-// passed explicitly.
+// Inspection and safe cleanup of Git worktrees.
+//
+// `list` and `remove` work on any worktree, including the module workers of `/deliveryiq:complete-project`,
+// which the Agent tool's `isolation: "worktree"` option creates. `remove` never discards uncommitted changes
+// unless --force is passed explicitly.
+// `status`, `sweep`, `trim`, `deps` and `audit` cover the worktrees batch-state.mjs creates and registers
+// (lib/workspaces.mjs): resources, automatic cleanup after a delivery landed, dependency reuse, and a
+// read-only classification that also covers worktrees DeliveryIQ did not create and will never remove.
 
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+
+import { findRoot } from "./lib/task-store.mjs";
+import { audit, dependencyState, loadWorkspaces, measure, recordDependencies, resources, sweep, trimWorkspace, updateWorkspace } from "./lib/workspaces.mjs";
+import { canonical } from "./lib/workspace-marker.mjs";
 
 function git(args, cwd = process.cwd()) {
   const result = spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -95,7 +101,12 @@ function parseOptions(argv) {
 function usage() {
   console.error(`Usage:
   worktree.mjs list
-  worktree.mjs remove <path> [--force]`);
+  worktree.mjs remove <path> [--force]
+  worktree.mjs status [--sizes]                    registered workspaces, disk and memory
+  worktree.mjs sweep [--dry-run]                   remove managed worktrees whose work has landed
+  worktree.mjs trim <path>                         delete regenerable ignored directories of an idle managed worktree
+  worktree.mjs deps <path> [--record]              do the installed dependencies still match the manifests?
+  worktree.mjs audit [--folder <dir>] [--sizes]    classify worktrees of this repository and of a folder; changes nothing`);
 }
 
 export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
@@ -108,6 +119,29 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
       break;
     case "remove":
       result = removeWorktree(positional[0], { force: Boolean(options.force), cwd });
+      break;
+    case "status": {
+      const root = findRoot(cwd);
+      const entries = loadWorkspaces(root).filter((entry) => entry.status !== "removed");
+      if (options.sizes) for (const entry of entries) if (entry.role !== "checkout" && existsSync(entry.path)) entry.sizeBytes = updateWorkspace(root, entry.path, { sizeBytes: measure(entry.path).bytes }).sizeBytes;
+      result = { resources: resources(root), workspaces: entries };
+      break;
+    }
+    case "sweep":
+      result = sweep(findRoot(cwd), { dryRun: Boolean(options["dry-run"]) });
+      break;
+    case "trim": {
+      const root = findRoot(cwd);
+      const entry = loadWorkspaces(root).find((item) => positional[0] && canonical(item.path) === canonical(positional[0]));
+      if (!entry) throw new Error("trim needs the path of a registered workspace (see status).");
+      result = trimWorkspace(root, entry);
+      break;
+    }
+    case "deps":
+      result = (options.record ? recordDependencies : dependencyState)(positional[0] ?? (typeof options.record === "string" ? options.record : cwd));
+      break;
+    case "audit":
+      result = audit(cwd, { folders: typeof options.folder === "string" ? [options.folder] : [], sizes: Boolean(options.sizes) });
       break;
     default:
       usage();

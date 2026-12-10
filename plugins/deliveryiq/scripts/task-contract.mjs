@@ -14,6 +14,7 @@ import { pathToFileURL } from "node:url";
 import { GRANTABLE, IMPLIED_BY_AUTO_PR, NEVER_GRANTABLE, USER_SOURCES } from "./lib/action-policy.mjs";
 import { matchesAny, prefixesOverlap } from "./lib/glob-match.mjs";
 import {
+  codeRoot,
   findRoot,
   limitsFor,
   loadConfig,
@@ -26,6 +27,7 @@ import {
   updateContract,
   withLock,
 } from "./lib/task-store.mjs";
+import { canonical, readMarker } from "./lib/workspace-marker.mjs";
 import { writeCheckpoint } from "./task-checkpoint.mjs";
 import { codeFingerprint, evaluateGate } from "./verification-registry.mjs";
 
@@ -178,6 +180,7 @@ export function initContract(input, cwd = process.cwd()) {
     })).filter((question) => question.text),
     decisions: [],
     likelyFiles: list(input.likelyFiles, 300),
+    workspace: text(input.workspace, 1000) || null, // the batch worktree holding the code, when it is not this checkout
     completion: list(input.completion),
     authorizedActions: [],
     exploration: { unresolved: [], reads: [], searches: 0, notified: false },
@@ -200,8 +203,12 @@ export function initContract(input, cwd = process.cwd()) {
     contract.authorizedActions = grantsFor(actions, source);
   }
   applyRisk(contract, root);
+  if (contract.workspace) {
+    const marker = readMarker(contract.workspace);
+    if (!marker || canonical(marker.stateRoot) !== canonical(root)) throw new Error(`${contract.workspace} is not a DeliveryIQ workspace of this repository.`);
+  }
   try {
-    contract.baselineFingerprint = codeFingerprint(root).fingerprint; // lets the stop gate tell "no code yet" from "claims done"
+    contract.baselineFingerprint = codeFingerprint(contract.workspace ?? root).fingerprint; // lets the stop gate tell "no code yet" from "claims done"
   } catch {
     contract.baselineFingerprint = null;
   }

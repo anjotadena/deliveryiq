@@ -321,6 +321,18 @@ const TASK_STATE_FIELDS = {
   exploration: { maxFiles: [5, 500], maxSearches: [5, 500] },
   loops: { identicalAttemptLimit: [2, 10], correctionLimit: [2, 10], driftLimit: [2, 20] },
   checkpoint: { retainDays: [1, 365], keep: [1, 50] },
+  batch: {
+    mode: { oneOf: ["adaptive", "batch", "single"] },
+    workspace: { oneOf: ["worktree", "checkout"] },
+    maxParallel: [1, 6],
+    maxTaskAttempts: [1, 5],
+    reviewBudget: [3, 200],
+    unitBudget: [1, 20],
+    softContextTokens: [20_000, 800_000],
+    hardContextTokens: [40_000, 1_000_000],
+    reviewPartitionLines: [200, 20_000],
+  },
+  worktrees: { minFreeGb: [1, 500], lowFreeGb: [1, 1000], memoryPerAgentGb: [1, 64], autoCleanup: "boolean" },
 };
 
 function validateTaskStateSettings(adapter) {
@@ -335,7 +347,9 @@ function validateTaskStateSettings(adapter) {
     for (const [key, entry] of Object.entries(value)) {
       const rule = fields[key];
       if (rule === undefined) errors.push(`adapter: ${section} has unsupported field ${key}`);
-      else if (rule === "boolean") {
+      else if (rule.oneOf) {
+        if (!rule.oneOf.includes(entry)) errors.push(`adapter: ${section}.${key} must be one of ${rule.oneOf.join(", ")}`);
+      } else if (rule === "boolean") {
         if (typeof entry !== "boolean") errors.push(`adapter: ${section}.${key} must be a boolean`);
       } else if (!Number.isInteger(entry) || entry < rule[0] || entry > rule[1]) errors.push(`adapter: ${section}.${key} must be an integer from ${rule[0]} to ${rule[1]}`);
     }
@@ -359,7 +373,7 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
   const errors = [];
   const warnings = [];
   if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) return { errors: ["adapter: must be a JSON object"], warnings };
-  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "autonomy", "integration", "capabilities", "domains"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
+  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "batch", "worktrees", "autonomy", "integration", "capabilities", "domains"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
   errors.push(...validateTaskStateSettings(adapter));
   if (adapter.version !== 1) errors.push("adapter: version must be 1");
   if (adapter.completion !== undefined) {

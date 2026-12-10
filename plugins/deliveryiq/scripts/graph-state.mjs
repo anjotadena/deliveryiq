@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { dirname, resolve } from "node:path";
 
 import { findRoot, loadContract } from "./lib/task-store.mjs";
+import { ownerRoot } from "./lib/workspace-marker.mjs";
 import { evaluateGate } from "./verification-registry.mjs";
 import { stateDir } from "./lib/paths.mjs";
 
@@ -66,7 +67,7 @@ const OUTCOMES = new Set([
 ]);
 
 function paths(cwd = process.cwd()) {
-  const directory = stateDir(resolve(cwd));
+  const directory = stateDir(ownerRoot(resolve(cwd))); // a batch worktree keeps no state of its own
   return {
     directory,
     state: resolve(directory, "state.json"),

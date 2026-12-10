@@ -10,7 +10,8 @@
 ## During work
 
 - Keep the change scoped and avoid unrelated formatting/generated churn.
-- Parallel writers require separate worktrees/branches and explicit ownership.
+- Parallel writers require separate worktrees/branches and explicit ownership. Sequential agents share one worktree; a fresh context is not a reason for another.
+- Remove only worktrees DeliveryIQ created, through `worktree.mjs sweep`. Never force a removal; ask about any other worktree.
 - Review complete touched files and `git diff --check` before staging.
 - Stage only task-related paths. Verify the staged diff before commit.
 - Never commit secrets, local workflow state, build output, or environment files.
