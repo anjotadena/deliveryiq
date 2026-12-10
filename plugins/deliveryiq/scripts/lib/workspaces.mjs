@@ -184,7 +184,7 @@ export function worktreeHome(root) {
 // Keep the default location out of `git status` without editing a committed file.
 function ignoreLocally(root, home) {
   if (!isInside(root, home)) return;
-  if (git(root, ["check-ignore", "-q", join(home, "x")], { allowFailure: true }) !== null) return;
+  if (git(root, ["check-ignore", "-q", relative(canonical(root), join(canonical(home), "x"))], { allowFailure: true }) !== null) return;
   const file = resolve(root, git(root, ["rev-parse", "--git-path", "info/exclude"]));
   fs.mkdirSync(dirname(file), { recursive: true });
   fs.appendFileSync(file, "\n# DeliveryIQ batch worktrees (local only)\n/.claude/worktrees/\n");

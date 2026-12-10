@@ -3,17 +3,26 @@
 // cannot forge it. Zero dependencies: hooks load this file on every edit.
 
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 export const MARKER_FILE = "deliveryiq-workspace.json";
 
 /** Comparable form of a path: resolved links, forward slashes, case-folded on Windows. */
 export function canonical(path) {
   let value = resolve(path);
-  try {
-    value = realpathSync.native(value);
-  } catch {
-    // The path may not exist (any more); compare its resolved spelling.
+  // A path that does not exist (yet, or any more) still has existing parents, which may be links or Windows short
+  // names (RUNNER~1); resolve the nearest one, or the same place would have two spellings.
+  const missing = [];
+  for (let current = value; ;) {
+    try {
+      value = join(realpathSync.native(current), ...missing);
+      break;
+    } catch {
+      const parent = dirname(current);
+      if (parent === current) break;
+      missing.unshift(basename(current));
+      current = parent;
+    }
   }
   value = value.replace(/\\/g, "/").replace(/\/+$/, "");
   return process.platform === "win32" ? value.toLowerCase() : value;

@@ -380,3 +380,27 @@ test("scripts started inside a managed worktree use the state of the checkout th
     cleanup(root);
   }
 });
+
+test("a missing path under a link has the same identity as under its real parent, and the worktree folder stays ignored there", (t) => {
+  const root = repo();
+  const links = mkdtempSync(join(realpathSync.native(tmpdir()), "deliveryiq-link-"));
+  const alias = join(links, "alias");
+  try {
+    try {
+      symlinkSync(root, alias, "junction");
+    } catch (error) {
+      return t.skip(error.message);
+    }
+    assert.equal(canonical(join(alias, "no", "such")), canonical(join(root, "no", "such")));
+    const path = openBatch(alias);
+    assert.equal(git(root, "status", "--porcelain"), "");
+    rmSync(path, { recursive: true, force: true });
+    openBatch(alias);
+    assert.ok(existsSync(join(path, ".gitignore")));
+    const exclude = readFileSync(join(root, ".git", "info", "exclude"), "utf8");
+    assert.equal(exclude.split("/.claude/worktrees/").length, 2, "the local ignore rule is written once");
+  } finally {
+    rmSync(links, { recursive: true, force: true });
+    cleanup(root);
+  }
+});
