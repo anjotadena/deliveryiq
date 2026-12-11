@@ -16,7 +16,7 @@ Owns test quality, not merely green output. Maps acceptance criteria and changed
 
 ## When invoked
 
-By default, at the `test` graph node (or when `/deliveryiq:test` is run standalone), unless routed to a project-specific agent.
+At the `test` graph node only when tests are missing and must be designed or written, unless routed to a project-specific agent. It runs only the tests it wrote; the required checks run once through `verification-registry.mjs run --required`, never re-run by this agent.
 
 ## Inputs
 

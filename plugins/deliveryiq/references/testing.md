@@ -18,7 +18,7 @@ Use the testing pyramid appropriate to the repository, not fixed percentages:
 - Keep tests independent and parallel-safe unless isolation is impossible and documented.
 - Mock external dependencies, not the business behavior being validated.
 - Assert observable behavior and contracts rather than private implementation detail.
-- Do not delete, skip, relax, over-mock, snapshot-bless, add arbitrary waits, or lower coverage to hide a failure.
+- **Never weaken a test to pass** (the one statement of this rule; other files point here): do not delete, skip, relax, over-mock, snapshot-bless, add arbitrary waits, or lower coverage or thresholds to hide a failure. A production defect goes back to implementation.
 - Treat flaky tests as defects. Reproduce and classify them; do not retry indefinitely.
 - Use coverage to find gaps, not as proof of correctness.
 
@@ -28,17 +28,20 @@ Use the testing pyramid appropriate to the repository, not fixed percentages:
 2. changed-area unit tests;
 3. relevant integration/contract tests;
 4. build/type analysis/lint;
-5. broader regression suite proportional to risk;
-6. runtime acceptance verification;
-7. final combined run after merges or generated changes.
+5. runtime acceptance verification, for `runtime` criteria only;
+6. broad regression suite, once, in the final gate on the final head (after merges or generated changes).
 
 Record exact commands, exit status, counts, duration when useful, report paths, environment, and justified skipped categories.
 
 ## Prove a change once
 
-- While implementing, run focused checks. When the repository provides a focused test command or change-to-test map, use it; it guides selection and never replaces the broad suite.
-- Run the broad regression suite once, on the final head. Do not repeat a check whose result the change could not alter.
+The one statement of this policy; skills, agents and stack rules point here.
+
+- While implementing, run focused checks. Choose them with `verification-registry.mjs affected` (changed files, affected required checks, targeted-test hints) or the repository's focused test command or change-to-test map. Prefer targeted test projects and filters over whole-solution or whole-suite runs, and reuse build outputs where the stack allows it.
+- Each check is run by one actor per head. In the `test` node, `verification-registry.mjs run --required` runs once; it re-runs only missing or stale checks and reports fresh passes as `reused`. `verify`, `review` and `submit-pr` consume that evidence; they do not run the same checks again.
+- Run the broad regression suite (the repository's broad merge gate, adapter `"final": true`) once, on the final PR head: `run --required --final`. Never use it as a per-task or per-head gate. Do not repeat a check whose result the change could not alter.
 - After a contained fix, rerun only the tests that cover the changed files. A migration, schema or snapshot change, or shared contract change reruns the broad suite.
 - After incorporating upstream changes, rerun the broad suite only when the incoming commits overlap the change (same files, migrations or snapshots, shared contracts); otherwise build and rerun the targeted tests.
 - Known load-sensitive tests: when the repository records a test as a known flake and it is the only failure, in a module the change does not touch, rerun that test class up to three times and record the reruns. A failure in or near the changed code is always real. Keep the known-flake list in the repository (adapter or project rules) and treat each entry as a defect to fix, not a permanent exemption.
 - Do not overlap two changes on the same module area, schema snapshot or migration chain; the second one pays for a rebase and regenerated migrations.
+- Builds and test runs are heavy jobs: one at a time per machine through the [heavy-job lock](heavy-jobs.md).

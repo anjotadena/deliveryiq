@@ -22,7 +22,7 @@ Claude Code plugin (`plugins/deliveryiq`), a preview Node CLI (`packages/cli`), 
 
 ## Where things are
 
-- Task contract, verification, loops, checkpoints, install/rollback: `plugins/deliveryiq/references/task-contract.md`
+- Task contract, verification, loops, checkpoints, profiles, standing authorization: `plugins/deliveryiq/references/task-contract.md`; install/rollback and config: `references/install-and-configuration.md`; heavy-job lock: `references/heavy-jobs.md`
 - Graph, nodes, evidence: `references/graph-contract.md`, `references/evidence-contract.md`
 - Hooks wiring: `plugins/deliveryiq/hooks/hooks.json`; scripts in `plugins/deliveryiq/scripts/`
 - Adaptive delivery (capability resolution, routing, integration modes, evidence reuse): `references/adaptive-delivery.md`; scripts `claude-config.mjs`, `domain-intel.mjs`, `repo-profile.mjs`, `migrate.mjs`

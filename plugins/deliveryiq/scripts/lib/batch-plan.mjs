@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   workspace: "worktree", // "worktree": one per batch | "checkout": work in the current checkout
   maxParallel: 2, // agents working at the same time, the first one included
   maxTaskAttempts: 3,
+  maxTaskRetries: 2, // `retry` grants a fresh attempt budget at most this often; lifetime attempts are kept
   reviewBudget: 24, // effort points one pull request may hold before it is split
   unitBudget: 4, // effort points of small tasks one agent context may hold
   softContextTokens: 80_000, // an agent hands off at about this size; units are not packed beyond it

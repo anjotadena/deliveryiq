@@ -1,12 +1,12 @@
 ---
 sidebar_position: 1
 title: Agent overview
-description: The thirteen specialist agents, their tool permissions, and the executor/evaluator split.
+description: The twelve specialist agents, their tool permissions, and the executor/evaluator split.
 ---
 
 # Agent overview
 
-DeliveryIQ ships **thirteen specialist agents** — Markdown files under `plugins/deliveryiq/agents/` with a frontmatter tool allowlist and a scoped system prompt. Each graph node delegates to one, either a plugin agent by default or a project-specific agent configured through [agent routing](/architecture/agent-routing).
+DeliveryIQ ships **twelve specialist agents** — Markdown files under `plugins/deliveryiq/agents/` with a frontmatter tool allowlist and a scoped system prompt. The session running `/deliveryiq:deliver` is the coordinator; it delegates a node to an agent only when the [delivery profile](/concepts/delivery-profiles) and the node's condition call for one (a Fast task uses 0–1 agents, Standard 2–3, Critical 4–6), either a plugin agent or a project-specific agent configured through [agent routing](/architecture/agent-routing). Adapter `models.builder` and `models.reviewer` set the model for spawned implementers and reviewers.
 
 ## Executor / evaluator separation
 
@@ -18,27 +18,26 @@ Read-only analyzers and reviewers cannot edit files; only implementers and teste
 | [`requirements-challenger`](/agents/requirements-challenger) | ✅ | — | Requirements challenge |
 | [`architect`](/agents/architect) | ✅ | — | Implementation planning |
 | [`implementer`](/agents/implementer) | ✅ | ✅ | Bounded implementation |
-| [`test-engineer`](/agents/test-engineer) | ✅ | ✅ (tests only) | Test design and execution |
-| [`verification-engineer`](/agents/verification-engineer) | ✅ | — | Runtime acceptance verification |
+| [`test-engineer`](/agents/test-engineer) | ✅ | ✅ (tests only) | Writing missing tests |
+| [`verification-engineer`](/agents/verification-engineer) | ✅ | — | Runtime acceptance verification (`runtime` criteria only) |
 | [`staff-reviewer`](/agents/staff-reviewer) | ✅ | — | Staff-level code review |
 | [`security-reviewer`](/agents/security-reviewer) | ✅ | — | Independent security review |
-| [`pr-engineer`](/agents/pr-engineer) | ✅ | — (Git/MCP only) | PR, pipeline, and work-item operations |
-| [`failure-analyst`](/agents/failure-analyst) | ✅ | — | Diagnosing repeated failures |
+| [`pr-engineer`](/agents/pr-engineer) | ✅ | — (Git/MCP only) | PR, pipeline, and work-item operations when a separate context is needed |
+| [`failure-analyst`](/agents/failure-analyst) | ✅ | — | Diagnosing a repeated failure signature |
 | [`scaffold-architect`](/agents/scaffold-architect) | ✅ | — | Repository scaffold design |
 | [`scaffold-auditor`](/agents/scaffold-auditor) | ✅ | — | Independent scaffold audit |
-| [`orchestrator`](/agents/orchestrator) | ✅ | ✅ | Coordinates every other agent |
 
 ## Reviewer → implementer loop
 
 ```mermaid
 flowchart LR
-    R["Reviewer\n(staff-reviewer / security-reviewer)"] -->|finding| O[Orchestrator]
+    R["Reviewer\n(staff-reviewer / security-reviewer)"] -->|blocking finding| O["Coordinator (deliver session)"]
     O -->|bounded assignment| I[Implementer]
     I -->|change| V[Verification / tests]
     V --> R
 ```
 
-A finding never gets fixed by the agent that raised it — it routes back through the orchestrator to `implementer`, then the change is re-verified and re-reviewed.
+A finding never gets fixed by the agent that raised it. Only blocking findings route back through the coordinator to `implementer` as a bounded correction; the affected checks are re-verified, and a re-review follows only when the fix touches a high-risk path or sensitive symbol.
 
 ## Repository-specific agents
 

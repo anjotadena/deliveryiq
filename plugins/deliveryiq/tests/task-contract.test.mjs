@@ -121,8 +121,13 @@ test("repository configuration can tighten autonomy but cannot grant an action",
 test("risk selects a lightweight path for small reversible work and stronger gates for sensitive work", () => {
   assert.equal(classifyRisk({ texts: ["Fix a typo in the README"], files: ["README.md"] }).tier, "low");
   assert.equal(classifyRisk({ texts: ["Add a column migration"], files: ["db/migrations/001.sql"] }).tier, "high");
-  assert.equal(classifyRisk({ texts: ["Change the login flow"], files: [] }).tier, "high");
-  assert.equal(classifyRisk({ texts: ["Refund calculation"], files: [] }).tier, "high");
+  // Domain vocabulary alone is a sensitive domain (medium), never critical: the files and the diff decide.
+  assert.equal(classifyRisk({ texts: ["Change the login flow"], files: [] }).tier, "medium");
+  assert.equal(classifyRisk({ texts: ["Refund calculation"], files: [] }).tier, "medium");
+  assert.equal(classifyRisk({ texts: ["Change the login flow"], files: ["src/auth/login.ts"] }).tier, "high");
+  const destructive = classifyRisk({ texts: ["Drop column legacy_code from invoices"], files: [] });
+  assert.equal(destructive.tier, "high");
+  assert.ok(destructive.irreversible.length, "a destructive operation always needs a person");
   assert.equal(classifyRisk({ texts: ["Bump a dependency"], files: ["package.json"] }).tier, "medium");
   assert.equal(classifyRisk({ texts: ["Rename"], files: ["a", "b", "c", "d", "e", "f"] }).tier, "medium");
   assert.equal(classifyRisk({ texts: ["Tidy"], files: ["x/y.js"], highRiskPaths: ["x/**"] }).tier, "high");

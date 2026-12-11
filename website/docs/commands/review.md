@@ -8,12 +8,12 @@ description: Independent staff-engineering and security review of the complete d
 
 ## Purpose
 
-Runs independent staff-engineering **and** security reviews over the complete diff and affected consumers, then separates blocking defects from optional improvements. This is the only review command — there is no separate "security-review" command; security review is always a second, independent pass inside this one.
+Runs independent staff-engineering **and** security reviews over the complete diff and affected consumers, then classifies findings and fixes only the blocking ones. This is the only review command ([`/deliveryiq:pr-review`](/commands/pr-review) is an alias); security review is a second, independent pass inside it when the diff is security-relevant.
 
 ## Syntax
 
 ```text
-/deliveryiq:review [base-branch|scope]
+/deliveryiq:review [base-branch|scope|pr-url|pr-number]
 ```
 
 ## Arguments
@@ -30,16 +30,16 @@ Most meaningful after implementation and verification, against a concrete diff.
 
 ## What happens
 
-1. Reads complete touched files, the diff, tests, acceptance evidence, downstream consumers of changed interfaces, the context manifest, and the repository adapter. Resolves the `review` route, then delegates the staff pass to the project agent or `deliveryiq:staff-reviewer`.
-2. Checks correctness, architecture boundaries, authorization, security, data integrity, concurrency, error behavior, backward compatibility, performance, accessibility, observability, migrations, and maintainability.
-3. Validates test quality and identifies behavior not covered by unit/integration/runtime evidence.
-4. Delegates a **separate** pass to `deliveryiq:security-reviewer`, without leaking the staff pass's expected findings — a genuinely independent second opinion.
-5. Verifies every reported issue is real and introduced or exposed by this change.
-6. Reports findings by `Critical`, `High`, `Medium`, or `Low`, with file/location, evidence, impact, recommended fix, and trade-off. Critical/High findings are graph blockers.
+1. Briefs each reviewer with the exact commit range, the criteria, the other passes on the same range, and the reporting rules. Starts from the context manifest; resolves the `review` route, else `deliveryiq:staff-reviewer`.
+2. Adds a separate `deliveryiq:security-reviewer` pass when the diff touches authentication, authorization or permissions, tenant or object isolation, money, secrets or cryptography, sensitive personal data, untrusted input parsing, dependencies, or a path or symbol that `task-contract.mjs reassess` flagged. Otherwise the staff pass covers security and the evidence says why.
+3. Scales with the profile: a labeled self-review on the Fast path (upgraded when a sensitive path appears), one staff pass on Standard, staff and security passes on Critical.
+4. Classifies every confirmed finding: `blocking-correctness`, `blocking-security`, `blocking-requirement`, `non-blocking` or `optional`, with severity (`Critical` to `Low`, at most five `Low`).
+5. Fixes only blocking findings, each as a bounded correction with targeted re-verification, never a full pipeline restart. Non-blocking and optional findings are reported once and never looped on.
+6. Re-review: after a failed independent review, a passing self re-review is enough when the fix touches no high-risk path or sensitive symbol (recorded as `localizedFix`); otherwise an independent re-review of the fix range. Review cycles are bounded by the profile budget.
 
 ## Agents used
 
-The project's routed `review` agent (or `deliveryiq:staff-reviewer` by default) for the staff pass; `deliveryiq:security-reviewer` always, independently, for the security pass.
+The project's routed `review` agent (or `deliveryiq:staff-reviewer` by default) for the staff pass; `deliveryiq:security-reviewer`, independently, when the diff is security-relevant. Adapter `models.reviewer` sets their model.
 
 ## Files modified
 
@@ -65,7 +65,7 @@ A verdict, plus `code-review` and `security-review` evidence summaries. If no bl
 
 ## Common errors
 
-- **Critical/High finding** — blocks the graph; DeliveryIQ routes back to `implement` rather than proceeding to `submit-pr`.
+- **Blocking finding** — blocks the graph; DeliveryIQ routes it back to `implement` as a bounded correction rather than proceeding to `submit-pr`.
 
 ## Related commands
 

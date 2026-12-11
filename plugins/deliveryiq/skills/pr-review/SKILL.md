@@ -18,9 +18,4 @@ follow-ups: bug-fix, feature-implement, pr-prepare
 
 # PR review
 
-Target: `$ARGUMENTS`. Follow the [review skill](../review/SKILL.md) for the staff and security passes.
-
-1. Read complete touched files, the diff and tests, not only added lines.
-2. Report `Critical`, `High`, `Medium`, `Low` with `file:line`, evidence, impact and a suggested fix. Separate pre-existing issues.
-3. Posting review comments on a remote PR is a remote action and needs authorization for that PR; otherwise return the review locally.
-4. If nothing blocks, say so without inventing findings.
+Alias of the [review skill](../review/SKILL.md) for `$ARGUMENTS` (a PR, branch or the current diff). Follow it as written, including its rule for posting comments on a remote PR.

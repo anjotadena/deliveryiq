@@ -8,7 +8,7 @@ description: Prepare a contribution for maintainer review.
 
 ## Purpose
 
-Prepare a contribution for maintainer review. Produces a focused diff, commits where authorized, a PR title and body, issue linkage and a validation summary, without publishing.
+Prepare a contribution for maintainer review. Produces a focused diff, commits where authorized, a PR title and body, issue linkage and a validation summary, without publishing. A command alias of the local part of [`/deliveryiq:submit-pr`](/commands/submit-pr).
 
 Other names: `prepare-pr`, `contribution-package`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:pr-prepare`.
 
@@ -28,10 +28,7 @@ test-verify and pr-review completed or their gaps stated.
 
 ## What happens
 
-1. Confirm the diff is focused: no unrelated edits, generated noise or secrets.
-2. Follow the repository's PR template and commit conventions. Commit only if the user authorized commits.
-3. Write the title and body: problem, change, issue linkage, validation summary with exact commands and results, remaining blockers and limitations.
-4. To publish, hand off to submit-pr. It needs authorization naming the action and target, and it records the PR number the moment it exists.
+Runs the [`/deliveryiq:submit-pr`](/commands/submit-pr) steps up to the drafted commit message and PR body: a focused diff, the repository's PR template and commit conventions, commits only if you authorized them, and a body that lists only checks that ran. It never pushes or opens a PR; publishing is `submit-pr` with authorization naming the action and target.
 
 ## Outputs
 

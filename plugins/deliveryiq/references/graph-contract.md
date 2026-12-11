@@ -23,7 +23,15 @@ State lives at `.claude/deliveryiq/state.json`. An append-only audit ledger live
 
 ## Task contract and lifecycle stages
 
-An executable [task contract](task-contract.md) is created at `intake`. It maps the Explore → Plan → Review plan → Implement → Verify → Review diff → Deliver stages onto the nodes below (Explore = `intake`, `analyze`; Plan = `challenge`, `plan`; Review plan = `plan-review` evidence then `approve`; Verify = `test`, `verify`; Review diff = `review`; Deliver = `submit-pr` onward) and selects a lightweight or full path from risk. With an active contract: `approve --auto` is available only when the tier allows it and a plan review is recorded; `skip challenge` only on the lightweight path; and `complete test|verify|review|submit-pr pass` is refused unless the verification gate allows completion. Without a contract nothing in this file changes.
+An executable [task contract](task-contract.md) is created at `intake`. It maps the Explore → Plan → Review plan → Implement → Verify → Review diff → Deliver stages onto the nodes below (Explore = `intake`, `analyze`; Plan = `challenge`, `plan`; Review plan = `plan-review` evidence then `approve`; Verify = `test`, `verify`; Review diff = `review`; Deliver = `submit-pr` onward) and selects the profile from risk. With an active contract: `approve --auto` is available only when the tier or a standing authorization allows it and a plan review is recorded; `complete test|verify|review pass` is refused unless the per-head gate allows it, and `complete submit-pr pass` and contract completion unless the final gate allows it (`verification-registry.mjs gate --stage per-head|final`; a stage only reads recorded results, it never re-runs a check). Without a contract nothing in this file changes.
+
+`graph-state.mjs skip <node> --reason "..."` is allowed only for:
+
+| Node | When |
+| --- | --- |
+| `challenge` | lightweight (Fast) path |
+| `verify` | no acceptance criterion is `runtime: true` and the per-head gate passes |
+| `monitor-pipeline` | the repository has no CI configuration, or adapter `ci.monitor` is `"off"` |
 
 ## Node contracts
 
@@ -39,7 +47,7 @@ An executable [task contract](task-contract.md) is created at `intake`. It maps 
 | `verify` | `acceptance`: criteria-to-runtime evidence | 2 | Read-only except ephemeral test data |
 | `review` | `code-review`, `security-review`: independent verdicts | 2 | Read-only |
 | `submit-pr` | `pull-request`: URL, SHA, base/head, checks | 2 | Confirmed commit/push/PR only |
-| `monitor-pipeline` | `pipeline`: CI run reference and conclusion per required check | 3 | Read-only polling |
+| `monitor-pipeline` | `pipeline`: CI run reference and conclusion per required check | 3 | Read-only polling, at most `ci.monitorTimeoutMinutes` (30), then `pause` |
 | `resolve-review-comments` | `review-comments`: each comment triaged and addressed or replied to | 3 | Confirmed replies only; code fixes loop back through `implement` |
 | `update-work-item` | `work-item-update`: verified provider state after write | 2 | Confirmed provider write only |
 
@@ -48,14 +56,16 @@ Record a required category as non-applicable only with evidence explaining why a
 ## Typed edges and recovery
 
 - `pass`: advance to the next node only when required evidence exists and its latest result is not failing.
-- `fail-retryable`: use a new hypothesis. Failures from test/verify/review/monitor-pipeline/resolve-review-comments route back to implement, which invalidates and re-runs test, verify, review, submit-pr, and monitor-pipeline for the new change; other nodes retry locally.
+- `fail-retryable`: use a new hypothesis. Failures from test/verify/review/monitor-pipeline/resolve-review-comments route back to implement. The back-edge invalidates every later node and **clears its evidence**. Evidence records the code fingerprint; evidence recorded on different code does not satisfy `test`, `verify`, `review` or `submit-pr`. A localized failure (one check, one finding) goes back as a bounded correction with targeted re-verification of the checks the fix affects, never a full pipeline restart. Other nodes retry locally.
 - `fail-replan`: route to plan because repository facts or constraints invalidated the approved design.
 - `blocked` or `needs-human`: pause without consuming retries until the blocker is resolved.
 - `policy-denied`: pause; choose a safer design or request authorized human action. Never weaken policy.
 - `security-escalation`: pause at security review and require a remediation decision.
 - `abort`: terminate without claiming success.
 
-Use a stable failure signature derived from normalized error type, failing test/check, and relevant component. If the same signature recurs with no meaningful state change, stop retrying and escalate.
+Use a stable failure signature derived from normalized error type, failing test/check, and relevant component. If the same signature recurs with no meaningful state change, stop retrying: delegate to `deliveryiq:failure-analyst` once (only on a repeated signature, never on a first failure), then follow its recommended edge or ask for human direction. Retries are bounded by the node attempts above and the profile budgets in [adaptive delivery](adaptive-delivery.md#profiles-and-budgets).
+
+When a node has used all its attempts, the workflow is `blocked`. `graph-state.mjs resume --reset-attempts <node> --reason "<what changed>"` resets that node's attempts; the lifetime count is kept, and a node can be reset at most 2 times.
 
 ## State commands
 
@@ -69,7 +79,8 @@ node "<plugin>/scripts/graph-state.mjs" complete analyze pass
 node "<plugin>/scripts/graph-state.mjs" complete test fail-retryable --signature "tests:OrderService:expected-403"
 node "<plugin>/scripts/graph-state.mjs" approve --by "user" --summary "Approved plan revision 2"
 node "<plugin>/scripts/graph-state.mjs" pause --reason "Waiting for API contract decision"
-node "<plugin>/scripts/graph-state.mjs" resume
+node "<plugin>/scripts/graph-state.mjs" resume [--reset-attempts implement --reason "new hypothesis: ..."]
+node "<plugin>/scripts/graph-state.mjs" skip verify --reason "no runtime criterion; per-head gate passed"
 node "<plugin>/scripts/graph-state.mjs" status --compact
 node "<plugin>/scripts/graph-state.mjs" validate
 ```
@@ -78,9 +89,7 @@ Quote user-provided text as data; never interpolate it into a shell command with
 
 ## Context manifest
 
-When `analyze` passes, write the bounded facts downstream nodes need to `.claude/deliveryiq/context-manifest.json` (schema: [`context-manifest.schema.json`](../schemas/context-manifest.schema.json)) and reference its path from the `repository` evidence entry. It holds only: the task/source reference, applicable `.claude/rules/*.md` and repository instructions, applicable spec files, representative implementation/test files, and affected paths — facts already gathered during `analyze`, not new research.
-
-`challenge`, `plan`, `implement`, `test`, `verify`, and `review` should read this manifest first instead of re-scanning the whole repository, and only expand beyond it when it does not cover what the current node needs or looks stale against the current diff. The manifest is workflow state, not a committed artifact; it lives under the existing gitignorable `.claude/deliveryiq/` directory and is superseded by the next `analyze` pass.
+See [context manifest](context-manifest.md).
 
 ## Convergence and termination
 
@@ -98,9 +107,6 @@ Do not treat “the model stopped calling tools” as success. Finish only when:
 ## Traceability
 
 Where a spec exists (see [specs](specs.md)), evidence should stay linkable back to it: `work item -> requirement/use case -> acceptance criteria -> change evidence -> tests -> pull request`. Use the identifiers already present in the task and spec (`FR-###`, `UC-###`, issue/work-item number) inside evidence summaries and the PR body instead of inventing new tracking fields. Do not add traceability comments to source code merely to satisfy this; the evidence ledger and PR body are the record.
-
-Bound retries by the node budget. Within an attempt, bound tool/turn/time use proportionally to the task. After a repeated signature, call `failure-analyst` or ask for human direction.
-
 ## Parallelism and delegation
 
 Parallelize only independent read-only discovery, tests with isolated data, or independent reviews. Serialize changes sharing files, schemas, migrations, APIs, generated output, or configuration.

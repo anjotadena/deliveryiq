@@ -199,7 +199,8 @@ any that were left behind.
 | `shared-code-required` | Needs a shared-path change (see lock protocol) | `blocked` |
 | `needs-human` | Ambiguous business behavior or a decision only a human can make | `blocked` |
 
-One worker's failure never rolls back another independent worker's completed, verified work. On
+A worker may start at most 3 times (the first start plus two retries); after that it stays
+`failed` and the run escalates it as a blocker. One worker's failure never rolls back another independent worker's completed, verified work. On
 `dependency-discovered`, stop the conflicting change, update `dependency-graph.json`, and re-run
 `waves set` — do not force the original plan once evidence shows it unsafe.
 
@@ -208,8 +209,8 @@ One worker's failure never rolls back another independent worker's completed, ve
 After a wave's workers reach `complete`, integrate branches in dependency order (never all at
 once): inspect each diff for overlap, resolve semantic conflicts, then run
 `integration-verification` — full build, full test suite, integration/E2E, architecture and
-security checks, and the cross-module scenarios the dependency graph flagged (e.g. Front Office →
-Finance, Receiving → Inventory → Finance). Passing module tests independently does not prove
+security checks, and the cross-module scenarios the dependency graph flagged (flows whose steps
+cross module boundaries). Passing module tests independently does not prove
 modules integrate. Record results with `completion-state.mjs integration set`.
 
 Integrate into a run integration branch (for example `deliveryiq/<runId>`, or the release branch

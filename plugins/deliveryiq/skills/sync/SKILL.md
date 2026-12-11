@@ -22,6 +22,14 @@ Idempotent: a second run with no repository change reports nothing to do. Reposi
 
 A DeliveryIQ-generated file the user edited is user-owned from then on; never overwrite it.
 
+### Read-only report (also `/deliveryiq:audit`)
+
+- `claude-config.mjs audit --root .` gives every component KEEP, REUSE, ENHANCE, REFACTOR, CONSOLIDATE, DEPRECATE, REMOVE or BLOCKED with a reason; `inventory` status is derived from documented load rules, not observed in a live session.
+- Open the files behind each `high` conflict and each low-confidence `overlap` and confirm it; drop what you cannot confirm and say so.
+- `claude-config.mjs resolve <capability> --root .` for requirements-analysis, business-validation, architecture-analysis, implementation, security-review, test-execution, code-review, documentation, pr-management, deployment-validation, so the user sees who will do the work.
+- `domain-intel.mjs assess --root .` for domain coverage; confirm ENHANCE and CONSOLIDATE by opening the agents.
+- Include the always-loaded context size; recommend trimming only with the number. Never print secret values, and never recommend weakening a deny rule, enabling a bypass mode, or removing a hook that enforces security.
+
 ## 3. Legacy Asterweave layout
 
 If `node "${CLAUDE_SKILL_DIR}/../../scripts/migrate.mjs" status --root .` lists legacy paths, run `migrate.mjs plan` and show it. Apply (`migrate.mjs apply`, add `--include-active` only if the user says to) only when `$ARGUMENTS` contains `--migrate`. Mention `migrate.mjs rollback`. Never edit `.claude/settings*.json`; list what the plan reports as manual.

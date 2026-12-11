@@ -65,17 +65,17 @@ Ask `B next` whenever you are unsure what to do; it answers with one action.
 | Action | Do |
 | --- | --- |
 | `run` | For each assignment listed, `B claim <id>`, then launch it (below). Launch several in one message. |
-| `wait` | An agent is still working. Do not duplicate its work. |
+| `wait` | An agent is still working. Do not duplicate its work or poll it: run `delivery-events.mjs wait` in the background and act on the event it prints. |
 | `integrate` | `B integrate <id>` for each, in the order given. |
 | `resolve-conflict` | One fresh agent resolves it in the workspace named, then `B integrate <id>`. |
 | `resolve-partial` | Revert or keep the commits of a task that did not finish, as the answer explains. |
-| `batch-blocked` | No task could be completed. Report the reasons. When a cause is gone: `B retry <task> --reason`, then `B start <batch>`. |
+| `batch-blocked` | No task could be completed. Report the reasons. When a cause is gone: `B retry <task> --reason`, then `B start <batch>`. `retry` is bounded by `batch.maxTaskRetries` (2) and keeps the lifetime attempt count. |
 | `validate` | Leave `implement`: `test`, `verify`, `review`, `submit-pr`, once for the batch. |
 | `start-batch` | The previous batch is delivered; start this one. |
 | `done` | Report. |
 
 5. `B review-plan <batch>` says who reviews what. `B pr-body <batch>` drafts the pull request from recorded evidence; complete what it marks as missing and correct it where needed. `commitsWithoutTask` in the `validate` answer lists commits no task recorded (review fixes, documentation); they appear in the pull request as batch-wide commits.
-6. After the pull request exists: `B delivered <batch> --pr <url> --head <sha>`. Run it again after every later fix. Once the graph is done, run `task-contract.mjs complete`. After the merge and a `git fetch`: `B landed <batch> [--merged <sha>]`. Landing is checked against Git. The workspace is then removed, unless its contract is still open: checks need the code, so complete the contract, then `W sweep`.
+6. After the pull request exists: `B delivered <batch> --pr <url> --head <sha>`. Run it again after every later fix. Once the graph is done, run `task-contract.mjs complete`. After the merge and a `git fetch`: `B landed <batch> [--merged <sha>] [--into <branch>]` (`--into` when the PR merged into a branch other than the plan base). Landing is checked against Git. The workspace is then removed, unless its contract is still open: checks need the code, so complete the contract, then `W sweep`.
 
 A failure found in `test`, `verify`, `review` or CI goes back to `implement` as one bounded fix on the batch branch, not a new batch.
 
@@ -83,7 +83,7 @@ A failure found in `test`, `verify`, `review` or CI goes back to `implement` as 
 
 `B claim` returns `execution`, `workspace`, a `brief` file and a ready `prompt`.
 
-- `agent`: start a fresh agent with that `prompt` and nothing else: the routed project agent, or `deliveryiq:implementer`. Follow the user's and repository's rules about agent models. **Never** pass `isolation: "worktree"`; the workspace already exists.
+- `agent`: start a fresh agent with that `prompt` and nothing else: the routed project agent, or `deliveryiq:implementer`. Follow the user's rules about agent models, then adapter `models.builder`. **Never** pass `isolation: "worktree"`; the workspace already exists.
 - `inline`: the work is too small to repay another context. Follow the brief yourself.
 
 Do not paste task details, history or source into the prompt: the brief holds the tasks, criteria, decisions, and results of the tasks they build on.
@@ -107,22 +107,23 @@ The agent implements, runs targeted checks, commits per task and records each ta
 | New session | `/deliveryiq:resume`: `B next`, then `release` what shows as running with no live agent. |
 | Task `partial` or `failed` | `next` offers it again with what was tried. Uncommitted leftovers are saved under `refs/deliveryiq/parked/`. If one is reached through a link or junction, the script changes nothing and asks for the link to be removed first. |
 | Same failure twice without progress, attempts used up, or the cause is requirements, authorization or a dependency | The task becomes `blocked`; tasks that need it are deferred; the rest continues. |
-| A cause is resolved | `B retry <task> --reason "what changed"` |
+| A cause is resolved | `B retry <task> --reason "what changed"`, at most `batch.maxTaskRetries` (2) times per task |
 | A task must be left out | `B defer <task> --reason`. It stays visible in the pull request and the report. |
 
 Retry only with a changed approach. Interrupt the user only when the answer changes correctness or needs authority they have not given; carry on with independent tasks meanwhile.
 
 ## Review and validation
 
-- Per task: targeted checks by the agent. Per batch: the registry gate once, on the integrated branch, proportional to the batch's risk. Evidence is bound to the code it verified, so an unchanged batch is not tested again. Required CI always runs.
+- Per task: targeted checks by the agent ([testing policy](testing.md#prove-a-change-once)). Per batch: `run --required` once on the integrated branch; evidence that is still fresh is reused. The broad final gate runs once per batch head, and only when assignments share modules; otherwise once, on the final PR head. Required CI always runs.
 - One consolidated review after integration. `review-plan` gives one pass for a normal batch; for a large one it gives a pass per area plus an integration pass. Add a security pass only when it lists one. Do not add reviewers per task.
 - Give each reviewer the exact range and its files, never the builders' conclusions. After fixes, the re-review rules of the `review` skill apply.
+- Progress is event-driven: `delivery-events.mjs wait` (in the background) returns on task started, implementation completed, check completed, blocking failure, batch completed or PR delivered. Report on those events; never use a recurring progress poll or cron.
 
 ## Budgets and metrics
 
 `softContextTokens` is the size at which an agent is told to stop and hand over; tasks are not packed beyond it. `hardContextTokens` marks an assignment as too large in the plan and flags an agent that exceeded it afterwards.
 
-`B metrics` separates `measured` (durations, agents, retries, check runs, worktree bytes, and tokens read from the local session transcripts), `estimated` (source size divided by four) and `unavailable`. Report it that way. Never present an estimate as a measurement or invent a missing number.
+`B metrics` (and `delivery-metrics.mjs report` for the whole delivery) separates `measured` (durations, agents, retries, check runs, worktree bytes, and tokens read from the local session transcripts), `estimated` (source size divided by four) and `unavailable`. Report it that way. Never present an estimate as a measurement or invent a missing number.
 
 ## Configuration
 
@@ -130,7 +131,7 @@ All optional, in `.claude/deliveryiq.json` (defaults shown):
 
 ```json
 { "version": 1,
-  "batch": { "mode": "adaptive", "workspace": "worktree", "maxParallel": 2, "maxTaskAttempts": 3, "reviewBudget": 24, "unitBudget": 4,
+  "batch": { "mode": "adaptive", "workspace": "worktree", "maxParallel": 2, "maxTaskAttempts": 3, "maxTaskRetries": 2, "reviewBudget": 24, "unitBudget": 4,
     "softContextTokens": 80000, "hardContextTokens": 160000, "reviewPartitionLines": 1500 },
   "worktrees": { "minFreeGb": 5, "lowFreeGb": 20, "memoryPerAgentGb": 2, "autoCleanup": true } }
 ```

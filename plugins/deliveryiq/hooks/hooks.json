@@ -84,7 +84,7 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/hook-verify-gate.mjs\"",
-            "timeout": 20,
+            "timeout": 30,
             "statusMessage": "Checking DeliveryIQ verification before completion"
           },
           {

@@ -12,10 +12,13 @@
 // PreCompact becomes compaction instructions). It cannot clear or compact a session; it only recommends a
 // fresh context when a loop limit is reached, after saving a checkpoint.
 
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stateDir } from "./lib/paths.mjs";
+import { readMarker } from "./lib/workspace-marker.mjs";
+
+const started = Date.now();
 
 async function readStdin() {
   let input = "";
@@ -23,26 +26,68 @@ async function readStdin() {
   return input;
 }
 
-function hasContract(start) {
+// The directory holding the task contract for `start`, or null. Inside a DeliveryIQ batch worktree the state
+// lives in the checkout that owns it, which the worktree's private marker names.
+export function contractRoot(start) {
   let directory = resolve(start);
   for (;;) {
-    if (existsSync(join(stateDir(directory), "contract.json"))) return true;
-    if (existsSync(join(directory, ".git"))) return false;
+    if (existsSync(join(stateDir(directory), "contract.json"))) return directory;
+    if (existsSync(join(directory, ".git"))) {
+      const marker = readMarker(directory);
+      return marker && existsSync(join(stateDir(marker.stateRoot), "contract.json")) ? marker.stateRoot : null;
+    }
     const parent = dirname(directory);
-    if (parent === directory) return false;
+    if (parent === directory) return null;
     directory = parent;
+  }
+}
+
+const EXPLORATION_NODES = new Set(["intake", "analyze", "challenge", "plan"]);
+
+// Cheap pre-filter for the per-tool-call event: most calls have nothing to record, and answering that from two
+// small JSON files avoids loading the task modules (several thousand lines) on every Read, Grep, Glob and Edit.
+export function worthHandling(payload, root) {
+  if (payload?.hook_event_name !== "PostToolUse") return true;
+  let contract;
+  try {
+    contract = JSON.parse(readFileSync(join(stateDir(root), "contract.json"), "utf8"));
+  } catch {
+    return true; // let the full handler report a damaged contract
+  }
+  if (contract?.status !== "active") return false;
+  const tool = payload.tool_name;
+  if (["Edit", "Write", "NotebookEdit", "MultiEdit"].includes(tool)) return Array.isArray(contract.likelyFiles) && contract.likelyFiles.length > 0;
+  if (!["Read", "Grep", "Glob"].includes(tool)) return false;
+  let graph = null;
+  try {
+    graph = JSON.parse(readFileSync(join(stateDir(root), "state.json"), "utf8"));
+  } catch {
+    graph = null;
+  }
+  const exploring = graph?.status === "active" ? EXPLORATION_NODES.has(graph.currentNode) : ["explore", "plan", undefined].includes(contract.phase);
+  return exploring;
+}
+
+function recordTiming(root, payload) {
+  if (process.env.DELIVERYIQ_HOOK_TIMING !== "1" || !root) return;
+  try {
+    appendFileSync(join(stateDir(root), "hook-timing.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), hook: "task-state", event: payload?.hook_event_name ?? null, tool: payload?.tool_name ?? null, ms: Date.now() - started })}\n`);
+  } catch {
+    // timing is optional telemetry
   }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   let payload = {};
+  let root = null;
   try {
     payload = JSON.parse((await readStdin()) || "{}");
   } catch {
     payload = {};
   }
   try {
-    if (hasContract(payload?.cwd || process.cwd())) {
+    root = contractRoot(payload?.cwd || process.cwd());
+    if (root && worthHandling(payload, root)) {
       const { handleEvent } = await import("./lib/task-hook.mjs");
       const output = handleEvent(payload);
       if (output?.stdout) process.stdout.write(`${output.stdout}
@@ -56,4 +101,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
 `);
     process.exitCode = 1;
   }
+  recordTiming(root, payload);
 }

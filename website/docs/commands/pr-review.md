@@ -8,7 +8,7 @@ description: Review a diff or pull request and report prioritized, actionable fi
 
 ## Purpose
 
-Review a diff or pull request and report prioritized, actionable findings with file references, evidence, impact and a suggested resolution.
+Review a diff or pull request and report prioritized, actionable findings with file references, evidence, impact and a suggested resolution. A command alias of [`/deliveryiq:review`](/commands/review).
 
 Other names: `review-pr`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:pr-review`.
 
@@ -28,10 +28,7 @@ diff readable.
 
 ## What happens
 
-1. Read complete touched files, the diff and tests, not only added lines.
-2. Report `Critical`, `High`, `Medium`, `Low` with `file:line`, evidence, impact and a suggested fix. Separate pre-existing issues.
-3. Posting review comments on a remote PR is a remote action and needs authorization for that PR; otherwise return the review locally.
-4. If nothing blocks, say so without inventing findings.
+Follows [`/deliveryiq:review`](/commands/review): staff pass, a security pass when the diff is security-relevant, findings classified as blocking (correctness, security, requirement), non-blocking or optional, with severity and `file:line`. Posting review comments on a remote PR needs authorization for that PR; otherwise the review is returned locally. If nothing blocks, it says so without inventing findings.
 
 ## Outputs
 

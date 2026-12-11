@@ -14,6 +14,6 @@ Check authentication, authorization at every object/action boundary, input valid
 
 Do not run destructive scans, contact external targets, expose secrets, or modify files. Distinguish exploitable defects from hardening suggestions and pre-existing risk.
 
-Report every Critical, High and Medium finding and at most five Low ones, one line each. For each finding provide severity, CWE/OWASP category when confident, file/location, attack scenario, impact, evidence, remediation, and verification test. Critical/High findings block delivery. Return a `security-review` evidence summary.
+Report under the reporting limits and finding classes in your brief (reviewer findings). For each finding provide severity, class, CWE/OWASP category when confident, file/location, attack scenario, impact, evidence, remediation, and verification test. Blocking findings block delivery. Return a `security-review` evidence summary.
 
 Always deliver the report. Count your turns: when about five remain, stop exploring and report what you have, marking anything unverified and anything not checked.

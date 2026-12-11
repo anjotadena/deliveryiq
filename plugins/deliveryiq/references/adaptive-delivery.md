@@ -14,6 +14,28 @@ How DeliveryIQ fits the delivery to the repository and the task. Each rule says 
 
 `domain-intel.mjs route --task "<outcome>" --paths <likely files>` returns the smallest capability set, risk tier, validation scope and relevant domains. Documentation-only and style-only changes carry no domain consultation and no review agents; a small low-risk fix needs implementation and a regression guard; a high-risk change adds requirements analysis, independent review, security review when security-sensitive, and domain validation when a domain it touches is involved. The graph's nodes and gates are unchanged: a node whose work the route does not need is done inline by the main session rather than delegated, and a gate that cannot apply is recorded with explicit `info` evidence or a waived criterion with a stated reason. Nothing skips testing for behavior changes, the destructive-command guard, security review of a security-relevant diff, or evidence. **script** for the plan; **instruction** for acting on it.
 
+## Profiles and budgets
+
+The contract's `risk.profile` (`fast`, `standard`, `critical`; see [task contract](task-contract.md#risk-profiles-and-paths)) sets what a delivery runs and how long it may try. Risk comes from paths, sensitive symbols and data shape, and `task-contract.mjs reassess` upgrades it from the diff. Agent counts are targets, never permission to skip a mandatory control.
+
+| Budget (default) | Fast | Standard | Critical |
+| --- | --- | --- | --- |
+| Build/test fix loops | 1 | 2 | 3 |
+| Review cycles after the first review | 0 | 1 | 2 |
+| Builder `PARTIAL` continuations | 2 | 2 | 2 |
+| Elapsed time | 45 min | 3 h | 8 h |
+| Escalation | budget exceeded | budget exceeded | budget exceeded, or the second identical failure signature |
+
+Node attempts (graph contract), batch retries (`batch.maxTaskRetries`, 2) and project-completion worker starts (3) are separate, script-enforced limits. Waiting for the user is not counted against elapsed time.
+
+**Budget exceeded:**
+
+1. Record the reason (`graph-state.mjs pause --reason` or the contract's `unresolved`).
+2. Check progress: compare the failure signature and the set of failing checks with the previous attempt.
+3. Keep the commits and every evidence result that is still fresh.
+4. Retry only the affected node, with a new hypothesis, and only if progress was made.
+5. Otherwise escalate to the user with the blocker and a recommended decision. Mandatory checks are never skipped to stay within budget. **instruction**, backed by the script limits above.
+
 ## Bounded collaboration
 
 One initial consultation per needed capability, run in parallel when independent. At most one resolution round, only if consultants disagree on a material point. At most one revalidation, only if the plan changed materially. A further round needs a written, unresolved risk. Consultants do not delegate further. Unanimity is not required: decide by this hierarchy and record the assumption.
@@ -24,7 +46,7 @@ Escalate to the user only for: unresolved material business requirements, compli
 
 ## One coordinator
 
-When the repository has its own full-delivery orchestrator, `claude-config.mjs audit` reports `multiple-orchestrators`. By default DeliveryIQ stays the only coordinator and uses project agents only as providers for individual capabilities. If the adapter sets `integration.orchestrator: "project:<agent>"`, delegate `implement` through `review` to that agent as one bounded assignment and keep the task contract, verification gate, CI and PR in DeliveryIQ. Never run both workflows for one task. **script** detects; **instruction** follows.
+When the repository has its own full-delivery orchestrator, `claude-config.mjs audit` reports `multiple-orchestrators`. Who owns what (orchestrator, reviewers, models, merge policy, test commands, locks, hooks) is in [execution ownership](execution-ownership.md). **script** detects; **instruction** follows.
 
 ## Integration modes and who may authorize changes
 
@@ -38,7 +60,7 @@ Scopes: `create`, `managed`, `user-owned`, `remove`. The repository's `integrati
 
 ## Reuse validation evidence, never stale evidence
 
-`verification-registry.mjs` binds each result to a hash of the code it verified. By default any change invalidates every result. A check may declare `inputs` globs in the adapter (`qualityGates.required[].inputs`); its result then stays valid across edits to other files. Dependency manifests, lockfiles, the adapter and the check's own command always invalidate it, and changing the declared globs invalidates it. Reviewers evaluate recorded evidence; they do not rerun an equivalent check on an unchanged tree. Required CI checks still run on the pushed commit; local evidence never substitutes for them. **script**
+`verification-registry.mjs` binds each result to its evidence identity (command, declared env values, input files, dependency manifests and lockfiles, toolchain files); `run --required` re-runs only what is missing or stale and reports the rest as `reused`. The rules are in [task contract](task-contract.md#verification-registry-and-gate). Reviewers evaluate recorded evidence; they do not rerun an equivalent check on an unchanged tree. Required CI checks still run on the pushed commit; local evidence never substitutes for them. **script**
 
 ## Documentation, only when a change needs it
 

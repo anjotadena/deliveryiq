@@ -17,7 +17,10 @@ import { classifyAction } from "./lib/action-policy.mjs";
 import { evaluateCommand } from "./hook-guard.mjs";
 import { redactText } from "./handoff-state.mjs";
 import { matchesAny } from "./lib/glob-match.mjs";
-import { codeRoot, findRoot, limitsFor, loadConfig, loadContract, now, paths, readJson, sha, writeJsonAtomic } from "./lib/task-store.mjs";
+import { acquireHeavySlot, childEnv, heavySettings, processAlive } from "./lib/heavy-lock.mjs";
+import { appendEvent, codeRoot, findRoot, limitsFor, loadConfig, loadContract, now, paths, readJson, sha, writeJsonAtomic } from "./lib/task-store.mjs";
+import { adapterFile } from "./lib/paths.mjs";
+import { hostname } from "node:os";
 
 export const RESULT_STATUSES = ["passed", "failed", "skipped", "unavailable", "blocked"];
 const KEEP_RUNS = 10;
@@ -74,8 +77,37 @@ export function codeFingerprint(stateRoot) {
   return { git: true, head, branch, clean, fingerprint: `tree:${tree}`, tree };
 }
 
-// Dependencies and configuration that change what a check means, whatever inputs a check declares.
-const ALWAYS_INPUTS = ["**/package.json", "**/*lock*", "**/*.csproj", "**/*.fsproj", "**/Directory.*.props", "**/pyproject.toml", "**/requirements*.txt", "**/go.mod", "**/go.sum", "**/Cargo.toml", "**/pom.xml", "**/build.gradle*", "**/composer.json", ".claude/deliveryiq.json", ".claude/asterweave.json"];
+// Dependencies, toolchain pins and configuration that change what a check means, whatever inputs a check
+// declares. Lockfiles are named exactly: a broad `*lock*` glob also matched ordinary source files (for
+// example a `...BlockCommand` class) and made every scoped check stale on unrelated edits.
+export const ALWAYS_INPUTS = [
+  "**/package.json", "**/package-lock.json", "**/npm-shrinkwrap.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/pnpm-workspace.yaml", "**/bun.lock", "**/bun.lockb",
+  "**/*.csproj", "**/*.fsproj", "**/*.vbproj", "**/Directory.*.props", "**/Directory.*.targets", "**/packages.lock.json", "**/global.json", "**/NuGet.config", "**/nuget.config",
+  "**/pyproject.toml", "**/requirements*.txt", "**/poetry.lock", "**/Pipfile.lock", "**/uv.lock",
+  "**/go.mod", "**/go.sum", "**/Cargo.toml", "**/Cargo.lock", "**/rust-toolchain", "**/rust-toolchain.toml",
+  "**/pom.xml", "**/build.gradle*", "**/settings.gradle*", "**/gradle.lockfile", "**/gradle/libs.versions.toml",
+  "**/composer.json", "**/composer.lock", "**/Gemfile", "**/Gemfile.lock", "**/pubspec.yaml", "**/pubspec.lock", "**/mix.lock",
+  "**/.nvmrc", "**/.node-version", "**/.tool-versions", "**/.python-version",
+  ".claude/deliveryiq.json", ".claude/asterweave.json",
+];
+
+// Identity of what a result means beyond the code: the exact command and the values of the environment
+// variables a check declares it depends on (values are hashed, never stored).
+export function checkIdentity(definition, env = process.env) {
+  const names = Array.isArray(definition?.env) ? [...definition.env].sort() : [];
+  return sha([definition?.command ?? "", ...names.map((name) => `${name}=${env[name] ?? ""}`)].join("\n")).slice(0, 16);
+}
+
+// `ls-tree -r` of a large repository is the expensive part of a scoped fingerprint: list each tree once per process.
+const treeListings = new Map();
+function treeEntries(root, tree) {
+  if (treeListings.has(tree)) return treeListings.get(tree);
+  const listing = git(root, ["ls-tree", "-r", tree]);
+  const entries = listing === null ? null : listing.split("\n").map((line) => line.match(/^\d+ \w+ ([0-9a-f]+)\t(.+)$/)).filter(Boolean).map((match) => [match[2], match[1]]);
+  if (treeListings.size > 8) treeListings.clear();
+  treeListings.set(tree, entries);
+  return entries;
+}
 
 // A check that declares `inputs` is fresh as long as those files, the dependency manifests and its own
 // command are unchanged, so an unrelated edit (documentation, another module) does not force a rerun. Anything
@@ -83,14 +115,21 @@ const ALWAYS_INPUTS = ["**/package.json", "**/*lock*", "**/*.csproj", "**/*.fspr
 export function scopedFingerprint(root, current, definition) {
   const globs = definition?.inputs;
   if (!current?.git || !current.tree || !Array.isArray(globs) || globs.length === 0) return null;
-  const listing = git(root, ["ls-tree", "-r", current.tree]);
-  if (listing === null) return null;
+  const entries = treeEntries(root, current.tree);
+  if (entries === null) return null;
   const selected = [];
-  for (const line of listing.split("\n")) {
-    const match = line.match(/^\d+ \w+ ([0-9a-f]+)\t(.+)$/);
-    if (match && (matchesAny(globs, match[2]) || matchesAny(ALWAYS_INPUTS, match[2]))) selected.push(match[2] + "\0" + match[1]);
-  }
+  for (const [path, blob] of entries) if (matchesAny(globs, path) || matchesAny(ALWAYS_INPUTS, path)) selected.push(path + "\0" + blob);
   return { inputs: [...globs].sort(), fingerprint: "scoped:" + sha([definition.command, ...selected.sort()].join("\n")) };
+}
+
+/** Files that differ between two recorded tree fingerprints (`tree:<sha>`), or null when it cannot be told. */
+export function changedBetween(stateRoot, fromFingerprint, toFingerprint) {
+  const from = String(fromFingerprint ?? "").match(/^tree:([0-9a-f]+)$/)?.[1];
+  const to = String(toFingerprint ?? "").match(/^tree:([0-9a-f]+)$/)?.[1];
+  if (!from || !to) return null;
+  if (from === to) return [];
+  const output = git(codeRoot(stateRoot), ["diff", "--name-only", "-z", from, to]);
+  return output === null ? null : output.split("\0").filter(Boolean);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -220,9 +259,14 @@ export function adapterGates(root) {
     tool: gate.command.trim().split(/\s+/)[0],
     timeoutSeconds: gate.timeoutSeconds,
     inputs: Array.isArray(gate.inputs) && gate.inputs.every((glob) => typeof glob === "string") ? gate.inputs : undefined,
+    env: Array.isArray(gate.env) && gate.env.every((name) => typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) ? gate.env : undefined,
+    // The repository's broad merge gate: required once on the final head, not on every intermediate head.
+    final: gate.final === true,
     required: true,
   }));
 }
+
+export const STAGES = ["per-head", "final"];
 
 export function loadRegistry(root) {
   const registry = readJson(paths(root).registry, null) ?? {};
@@ -233,21 +277,62 @@ function saveRegistry(root, registry) {
   writeJsonAtomic(paths(root).registry, registry);
 }
 
-// Adapter gates win, then manually registered checks, then discovered ones.
-export function checkDefinitions(root, registry = loadRegistry(root)) {
+function safeContract(root) {
+  try {
+    return loadContract(root);
+  } catch {
+    return null; // a damaged contract is reported by the gate itself
+  }
+}
+
+// Adapter gates win, then manually registered checks, then discovered ones. A check that declares no inputs
+// inherits the inputs of the acceptance criteria mapped to it, when every such criterion declares some; a
+// check whose dependencies are not known keeps the whole-tree fingerprint (always safe).
+export function checkDefinitions(root, registry = loadRegistry(root), contract = safeContract(root)) {
   const defs = new Map();
   for (const check of discoverChecks(root)) defs.set(check.id, check);
   for (const check of Object.values(registry.checks)) defs.set(check.id, { ...check, required: false });
   for (const check of adapterGates(root)) defs.set(check.id, check);
+  const inherited = new Map();
+  for (const criterion of contract?.criteria ?? []) {
+    for (const id of criterion.checks ?? []) {
+      const globs = Array.isArray(criterion.inputs) && criterion.inputs.length ? criterion.inputs : null;
+      const previous = inherited.get(id);
+      inherited.set(id, previous === null || !globs ? null : [...(previous ?? []), ...globs]);
+    }
+  }
+  for (const [id, globs] of inherited) {
+    const definition = defs.get(id);
+    if (definition && !definition.inputs?.length && globs?.length) defs.set(id, { ...definition, inputs: [...new Set(globs)].slice(0, 40), inputsFrom: "criteria" });
+  }
   return defs;
 }
 
-export function requiredCheckIds(root, contract, defs = checkDefinitions(root)) {
-  const ids = new Set([...defs.values()].filter((check) => check.required).map((check) => check.id));
+/** Required check ids. The per-head stage leaves out adapter gates marked `final`; the final stage has them all. */
+export function requiredCheckIds(root, contract, defs = checkDefinitions(root), { stage = "final" } = {}) {
+  const ids = new Set([...defs.values()].filter((check) => check.required && (stage === "final" || !check.final)).map((check) => check.id));
   for (const id of contract?.requiredChecks ?? []) ids.add(id);
   for (const criterion of contract?.criteria ?? []) for (const id of criterion.checks ?? []) ids.add(id);
   if (contract?.bugfix?.regressionCheck) ids.add(contract.bugfix.regressionCheck);
   return [...ids];
+}
+
+/**
+ * Whether the latest result of a check still proves the current code: same identity (command, declared
+ * environment), and the same whole tree or the same declared inputs. Returns { fresh, freshBy }.
+ */
+export function resultFreshness(root, latest, definition, current, env = process.env) {
+  if (!latest || !definition || !current) return { fresh: false, freshBy: null };
+  const identity = latest.revision?.identity;
+  if (identity ? identity !== checkIdentity(definition, env) : latest.command !== null && latest.command !== redactText(definition.command).text) {
+    return { fresh: false, freshBy: null, reason: "the check's command or environment changed" };
+  }
+  if (latest.revision?.fingerprint === current.fingerprint) return { fresh: true, freshBy: "tree" };
+  if (latest.revision?.scoped) {
+    const scoped = scopedFingerprint(root, current, definition);
+    if (scoped && scoped.fingerprint === latest.revision.scoped && JSON.stringify(scoped.inputs) === JSON.stringify(latest.revision.scopedInputs)) return { fresh: true, freshBy: "declared-inputs" };
+  }
+  return { fresh: false, freshBy: null };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -305,7 +390,7 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
     cwd: ".",
     phase,
     startedAt,
-    revision: { head: revision.head, branch: revision.branch, clean: revision.clean, fingerprint: revision.fingerprint },
+    revision: { head: revision.head, branch: revision.branch, clean: revision.clean, fingerprint: revision.fingerprint, ...(definition ? { identity: checkIdentity(definition, env) } : {}) },
     exitCode: null,
     signature: null,
     summary: "",
@@ -326,16 +411,29 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   if (viaShell && tokens.slice(1).some((token) => /[%!\s]/.test(token))) {
     return finish("blocked", { reason: "a .cmd/.bat tool cannot take arguments containing spaces, % or ! (cmd.exe would re-interpret them)" });
   }
-  const timeoutMs = (definition.timeoutSeconds ?? limits.checkTimeoutSeconds) * 1000;
-  const spawned = spawnSync(viaShell ? `"${executable}" ${tokens.slice(1).join(" ")}` : executable, viaShell ? [] : tokens.slice(1), {
-    cwd: codeRoot(root),
-    encoding: "utf8",
-    shell: viaShell,
-    timeout: timeoutMs,
-    maxBuffer: 64 * 1024 * 1024,
-    windowsHide: true,
-    env: { CI: "true", ...env, NoDefaultCurrentDirectoryInExePath: "1" },
-  });
+  const timeoutSeconds = definition.timeoutSeconds ?? limits.checkTimeoutSeconds;
+  // One machine-wide heavy-job slot per check: parallel sessions and worktrees take turns instead of running
+  // out of memory together. A busy lock is reported, never waited on forever and never counted as a pass.
+  const settings = heavySettings(loadConfig(root), env);
+  const lease = acquireHeavySlot({ label: `${id} (${definition.command})`, root: codeRoot(root), settings, env, leaseSeconds: timeoutSeconds + 300 });
+  if (!lease.acquired) {
+    const holders = lease.holders.map((holder) => `${holder.label} pid ${holder.pid}`).join("; ");
+    return finish("blocked", { reason: `heavy-job lock stayed busy for ${settings.waitSeconds}s (${holders || "holder unknown"}); nothing was run` });
+  }
+  let spawned;
+  try {
+    spawned = spawnSync(viaShell ? `"${executable}" ${tokens.slice(1).join(" ")}` : executable, viaShell ? [] : tokens.slice(1), {
+      cwd: codeRoot(root),
+      encoding: "utf8",
+      shell: viaShell,
+      timeout: timeoutSeconds * 1000,
+      maxBuffer: 64 * 1024 * 1024,
+      windowsHide: true,
+      env: { CI: "true", ...childEnv(lease, env), NoDefaultCurrentDirectoryInExePath: "1" },
+    });
+  } finally {
+    lease.release();
+  }
   if (spawned.error && spawned.error.code === "ENOENT") return finish("unavailable", { reason: `could not start "${tokens[0]}" (${spawned.error.code})` });
   const output = `${spawned.stdout ?? ""}${spawned.stderr ?? ""}`;
   const redacted = redactText(output.length > LOG_LIMIT ? output.slice(-LOG_LIMIT) : output).text;
@@ -344,6 +442,8 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   const logName = `${slug(id)}-${phase}-${startedAt.replace(/[:.]/g, "-")}.log`;
   writeFileSync(join(logDirectory, logName), `$ ${base.command}\n# exit ${spawned.status ?? spawned.signal}\n${redacted}`, { mode: 0o600 });
   const timedOut = spawned.error?.code === "ETIMEDOUT";
+  // Ended by a signal without our timeout: usually the OS reclaiming memory. Reported as such, never as a pass.
+  const killed = !timedOut && spawned.status === null;
   const status = !timedOut && spawned.status === 0 ? "passed" : "failed";
   const tail = redacted.split(/\r?\n/).filter((line) => line.trim()).slice(-4).join(" | ").slice(0, 400);
   // A check may write into the tree (reports, caches, lockfiles). Bind the result to the tree as the run left
@@ -352,8 +452,10 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   return finish(status, {
     revision: { ...base.revision, fingerprint: after.fingerprint, modifiedTree: after.fingerprint !== revision.fingerprint, ...scopedRevision(root, after, definition) },
     exitCode: spawned.status,
-    summary: timedOut ? `timed out after ${limits.checkTimeoutSeconds}s${tail ? `: ${tail}` : ""}` : tail,
-    reason: timedOut ? "timeout" : null,
+    summary: timedOut ? `timed out after ${timeoutSeconds}s${tail ? `: ${tail}` : ""}` : killed ? `killed by ${spawned.signal ?? "the system"} (possibly out of memory)${tail ? `: ${tail}` : ""}` : tail,
+    reason: timedOut ? "timeout" : killed ? "killed" : null,
+    ...(killed ? { killed: true } : {}),
+    ...(lease.waitedMs > 1000 ? { lockWaitMs: lease.waitedMs } : {}),
     signature: status === "failed" ? `${id}:${sha(normalizedFailure(redacted)).slice(0, 12)}` : null,
     logRef: `.claude/deliveryiq/verification/logs/${logName}`,
   });
@@ -376,6 +478,11 @@ function record(root, run) {
     registry.results[run.id] = [...(registry.results[run.id] ?? []), run].slice(-KEEP_RUNS);
   }
   saveRegistry(root, registry);
+  try {
+    appendEvent(root, { type: run.killed ? "job.killed" : "check.completed", check: run.id, phase: run.phase, status: run.status, durationMs: run.durationMs, ...(run.lockWaitMs ? { lockWaitMs: run.lockWaitMs } : {}), ...(run.signature ? { signature: run.signature } : {}) });
+  } catch {
+    // The ledger is telemetry; a result that was recorded stays recorded.
+  }
   return run;
 }
 
@@ -397,7 +504,14 @@ export function skipCheck(root, id, reason) {
   });
 }
 
-export function registerCheck(root, { id, command, kind, timeoutSeconds }) {
+function parseInputs(value) {
+  if (value === undefined || value === null || value === true) return undefined;
+  const globs = (Array.isArray(value) ? value : String(value).split(",")).map((glob) => String(glob).trim()).filter(Boolean);
+  if (globs.length > 20 || globs.some((glob) => glob.length > 200 || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(glob) || /^(?:[A-Za-z]:)?[\\/]/.test(glob))) throw new Error("--inputs takes at most 20 repository-relative globs.");
+  return globs.length ? globs : undefined;
+}
+
+export function registerCheck(root, { id, command, kind, timeoutSeconds, inputs }) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id ?? "")) throw new Error("--id must be kebab-case.");
   if (discoverChecks(root).some((check) => check.id === id) || adapterGates(root).some((check) => check.id === id)) {
     throw new Error(`Refusing to register ${id}: it would shadow a check discovered from the project or defined by the adapter.`);
@@ -405,7 +519,7 @@ export function registerCheck(root, { id, command, kind, timeoutSeconds }) {
   const problem = sandboxCheck(command);
   if (problem) throw new Error(`Refusing to register ${id}: ${problem}.`);
   const registry = loadRegistry(root);
-  registry.checks[id] = { id, command: command.trim(), kind: kind || inferKind(id), source: "registered", tool: command.trim().split(/\s+/)[0], timeoutSeconds: timeoutSeconds ? Number(timeoutSeconds) : undefined };
+  registry.checks[id] = { id, command: command.trim(), kind: kind || inferKind(id), source: "registered", tool: command.trim().split(/\s+/)[0], timeoutSeconds: timeoutSeconds ? Number(timeoutSeconds) : undefined, inputs: parseInputs(inputs) };
   saveRegistry(root, registry);
   return registry.checks[id];
 }
@@ -413,21 +527,61 @@ export function registerCheck(root, { id, command, kind, timeoutSeconds }) {
 // ---------------------------------------------------------------------------------------------
 // The gate
 
-export function evaluateGate(root, { env = process.env } = {}) {
+export function evaluateGate(root, { env = process.env, stage = "final", current = null } = {}) {
   try {
-    return evaluate(root, env);
+    if (!STAGES.includes(stage)) throw new Error(`unknown gate stage ${stage}`);
+    return evaluate(root, env, stage, current);
   } catch (error) {
     // The gate must fail visibly when it cannot do its job; it never reports success from a failure.
-    return { verdict: "error", completionAllowed: false, error: error.message, reasons: [`verification gate error: ${error.message}`], checks: [], criteria: [], preexisting: [], signature: "gate-error" };
+    return { verdict: "error", completionAllowed: false, error: error.message, reasons: [`verification gate error: ${error.message}`], checks: [], criteria: [], preexisting: [], signature: "gate-error", stage };
   }
 }
 
-function evaluate(root, env) {
+// A verdict depends only on the code, the recorded results, the contract's proof requirements and the
+// adapter. When none of them changed, the previous verdict is returned without re-reading the tree, so
+// graph nodes and the Stop hook can ask as often as they like.
+function verdictKey(root, stage, current, env) {
+  const contract = loadContract(root);
+  const read = (file) => {
+    try {
+      return sha(readFileSync(file));
+    } catch {
+      return "none";
+    }
+  };
+  const proof = contract ? JSON.stringify([contract.contractId, contract.requiredChecks, contract.criteria, contract.bugfix, contract.degradedAccepted]) : "none";
+  const envNames = [...checkDefinitions(root, loadRegistry(root), contract).values()].flatMap((check) => check.env ?? []);
+  return sha([stage, current.fingerprint, read(paths(root).registry), read(adapterFile(root)), proof, ...envNames.map((name) => `${name}=${env[name] ?? ""}`)].join("|"));
+}
+
+function evaluate(root, env, stage, known) {
+  const current = known ?? codeFingerprint(root);
+  const cacheFile = join(paths(root).dir, "verification", "gate-cache.json");
+  const key = verdictKey(root, stage, current, env);
+  const cached = readJsonQuiet(cacheFile)?.[stage];
+  if (cached?.key === key && cached.verdict) return { ...cached.verdict, cached: true };
+  const verdict = computeVerdict(root, env, stage, current);
+  try {
+    writeJsonAtomic(cacheFile, { ...(readJsonQuiet(cacheFile) ?? {}), [stage]: { key, at: now(), verdict } });
+  } catch {
+    // A cache that cannot be written only costs speed.
+  }
+  return verdict;
+}
+
+function readJsonQuiet(file) {
+  try {
+    return readJson(file, null);
+  } catch {
+    return null;
+  }
+}
+
+function computeVerdict(root, env, stage, current) {
   const contract = loadContract(root);
   const registry = loadRegistry(root);
-  const defs = checkDefinitions(root, registry);
-  const required = requiredCheckIds(root, contract, defs);
-  const current = codeFingerprint(root);
+  const defs = checkDefinitions(root, registry, contract);
+  const required = requiredCheckIds(root, contract, defs, { stage });
   const reasons = [];
   const checks = [];
   const preexisting = [];
@@ -449,19 +603,14 @@ function evaluate(root, env) {
       entry.status = latest.status;
       entry.runAt = latest.endedAt;
       entry.logRef = latest.logRef;
-      entry.fresh = latest.revision?.fingerprint === current.fingerprint;
-      // Scoped freshness: the same declared inputs, unchanged, keep a result valid across unrelated edits.
-      if (!entry.fresh && latest.revision?.scoped) {
-        const scoped = scopedFingerprint(root, current, defs.get(id));
-        if (scoped && scoped.fingerprint === latest.revision.scoped && JSON.stringify(scoped.inputs) === JSON.stringify(latest.revision.scopedInputs)) {
-          entry.fresh = true;
-          entry.freshBy = "declared-inputs";
-        }
-      }
+      // Fresh = same command/environment and same tree, or the same declared inputs unchanged.
+      const freshness = resultFreshness(root, latest, defs.get(id), current, env);
+      entry.fresh = freshness.fresh;
+      if (freshness.freshBy === "declared-inputs") entry.freshBy = "declared-inputs";
       entry.reason = latest.reason ?? (latest.status === "failed" ? latest.summary : null);
       if (!entry.fresh) {
-        entry.reason = "code changed since this result";
-        reasons.push(`${id}: stale — the code changed after the last ${latest.status} run; re-run it`);
+        entry.reason = freshness.reason ?? "code changed since this result";
+        reasons.push(`${id}: stale — ${freshness.reason ?? "the code changed"} after the last ${latest.status} run; re-run it`);
         failing = true;
       } else if (latest.status === "failed") {
         const known = registry.preexisting[id];
@@ -525,7 +674,138 @@ function evaluate(root, env) {
     criteria,
     preexisting,
     fingerprint: current.fingerprint,
+    stage,
     signature: sha(`${verdict}|${bad}|${reasons.length}`).slice(0, 12),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Running the required set: only what is not already proven
+
+/** Required checks whose latest result does not prove the current code; fresh passes are reused. */
+export function planRequiredRun(root, { stage = "per-head", all = false, env = process.env, current = codeFingerprint(root) } = {}) {
+  const contract = loadContract(root);
+  const registry = loadRegistry(root);
+  const defs = checkDefinitions(root, registry, contract);
+  const ids = requiredCheckIds(root, contract, defs, { stage });
+  const run = [];
+  const reused = [];
+  for (const id of ids) {
+    const latest = (registry.results[id] ?? []).at(-1);
+    // Failed, skipped, blocked, unavailable or untrusted results are never reused.
+    const freshness = latest?.status === "passed" ? resultFreshness(root, latest, defs.get(id), current, env) : { fresh: false };
+    if (!all && freshness.fresh) reused.push({ id, status: "reused", freshBy: freshness.freshBy, runAt: latest.endedAt, logRef: latest.logRef });
+    else run.push(id);
+  }
+  return { ids, run, reused, defs };
+}
+
+// A tracked run: the Stop hooks see it and let a session wait for it without claiming anything.
+export function runLeasePath(root) {
+  return join(paths(root).dir, "verification", "running.json");
+}
+
+export function activeRun(root) {
+  const lease = readJsonQuiet(runLeasePath(root));
+  if (!lease) return null;
+  if (Date.parse(lease.expiresAt) < Date.now()) return null;
+  if (lease.host === hostname() && !processAlive(lease.pid)) return null;
+  return lease;
+}
+
+function withRunLease(root, ids, action) {
+  const file = runLeasePath(root);
+  const limits = limitsFor(root);
+  const lease = { pid: process.pid, host: hostname(), ids, startedAt: now(), expiresAt: new Date(Date.now() + (ids.length * limits.checkTimeoutSeconds + 600) * 1000).toISOString() };
+  try {
+    writeJsonAtomic(file, lease);
+  } catch {
+    // Without the lease the Stop hooks simply do not know a run is in progress.
+  }
+  try {
+    return action();
+  } finally {
+    if (readJsonQuiet(file)?.pid === process.pid) rmSync(file, { force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Affected checks and targeted-test hints for a diff (read-only; nothing is run)
+
+function nearestManifest(root, file) {
+  const parts = file.split("/");
+  for (let depth = parts.length - 1; depth >= 0; depth -= 1) {
+    const directory = parts.slice(0, depth).join("/");
+    let names;
+    try {
+      names = readdirSync(join(root, directory || "."));
+    } catch {
+      continue;
+    }
+    const manifest = names.find((name) => /\.(?:csproj|fsproj|vbproj)$/.test(name)) ?? ["package.json", "pyproject.toml", "go.mod", "Cargo.toml", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "pubspec.yaml"].find((name) => names.includes(name));
+    if (manifest) return directory ? `${directory}/${manifest}` : manifest;
+  }
+  return null;
+}
+
+// Test projects that reference a changed project (one level of project references, read from the files).
+function referencingTestProjects(root, projects) {
+  const result = new Set();
+  const wanted = new Set(projects.filter((path) => /\.(?:csproj|fsproj|vbproj)$/.test(path)).map((path) => path.split("/").at(-1).toLowerCase()));
+  if (!wanted.size) return [];
+  const listing = git(root, ["ls-files", "*.csproj", "*.fsproj", "*.vbproj"]);
+  for (const project of (listing ?? "").split("\n").filter(Boolean)) {
+    if (!/test/i.test(project)) continue;
+    let text = "";
+    try {
+      text = readFileSync(join(root, project), "utf8");
+    } catch {
+      continue;
+    }
+    for (const match of text.matchAll(/ProjectReference\s+Include="([^"]+)"/g)) {
+      if (wanted.has(match[1].replace(/\\/g, "/").split("/").at(-1).toLowerCase())) result.add(project);
+    }
+    if (wanted.has(project.split("/").at(-1).toLowerCase())) result.add(project);
+  }
+  return [...result].sort();
+}
+
+export function affectedChecks(stateRoot, { base = null, stage = "per-head" } = {}) {
+  const root = codeRoot(stateRoot);
+  const mergeBase = base ? git(root, ["merge-base", base, "HEAD"]) ?? base : null;
+  const committed = mergeBase ? git(root, ["diff", "--name-only", "-z", mergeBase, "HEAD"]) : "";
+  const working = git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"]) ?? "";
+  const changed = new Set((committed ?? "").split("\0").filter(Boolean));
+  for (const entry of working.split("\0")) if (entry.length > 3) changed.add(entry.slice(3));
+  const files = [...changed].map((file) => file.replace(/\\/g, "/")).filter((file) => !/^\.claude\/(?:deliveryiq|asterweave)\//.test(file)).sort();
+  const contract = loadContract(stateRoot);
+  const defs = checkDefinitions(stateRoot, loadRegistry(stateRoot), contract);
+  const required = requiredCheckIds(stateRoot, contract, defs, { stage });
+  const affected = [];
+  const unaffected = [];
+  for (const id of required) {
+    const definition = defs.get(id);
+    const globs = definition?.inputs;
+    if (!globs?.length) affected.push({ id, why: "declares no inputs (any change affects it)" });
+    else {
+      const hits = files.filter((file) => matchesAny(globs, file) || matchesAny(ALWAYS_INPUTS, file));
+      (hits.length ? affected : unaffected).push({ id, ...(hits.length ? { why: `inputs changed: ${hits.slice(0, 5).join(", ")}` } : {}) });
+    }
+  }
+  const projects = [...new Set(files.map((file) => nearestManifest(root, file)).filter(Boolean))].sort();
+  const packageJson = readText(root, "package.json") ?? "";
+  const runner = /"vitest"/.test(packageJson) ? "vitest related <files>" : /"jest"/.test(packageJson) ? "jest --findRelatedTests <files>" : null;
+  return {
+    base: mergeBase,
+    changedFiles: files,
+    affected,
+    unaffected,
+    hints: {
+      projects,
+      testProjects: referencingTestProjects(root, projects),
+      ...(runner ? { relatedTests: runner } : {}),
+      note: "Run the targeted tests of these projects first; the broad suite runs once, in the final gate.",
+    },
   };
 }
 
@@ -556,36 +836,59 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
       return 0;
     }
     case "register":
-      print(registerCheck(root, { id: options.id, command: options.command, kind: options.kind, timeoutSeconds: options.timeout }));
+      print(registerCheck(root, { id: options.id, command: options.command, kind: options.kind, timeoutSeconds: options.timeout, inputs: options.inputs }));
       return 0;
     case "run": {
-      const defs = checkDefinitions(root);
       const phase = typeof options.phase === "string" ? options.phase : "verify";
       if (!["verify", "before-fix", "baseline"].includes(phase)) throw new Error("--phase must be verify, before-fix or baseline.");
-      const ids = options.required ? requiredCheckIds(root, loadContract(root), defs) : positional;
-      if (!ids.length) throw new Error(options.required ? "No required checks are defined; nothing was run and nothing is verified." : "Name a check id or pass --required.");
-      const runs = ids.map((id) => executeCheck(root, id, { phase, defs }));
-      print(runs.map(({ id, status, exitCode, durationMs, summary, reason, logRef, signature }) => ({ id, status, exitCode, durationMs, summary, reason, logRef, signature })));
+      let ids = positional;
+      let reused = [];
+      let defs;
+      if (options.required) {
+        if (phase !== "verify") throw new Error("--required runs the verification set; name the check for a before-fix or baseline run.");
+        // Only what is not already proven runs: a passing result that still matches the code is reused.
+        const planned = planRequiredRun(root, { stage: options.final ? "final" : "per-head", all: Boolean(options.all) });
+        if (!planned.ids.length) throw new Error("No required checks are defined; nothing was run and nothing is verified.");
+        ({ run: ids, reused, defs } = planned);
+      } else if (!ids.length) {
+        throw new Error("Name a check id or pass --required.");
+      }
+      defs ??= checkDefinitions(root);
+      const runs = ids.length ? withRunLease(root, ids, () => ids.map((id) => executeCheck(root, id, { phase, defs }))) : [];
+      if (reused.length) {
+        try {
+          appendEvent(root, { type: "check.reused", checks: reused.map((item) => item.id) });
+        } catch {
+          // telemetry only
+        }
+      }
+      print([...reused, ...runs.map(({ id, status, exitCode, durationMs, summary, reason, logRef, signature }) => ({ id, status, exitCode, durationMs, summary, reason, logRef, signature }))]);
       // before-fix runs are expected to fail; every other run must pass.
       return runs.every((run) => (phase === "before-fix" ? run.status === "failed" : run.status === "passed")) ? 0 : 1;
     }
     case "skip":
       print(skipCheck(root, positional[0], options.reason));
       return 0;
+    case "affected":
+      print(affectedChecks(root, { base: typeof options.base === "string" ? options.base : null, stage: options.final ? "final" : "per-head" }));
+      return 0;
     case "status":
     case "gate": {
-      const gate = evaluateGate(root);
-      print(gate);
+      const stage = typeof options.stage === "string" ? options.stage : "final";
+      const gate = evaluateGate(root, { stage });
+      print({ ...gate, ...(activeRun(root) ? { running: activeRun(root) } : {}) });
       if (gate.verdict === "error") return 2;
       return gate.completionAllowed ? 0 : 1;
     }
     default:
       console.error(`Usage:
   verification-registry.mjs discover
-  verification-registry.mjs register --id <kebab> --command <cmd> [--kind <k>] [--timeout <s>]
-  verification-registry.mjs run <id>... | --required [--phase verify|before-fix|baseline]
+  verification-registry.mjs register --id <kebab> --command <cmd> [--kind <k>] [--timeout <s>] [--inputs <glob,glob>]
+  verification-registry.mjs run <id>... [--phase verify|before-fix|baseline]
+  verification-registry.mjs run --required [--final] [--all]   (runs only missing, stale or failing required checks; --all forces every one)
+  verification-registry.mjs affected [--base <ref>] [--final]
   verification-registry.mjs skip <id> --reason <t>
-  verification-registry.mjs status | gate     (exit 0 pass, 1 not verified, 2 gate error)`);
+  verification-registry.mjs status | gate [--stage per-head|final]     (exit 0 pass, 1 not verified, 2 gate error)`);
       return 2;
   }
 }

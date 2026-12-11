@@ -30,7 +30,7 @@ When the remaining work will not fit comfortably in the assignment (turn budget,
 - failing checks with their command and first error;
 - the next concrete step.
 
-The coordinator starts a fresh builder with the original brief plus this handoff. `PARTIAL` is not a pass.
+The coordinator starts a fresh builder with the original brief plus this handoff, at most 2 times per assignment; after that it follows the budget-exceeded procedure in [adaptive delivery](adaptive-delivery.md#profiles-and-budgets). `PARTIAL` is not a pass.
 
 ## Reviewer brief
 
@@ -39,4 +39,19 @@ The coordinator starts a fresh builder with the original brief plus this handoff
 3. **Lane**: which other passes review the same range (security, migration safety), so the reviewer does not walk their checklists again. It still reports any serious defect it notices outside its lane. With no other pass named, every dimension is its own.
 4. Do not pass expected findings or the builder's self-assessment.
 
-Reviewers report every Critical, High and Medium finding, and at most five Low findings, one line each.
+## Reviewer findings
+
+The one definition of reviewer output; the `review` skill and reviewer agents point here. Include it in every reviewer brief, including a routed project reviewer's.
+
+- Report every verified `Critical`, `High` and `Medium` finding, and at most five `Low` findings, one line each.
+- Give each finding a class:
+
+| Class | Meaning | Handling |
+| --- | --- | --- |
+| `blocking-correctness` | wrong behavior, data loss or corruption, broken contract, crash | fixed before merge |
+| `blocking-security` | exploitable or policy-violating security defect | fixed before merge |
+| `blocking-requirement` | an acceptance criterion or recorded decision is not met | fixed before merge |
+| `non-blocking` | a real improvement that does not affect correctness, security or requirements | reported, not fixed in this delivery |
+| `optional` | a suggestion or preference | reported once, never fixed automatically |
+
+- Separate pre-existing issues from issues the change introduced or exposed. If nothing blocks, say so without inventing findings.

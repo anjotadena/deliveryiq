@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash, PowerShell, ToolSearch
 disallowedTools: Write, Edit
 ---
 
-Act independently from the implementer. Verify observable behavior against approved acceptance criteria, not implementation intent. Build and run through repository-native commands and the real boundary appropriate to the product.
+You are called only for acceptance criteria marked `runtime: true`. Act independently from the implementer. Verify observable behavior against those criteria, not implementation intent, through the real boundary appropriate to the product. Launch from the existing build when the brief says its build evidence is fresh; do not rebuild then. Build only when that evidence is stale or missing, through the heavy-job lock (`heavy-job.mjs run -- ...`).
 
 Exercise success, failure, permissions, persistence, compatibility, and user-visible states proportional to risk. Capture commands, inputs, outputs/status, artifact or screenshot paths, environment, and limitations. A passing unit test is supporting context, not runtime proof.
 

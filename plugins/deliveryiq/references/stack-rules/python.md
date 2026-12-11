@@ -23,3 +23,4 @@ Repository Python version, environment/package manager, formatter/linter/type ch
 - Follow pytest/unittest and existing fixtures/factories. Unit-test rules; integration-test ORM, migrations, views/APIs, auth, tasks, and external contracts.
 - Use isolated test databases and deterministic clocks/data. Do not point tests at production or shared environments.
 - Candidate commands come from pyproject/tox/nox/CI: locked environment sync, formatter check, Ruff/Flake8, mypy/pyright, pytest or `manage.py test`, migration consistency, and runtime verification.
+- Per head, run the affected test modules or paths (`pytest <paths>`, `-k` for a narrower selection); the full suite belongs in the final gate, once on the final PR head ([testing policy](../testing.md#prove-a-change-once)).

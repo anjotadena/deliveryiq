@@ -10,7 +10,7 @@ effort: high
 
 Plan `$ARGUMENTS` without editing code or changing dependencies.
 
-Read [graph contract](../../references/graph-contract.md), [stack discovery](../../references/stack-discovery.md), [testing policy](../../references/testing.md), [repository adapter](../../references/repository-adapter.md), the context manifest when present, and the detected stack-specific references. Resolve the `plan` route, invoke configured project skills, and delegate to its project agent or `deliveryiq:architect` when no route exists. Validate its proposal against repository evidence.
+Start from the [context manifest](../../references/context-manifest.md) when present, the [testing policy](../../references/testing.md), the [repository adapter](../../references/repository-adapter.md) and the detected stack rule pack; read [stack discovery](../../references/stack-discovery.md) only without a manifest. Resolve the `plan` route, invoke configured project skills, and delegate to its project agent, or to `deliveryiq:architect` for a critical-risk task when no route exists; plan smaller tasks inline. Validate the proposal against repository evidence.
 
 Return:
 
@@ -25,6 +25,6 @@ Return:
 9. quality-gate commands discovered from the repository;
 10. a concise approval summary.
 
-Then review the plan before it is approved: with a fresh-context reviewer for medium and high risk (`deliveryiq:requirements-challenger` or a second `deliveryiq:architect` pass given only the contract and plan), or a clearly labeled local review for low risk. Record it with `task-contract.mjs review --scope plan --kind independent|self --verdict pass|fail` and as `plan-review` evidence. Break the DAG into coherent increments, each a reviewable behavior plus its tests. See [task contract](../../references/task-contract.md).
+Break the DAG into coherent increments, each a reviewable behavior plus its tests. Then review the plan before approval as the [task contract](../../references/task-contract.md#risk-profiles-and-paths) defines ("Plan review").
 
 Prefer the smallest production-ready change. Do not add abstractions or dependencies without current business need.

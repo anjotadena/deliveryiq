@@ -1,47 +1,41 @@
 # Repository adapter
 
-`.claude/deliveryiq.json` connects DeliveryIQ's reusable graph to project-specific skills, agents, and quality gates. It follows [the repository adapter schema](../schemas/repository-adapter.schema.json).
-
-`provider.workItems` selects which work-item/PR system `deliver`, `daily`, and the task skills use: `github` (default when unset), `azure-devops`, or `none` for local-only workflows without an external tracker. Setting it does not change delivery gates — it only selects the MCP connection and task skill used for intake, PR handling, and the `update-work-item` node.
-
-Routable stages are `analyze`, `challenge`, `plan`, `implement`, `test`, `verify`, `review`, `submit-pr`, `monitor-pipeline`, `resolve-review-comments`, and `update-work-item`. `intake` and `approve` are never routable — they are always DeliveryIQ-owned.
-
-`completion.parallelism.maxWorkers` (optional, 1-12, default 3) bounds how many `/deliveryiq:complete-project` module workers may be active at once in this repository. It never raises the number of independent, parallel-safe workstreams the dependency graph actually found — see [project completion](project-completion.md).
-
-`autoContinue` (optional) tunes the Stop hook that keeps an active `deliver` graph or `complete-project` run going without a human "continue". `enabled` (default `true`) turns it off for the repository; `maxNudges` (1-200, default 25) caps how many times one session is sent back to work. The hook only acts on ledgers the current session wrote, stops at approval checkpoints and blocked or paused runs, lets a question to the user end the turn, and gives up after two stops with no ledger, commit, or working-tree change. `DELIVERYIQ_NO_AUTOCONTINUE=1` or a `.claude/deliveryiq/.no-autocontinue` file disables it without editing this file.
-
-`completion.requiredChecks` (optional, at most 50 non-empty strings of at most 200 characters) names the CI checks that must pass on the resulting target-branch commit before the DeliveryIQ CLI (`deliveryiq pipeline status|watch`) reports a merged pull request as closable: each entry is a workflow file (`.github/workflows/ci.yml`, or just `ci.yml`) or the exact name of a check run; a workflow is never matched by its name. It is merged (union, after the user's `pipeline.json` and before the branch-protection required checks) and read only for a trusted repository, like `hooks`; an empty set is reported as `missing-configuration`, never as success. See the CLI pipeline guide in the documentation website.
-
-`hooks` (optional) lists executable hooks for the DeliveryIQ CLI runtime (`deliveryiq run`); the plugin itself never runs them. Each entry is `{ id, event, argv, kind, timeoutMs, onFailure }`: `argv` is the command and its arguments (no shell), `event` is one of `run.started`, `node.before-enter`, `tool.before`, `tool.after`, `node.completed`, `approval.requested`, `run.finished`, `kind` is `validate` (may only tighten a guard decision, and only on the blocking events `node.before-enter` and `tool.before`) or `log` (observe only), `timeoutMs` is 1-30000, and `onFailure` is `block` or `ignore`. Hooks are executable repository config, so the CLI loads them only for a trusted repository (`deliveryiq trust grant`); a change to this file makes the repository untrusted again. See the CLI hooks guide in the documentation website.
+`.claude/deliveryiq.json` connects DeliveryIQ's reusable graph to project-specific skills, agents and quality gates. It follows [the repository adapter schema](../schemas/repository-adapter.schema.json). It may add checks, route stages and tighten limits; it never grants an action and never skips a mandatory control. Keys read only by the DeliveryIQ CLI and the task-contract limits are in [configuration, install and rollback](install-and-configuration.md).
 
 ```json
 {
   "version": 1,
-  "provider": {
-    "workItems": "github"
-  },
+  "provider": { "workItems": "github" },
   "routing": {
-    "implement": {
-      "agent": "payments-implementer",
-      "skills": ["payments-domain", "tenant-security"]
-    },
-    "test": {
-      "agent": "payments-test-engineer",
-      "skills": ["integration-test-harness"]
-    }
+    "implement": { "agent": "orders-implementer", "skills": ["orders-domain"] },
+    "review": { "agent": "orders-reviewer" }
   },
+  "models": { "builder": "opus", "reviewer": "inherit" },
   "qualityGates": {
     "required": [
-      {
-        "id": "build",
-        "command": "dotnet build PaymentSpace.sln --no-restore",
-        "source": "azure-pipelines.yml",
-        "timeoutSeconds": 900
-      }
+      { "id": "unit-orders", "command": "make test-orders", "inputs": ["src/orders/**", "tests/orders/**"] },
+      { "id": "merge-gate", "command": "make verify", "final": true, "env": ["TEST_DB_PORT"], "timeoutSeconds": 1800 }
     ]
-  }
+  },
+  "heavyJobs": { "enabled": true, "maxConcurrent": 1, "memoryPerJobGb": 4, "waitSeconds": 1800 },
+  "ci": { "monitor": "auto", "monitorTimeoutMinutes": 30 }
 }
 ```
+
+| Key | Meaning |
+| --- | --- |
+| `provider.workItems` | `github` (default), `azure-devops`, or `none`. Selects the MCP connection and task skill for intake, PR handling and `update-work-item`; it does not change gates. |
+| `routing.<stage>` | `{ agent, skills }` for a routable stage: `analyze`, `challenge`, `plan`, `implement`, `test`, `verify`, `review`, `submit-pr`, `monitor-pipeline`, `resolve-review-comments`, `update-work-item`. `intake` and `approve` are always DeliveryIQ-owned. |
+| `models.builder`, `models.reviewer` | `opus`, `sonnet`, `haiku` or `inherit`. When set, the coordinator passes it as the model override when spawning implementer and reviewer agents. The user's own model instructions come first. |
+| `qualityGates.required[]` | `{ id, command, source?, timeoutSeconds?, inputs?, final?, env? }`. Required for every task. `inputs` are globs that form the check's evidence identity (without them any edit makes it stale). `final: true` marks the repository's broad merge gate: it runs only with `run --required --final`, once on the final PR head. `env` names environment variables whose values are part of the evidence identity (never their secrets in logs). |
+| `heavyJobs` | `{ enabled, maxConcurrent, memoryPerJobGb, waitSeconds }` for the machine-wide [heavy-job lock](heavy-jobs.md). |
+| `ci` | `monitor`: `auto` (default: monitor when CI configuration exists), `off` (skip `monitor-pipeline`), `required`. `monitorTimeoutMinutes` (30) bounds polling, after which the run pauses. |
+| `autonomy` | `planApproval: "human"` requires a person for every plan; `highRiskPaths` adds critical-risk globs. |
+| `autoContinue` | `enabled` (default `true`) and `maxNudges` for the Stop hook that keeps an active run going: at most 5 nudges per milestone, none while a tracked verification run or heavy job is in progress, none at approval checkpoints or paused runs. `DELIVERYIQ_NO_AUTOCONTINUE=1` or a `.claude/deliveryiq/.no-autocontinue` file disables it. |
+| `completion.parallelism.maxWorkers` | 1-12, default 3: concurrent `/deliveryiq:complete-project` workers. Never more than the independent workstreams found (see [project completion](project-completion.md)). |
+| `integration` | `mode` ceiling and `orchestrator` owner; see [execution ownership](execution-ownership.md). |
+
+Acceptance criteria in the task contract may also carry `inputs` (inherited by mapped checks that declare none) and `runtime: true`; see [task contract](task-contract.md#the-task-contract).
 
 ## Runtime routing
 
@@ -55,9 +49,9 @@ If a route exists:
 
 1. invoke its project skills by exact unscoped name;
 2. delegate the bounded stage to its project agent with a self-contained prompt;
-3. retain DeliveryIQ's node contract, evidence requirements, retry budgets, and security gates;
-4. add every configured quality command to the stage/final gate set.
+3. retain DeliveryIQ's node contract, evidence requirements, retry budgets and security gates;
+4. add every configured quality command to the stage or final gate set.
 
-If no route exists, use the DeliveryIQ specialist. Invalid adapter or managed-artifact drift blocks write stages until resolved. Project configuration may add checks and reduce permissions; it cannot skip approval, testing, runtime verification, independent review, security review, Git safety, or evidence.
+If no route exists, use the DeliveryIQ specialist, or work inline when the profile does not need an agent. Invalid adapter or managed-artifact drift blocks write stages until resolved. Project configuration may add checks and reduce permissions; it cannot skip approval, testing, required runtime verification, required review, security review, Git safety or evidence.
 
 Project agents outrank plugin agents when names collide, so adapters use explicit project names and never the `deliveryiq:` namespace. Project skills are also unscoped; plugin skills remain under `/deliveryiq:*`.

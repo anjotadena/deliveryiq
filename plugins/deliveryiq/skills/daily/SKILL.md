@@ -11,7 +11,7 @@ effort: medium
 
 Use `$ARGUMENTS` as an optional `owner/repo`. Remain read-only.
 
-1. Read `git status --short --branch`, the current branch, remotes, and recent commits. Never stash, reset, clean, switch branches, pull, or edit.
+1. Read `git status --short --branch`, the current branch, remotes, and recent commits. Read-only: no edits, and nothing [Git safety](../../references/git-safety.md) forbids.
 2. If `.claude/deliveryiq/state.json` exists, run `node "${CLAUDE_SKILL_DIR}/../../scripts/graph-state.mjs" status --compact` and show the resumable node.
 3. Run `node "${CLAUDE_SKILL_DIR}/../../scripts/detect-stack.mjs" .` and summarize only detected signals and warnings.
 4. Resolve the work-item provider from `.claude/deliveryiq.json` `provider.workItems` (GitHub by default) and the repository/organization from `$ARGUMENTS` or the `origin` remote. With the bundled GitHub or Azure DevOps MCP, fetch:

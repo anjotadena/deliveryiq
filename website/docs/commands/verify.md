@@ -30,11 +30,12 @@ A build that can actually run. Independent from the implementer — does not tre
 
 ## What happens
 
-1. Reads the approved acceptance criteria, the evidence contract, the context manifest, and the repository adapter. Resolves the `verify` route, then delegates to the project agent or `deliveryiq:verification-engineer`.
-2. Builds and launches the application with repository-native commands and required local dependencies.
-3. Exercises the affected behavior through its real boundary — browser, API, CLI, worker, mobile simulator/device, desktop process, database, or integration harness.
-4. Covers happy path, failure path, permissions, persistence, compatibility, and user-visible states proportional to risk.
-5. Captures reproducible evidence: commands, inputs, output/status, screenshots or artifact paths, timestamps, and environment limitations.
+Runs only for acceptance criteria marked `runtime: true`. With none, and a passing per-head gate, a delivery skips this node.
+
+1. Reads the runtime criteria, the evidence contract, the context manifest and the repository adapter. Resolves the `verify` route, then delegates to the project agent or `deliveryiq:verification-engineer`.
+2. Launches from the existing build when its evidence is fresh; builds again only when it is stale or missing, through the heavy-job lock.
+3. Exercises each runtime criterion through its real boundary (browser, API, CLI, worker, device, desktop process, database or integration harness), covering happy and failure paths, permissions, persistence and user-visible states proportional to risk.
+4. Captures reproducible evidence: commands, inputs, output or status, screenshots or artifact paths, timestamps and environment limitations.
 
 ## Agents used
 

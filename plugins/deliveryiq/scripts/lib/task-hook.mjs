@@ -23,7 +23,9 @@ const EXPLORATION_PHASES = new Set(["explore", "plan"]);
 const EXPLORATION_NODES = new Set(["intake", "analyze", "challenge", "plan"]);
 const TEST_PATH = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|\.(?:test|spec)\.[\w]+$/i;
 
-function relativePath(root, file) {
+// The repository-relative path of `file`, or null when it lies outside the repository (a scratchpad, the OS
+// temp directory, another checkout): such files are not part of the task and must never enter its contract.
+export function relativePath(root, file) {
   if (typeof file !== "string" || !file) return null;
   let base = root;
   if (isAbsolute(file)) {
@@ -32,8 +34,17 @@ function relativePath(root, file) {
     const marker = checkout ? readMarker(checkout) : null;
     if (marker && canonical(marker.stateRoot) === canonical(root)) base = checkout;
   }
-  const value = isAbsolute(file) ? relative(base, file) : file;
-  return value.replace(/\\/g, "/").replace(/^\.\//, "");
+  const outside = (value) => !value || value === ".." || value.startsWith("../") || isAbsolute(value) || /^[A-Za-z]:/.test(value);
+  const clean = (value) => value.replace(/\\/g, "/").replace(/^\.\//, "");
+  if (!isAbsolute(file)) {
+    const value = clean(file);
+    return outside(value) ? null : value;
+  }
+  // Inside or outside is decided on canonical paths (links, short names, case); the name keeps its spelling.
+  const real = clean(relative(canonical(base), canonical(file)));
+  if (outside(real)) return null;
+  const spelled = clean(relative(base, file));
+  return outside(spelled) ? real : spelled;
 }
 
 function currentPhase(root, contract) {
@@ -80,9 +91,14 @@ export function handleEvent(payload, cwd = process.cwd(), { env = process.env } 
     const input = payload?.tool_input ?? {};
     const messages = [];
 
-    if (["Read", "Grep", "Glob"].includes(tool) && EXPLORATION_PHASES.has(currentPhase(root, contract))) {
-      const target = tool === "Read" ? relativePath(root, input.file_path) : null;
+    // Reads outside the repository (scratchpads, other checkouts) are not exploration of this task.
+    const outsideRead = tool === "Read" && typeof input.file_path === "string" && isAbsolute(input.file_path) && relativePath(root, input.file_path) === null;
+    const target = tool === "Read" && !outsideRead ? relativePath(root, input.file_path) : null;
+    // A file read again changes nothing: the contract is not rewritten for it.
+    const repeatRead = tool === "Read" && target && contract.exploration?.reads?.includes(target);
+    if (["Read", "Grep", "Glob"].includes(tool) && !outsideRead && !repeatRead && EXPLORATION_PHASES.has(currentPhase(root, contract))) {
       const result = updateContract(root, (current) => {
+        if (current.status !== "active") return { notify: false, reads: 0, searches: 0 }; // finished meanwhile: never touch it
         const exploration = current.exploration;
         if (target && !exploration.reads.includes(target) && exploration.reads.length < 1000) exploration.reads.push(target);
         if (tool !== "Read") exploration.searches += 1;
@@ -99,8 +115,9 @@ export function handleEvent(payload, cwd = process.cwd(), { env = process.env } 
     if (["Edit", "Write", "NotebookEdit", "MultiEdit"].includes(tool)) {
       const file = relativePath(root, input.file_path ?? input.notebook_path);
       const watched = contract.likelyFiles;
-      if (file && watched.length && !file.startsWith(".claude/deliveryiq") && !TEST_PATH.test(file) && !matchesAny(watched, file)) {
+      if (file && watched.length && !/^\.claude\/(?:deliveryiq|asterweave)(?:\/|$)/.test(file) && !TEST_PATH.test(file) && !matchesAny(watched, file)) {
         const result = updateContract(root, (current) => {
+          if (current.status !== "active") return { count: current.drift.paths.length, loops: { triggers: [] } };
           if (!current.drift.paths.includes(file)) current.drift.paths = [...current.drift.paths, file].slice(-50);
           return { count: current.drift.paths.length, loops: assessLoops(current, limits) };
         }, { type: "scope.drift", file }).result;

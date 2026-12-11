@@ -56,7 +56,7 @@ A required evidence category may be recorded `info` (non-applicable) only with a
 ## Typed edges and recovery
 
 - **`pass`** — advance to the next node only when required evidence exists and its latest result is not failing.
-- **`fail-retryable`** — use a new hypothesis. Failures from `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` route back to `implement`, which invalidates and re-runs `test`, `verify`, `review`, `submit-pr`, and `monitor-pipeline` for the new change; other nodes retry locally.
+- **`fail-retryable`** — use a new hypothesis. Failures from `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` route back to `implement`, which invalidates `test`, `verify`, `review`, `submit-pr`, and `monitor-pipeline` and clears their evidence; evidence recorded on different code never satisfies them. A localized failure is a bounded correction with targeted re-verification; a repeated failure signature brings in the failure analyst. Other nodes retry locally.
 - **`fail-replan`** — route back to `plan` because repository facts or constraints invalidated the approved design.
 - **`blocked` / `needs-human`** — pause without consuming retries until the blocker is resolved.
 - **`policy-denied`** — pause; choose a safer design or request authorized human action. DeliveryIQ never weakens policy to get past this.

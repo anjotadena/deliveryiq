@@ -26,7 +26,8 @@ It lets the turn end when:
 
 - Claude's last message ends with a question, which is a real escalation to the user;
 - neither the ledgers, `HEAD`, nor the working tree changed across two consecutive nudges (the run is stuck, not progressing);
-- the session reached `autoContinue.maxNudges` nudges (default 25);
+- the run reached `autoContinue.maxNudges` nudges for the current milestone (default 5);
+- a tracked verification run or heavy job is in progress: waiting is not completion, so neither this hook nor the completion gate nudges or blocks, and waiting never counts as passing;
 - the [handoff reminder](#optional-handoff-reminder) threshold is reached, so the reminder can ask for a handoff instead;
 - it is disabled.
 
@@ -37,7 +38,7 @@ It deliberately ignores `stop_hook_active`, which would cap it at one nudge per 
 | Setting | Effect |
 | --- | --- |
 | `autoContinue.enabled: false` in [`deliveryiq.json`](/configuration/deliveryiq-json) | Turns it off for the repository. |
-| `autoContinue.maxNudges` (1–200, default 25) | Per-session nudge cap. |
+| `autoContinue.maxNudges` (1–200, default 5) | Nudge cap per milestone. |
 | `DELIVERYIQ_NO_AUTOCONTINUE=1` | Turns it off for the session. |
 | A `.claude/deliveryiq/.no-autocontinue` file | Turns it off for the repository without editing config, for example mid-run. |
 

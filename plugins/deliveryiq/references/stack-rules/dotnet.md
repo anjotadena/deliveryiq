@@ -28,13 +28,26 @@ Use only after detecting .NET. Repository rules and existing architecture overri
 
 ## Candidate gates
 
-Use the solution/project selected by repository docs or CI:
+Use the solution or project selected by repository docs or CI. Follow the [testing policy](../testing.md#prove-a-change-once): targeted per head, broad once in the final gate.
+
+Per head (targeted):
+
+```text
+dotnet build <changed-or-test-project> --no-restore
+dotnet test <affected-test-project> --no-build --filter "FullyQualifiedName~<changed namespace>"
+dotnet format <project> --verify-no-changes --include <changed files>
+```
+
+- Pick test projects that reference the changed projects (`verification-registry.mjs affected` lists them) and filter to the changed namespaces; prefer one `dotnet test` call per test project over several overlapping filters.
+- Build once in the configuration the tests use, then run tests with `--no-build`. A separate Release-only build gate does not warm the test build; drop it or build the test configuration.
+- Allow build-server and node reuse when memory allows; run builds and tests through the heavy-job lock.
+
+Final gate only (once, on the final PR head; register it with `"final": true`):
 
 ```text
 dotnet restore <solution>
 dotnet build <solution> --no-restore
 dotnet test <solution> --no-build
-dotnet format <solution> --verify-no-changes
 ```
 
-Do not add `--no-restore` or `--no-build` unless the corresponding prior step completed for the same inputs/configuration.
+Never use the solution-wide `dotnet test` as a per-task or per-head gate. Do not add `--no-restore` or `--no-build` unless the corresponding prior step completed for the same inputs and configuration.

@@ -8,7 +8,7 @@ description: Execute an approved DeliveryIQ plan.
 
 ## Purpose
 
-Implements **only an approved DeliveryIQ plan**, using detected repository patterns and stack-specific rules, with scoped changes and no unapproved architecture, dependency, migration, or public API expansion.
+A command alias kept for compatibility. Implementation is the `implement` step of [`/deliveryiq:deliver`](/commands/deliver), done by the routed project agent or [`deliveryiq:implementer`](/agents/implementer), which carries the implementation rules. Use this command only to run an already-approved plan outside a delivery run.
 
 ## Syntax
 
@@ -30,12 +30,10 @@ Runs only after the DeliveryIQ `approve` node has passing approval evidence — 
 
 ## What happens
 
-1. Re-reads the approved scope, repository instructions, relevant implementation, analogous patterns, the detected stack rule pack, the context manifest, and the repository adapter. Resolves the `implement` route, then delegates a bounded assignment to the project agent or `deliveryiq:implementer`.
-2. Preserves unrelated user changes — never stashes, resets, cleans, bulk-restores, or switches away without consent.
-3. Makes the smallest cohesive change, respecting architecture boundaries, public contracts, validation, authorization, data integrity, error handling, observability, and accessibility.
-4. Never introduces a dependency, schema migration, public API break, infrastructure change, generated bulk rewrite, or secret without explicit plan approval.
-5. Adds or updates tests alongside production code when behavior changes — never weakens tests to accommodate a defect.
-6. Runs targeted format/static/build/test feedback during implementation, then self-reviews the complete touched files and diff.
+1. Requires passing `approve` evidence.
+2. Briefs the routed `implement` agent or `deliveryiq:implementer` with the builder brief (goal, criteria, starting points, decisions, focused checks).
+3. When the builder returns `PARTIAL`, continues with a fresh builder at most twice; then follows the budget-exceeded procedure (see [Delivery profiles](/concepts/delivery-profiles)).
+4. Routes to `fail-replan` when repository facts invalidate the plan.
 
 ## Agents used
 

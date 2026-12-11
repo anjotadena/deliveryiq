@@ -325,21 +325,32 @@ export function markDelivered(root, batchId, { pr, head }) {
   }, { reopen: true });
 }
 
-/** After the pull request merged. `merged` names the merge or squash commit; the claim is checked against Git. */
-export function markLanded(root, batchId, { merged = null } = {}) {
+/**
+ * After the pull request merged. `merged` names the merge or squash commit; the claim is checked against Git.
+ * `into` names the branch the pull request targeted when it is not the plan base (for example a long-lived
+ * feature branch); the batch then counts as landed there, and later batches still prove their own base.
+ */
+export function markLanded(root, batchId, { merged = null, into = null } = {}) {
   const state = requirePlan(root);
   const batch = batchOf(state, batchId);
+  if (batch.status === "landed") return { batch: batchId, status: "landed", already: true, landedAt: batch.landedAt ?? null, ...(batch.landedInto ? { landedInto: batch.landedInto } : {}) };
   if (batch.status === "active" && batch.pr === undefined) throw new Error(`${batch.id} has no recorded pull request; run \`delivered\` first.`);
   if (!batch.head) throw new Error(`${batch.id} was never delivered.`);
+  const target = into ? clip(into, 200).replace(/^origin\//, "") : null;
+  if (target && !/^[\w./-]+$/.test(target)) throw new Error("--into must be a branch name.");
   const head = tip(root, batch); // includes fixes committed after the pull request was opened
-  const refs = [...baseRefs(root, state.base), ...(batch.base === state.base ? [] : baseRefs(root, batch.base))];
+  const targetRefs = target ? baseRefs(root, target) : [];
+  if (target && !targetRefs.length) throw new Error(`Branch ${target} is not known in this clone. Run git fetch, then retry.`);
+  const refs = [...baseRefs(root, state.base), ...(batch.base === state.base ? [] : baseRefs(root, batch.base)), ...targetRefs];
+  const names = [state.base, ...(batch.base === state.base ? [] : [batch.base]), ...(target ? [target] : [])].join(" or ");
   if (merged) {
     const sha = git(root, ["rev-parse", "--verify", "--quiet", `${merged}^{commit}`], { allowFailure: true });
-    if (!sha || !refs.some((ref) => isAncestor(root, sha, ref))) throw new Error(`${merged} is not on ${state.base} in this clone. Run git fetch, then retry.`);
+    if (!sha || !refs.some((ref) => isAncestor(root, sha, ref))) throw new Error(`${merged} is not on ${names} in this clone. Run git fetch (or pass --into <branch> the pull request targeted), then retry.`);
     if (!containsChanges(root, head, sha)) throw new Error(`${merged} does not contain the changes of ${batch.id}; its worktree is kept.`);
   } else if (!refs.some((ref) => containsChanges(root, head, ref))) {
-    throw new Error(`${batch.id} is not in ${state.base} as far as this clone knows. Run git fetch, or pass --merged <commit>.`);
+    throw new Error(`${batch.id} is not in ${names} as far as this clone knows. Run git fetch, pass --merged <commit>, or --into <branch> when the pull request targeted another branch.`);
   }
+  const landedInto = target && target !== state.base && targetRefs.some((ref) => (merged ? isAncestor(root, merged, ref) : containsChanges(root, head, ref))) ? target : null;
   // Remember where it is in the base branch; nothing when it was merged into another batch's branch.
   // The tracked remote comes first: a local branch may hold commits that were never pushed.
   const inBase = rankedBaseRefs(root, state.base).find((ref) => (merged ? isAncestor(root, merged, ref) : containsChanges(root, head, ref)));
@@ -347,11 +358,13 @@ export function markLanded(root, batchId, { merged = null } = {}) {
   if (existsSync(batch.workspace)) updateWorkspace(root, batch.workspace, { status: "landed", landedHead: head });
   withLock(root, () => {
     const current = requirePlan(root);
-    Object.assign(batchOf(current, batchId), { status: "landed", head, landedAt });
+    const record = batchOf(current, batchId);
+    if (record.status === "landed") return; // recorded meanwhile by another session
+    Object.assign(record, { status: "landed", head, landedAt, ...(landedInto ? { landedInto } : {}) });
     writeJsonAtomic(files(root).state, redactState(current));
-    event(root, current, { type: "batch.landed", batch: batchId });
+    event(root, current, { type: "batch.landed", batch: batchId, ...(landedInto ? { into: landedInto } : {}) });
   });
-  return { batch: batchId, status: "landed", cleanup: sweep(root) };
+  return { batch: batchId, status: "landed", ...(landedInto ? { landedInto } : {}), cleanup: sweep(root) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -710,7 +723,8 @@ export function finishTask(root, taskId, raw) {
     record.commits = [...record.commits, ...commits];
     record.changedFiles = [...new Set([...record.changedFiles, ...changed])];
     record.attempts += 1; // charged when an attempt ends, so a task its agent never reached loses nothing
-    let number = record.attempts;
+    record.totalAttempts = (record.totalAttempts ?? record.attempts - 1) + 1; // never reset, not even by `retry`
+    let number = record.totalAttempts;
     while (existsSync(join(files(root).handoffs, `${task.id}-${number}.json`))) number += 1;
     const reference = `handoffs/${task.id}-${number}.json`;
     writeJsonAtomic(join(files(root).directory, reference), { ...handoff, commits, changedFiles: changed, parked, at: now() });
@@ -866,8 +880,14 @@ export function retryTask(root, taskId, reason) {
     if (settled(batch)) throw new Error(`${batch.id} was already delivered; plan ${task.id} as new work.`);
     const unit = batch.units.find((item) => item.taskIds.includes(task.id));
     if (unit.status === "running") throw new Error(`${unit.id} is running.`);
+    // A retry renews the attempt budget, so it is itself bounded; lifetime attempts stay on record.
+    const limit = state.settings.maxTaskRetries ?? DEFAULT_SETTINGS.maxTaskRetries;
+    const retries = task.retries ?? 0;
+    if (task.status === "blocked" && retries >= limit) {
+      throw new Error(`${task.id} was already retried ${retries} time(s) (limit ${limit}; ${task.totalAttempts ?? task.attempts} attempts in total). Replan it as new work with a different approach, or defer it.`);
+    }
     if (unit.status === "integrated") Object.assign(unit, { place: null, workspace: null, branch: null, interrupted: false });
-    Object.assign(task, { status: "pending", attempts: 0, reason: null, partialDecision: null, decisions: [...(task.decisions ?? []), clip(reason, 400)] });
+    Object.assign(task, { status: "pending", attempts: 0, totalAttempts: task.totalAttempts ?? task.attempts, retries: task.status === "blocked" ? retries + 1 : retries, reason: null, partialDecision: null, decisions: [...(task.decisions ?? []), clip(reason, 400)] });
     unit.status = "pending";
     unit.interruptions = 0;
     if (batch.status !== "active") batch.status = "pending"; // `start` reopens it, one batch at a time
@@ -1037,7 +1057,7 @@ const USAGE = `Usage (all accept --root <checkout that owns the delivery>):
   integrate <assignment>                 merge an extra worktree into the batch branch
   defer <task> --reason | retry <task> --reason | partial <task> (--reverted | --keep <reason>)
   review-plan <batch> | pr-body <batch>
-  delivered <batch> --pr <url> [--head <sha>] | landed <batch> [--merged <sha>]
+  delivered <batch> --pr <url> [--head <sha>] | landed <batch> [--merged <sha>] [--into <branch>]
   status | metrics | abort --reason`;
 
 export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
@@ -1062,7 +1082,7 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
     "review-plan": () => reviewPlan(root, target),
     "pr-body": () => prBody(root, target),
     delivered: () => markDelivered(root, target, { pr: flag("pr"), head: flag("head") }),
-    landed: () => markLanded(root, target, { merged: flag("merged") }),
+    landed: () => markLanded(root, target, { merged: flag("merged"), into: flag("into") }),
     status: () => {
       const state = loadPlan(root);
       return state ? summarize(root, state) : { status: "none" };

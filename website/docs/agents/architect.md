@@ -16,7 +16,7 @@ Designs the smallest production-ready change that satisfies approved acceptance 
 
 ## When invoked
 
-By default, at the `plan` graph node (or when `/deliveryiq:plan` is run standalone), unless `.claude/deliveryiq.json` routes `plan` to a project-specific agent.
+At the `plan` graph node for a critical-risk task (or when `/deliveryiq:plan` delegates one), unless `.claude/deliveryiq.json` routes `plan` to a project-specific agent. Fast and Standard tasks are planned inline. It starts from the context manifest and the brief instead of re-reading the files they already cover.
 
 ## Inputs
 

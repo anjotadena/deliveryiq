@@ -8,7 +8,7 @@ description: Audit a repository's existing Claude Code configuration; read-only.
 
 ## Purpose
 
-Shows what DeliveryIQ will reuse in a repository's existing Claude Code configuration, what conflicts at runtime, which capabilities and business domains are covered, and what DeliveryIQ is currently allowed to change. It audits **configuration**; to audit code or a site for defects use [`/deliveryiq:repo-audit`](/commands/repo-audit).
+Shows what DeliveryIQ will reuse in a repository's existing Claude Code configuration, what conflicts at runtime, which capabilities and business domains are covered, and what DeliveryIQ is currently allowed to change. It audits **configuration**; to audit code or a site for defects use [`/deliveryiq:repo-audit`](/commands/repo-audit). It is a command alias of the read-only report of [`/deliveryiq:sync`](/commands/sync): the same steps, with nothing applied.
 
 ## Syntax
 

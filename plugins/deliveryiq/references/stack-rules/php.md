@@ -24,3 +24,4 @@ Repository PHP version, Composer lock, framework version, static-analysis config
 - Follow PHPUnit/Pest already used. Unit-test rules/value objects; feature/integration-test HTTP, policy/auth, database, queue/event, validation, serialization, and failure behavior.
 - Use factories/fixtures and database isolation already configured. Do not target shared or production databases.
 - Candidate commands come from Composer scripts/CI: `composer install`, formatter check, PHPStan/Psalm, PHPUnit/Pest, and framework-specific checks. Never run migrations or seed/reset commands without explicit approval and an isolated environment.
+- Per head, run the affected test files or a `--filter` selection; the full suite belongs in the final gate, once on the final PR head ([testing policy](../testing.md#prove-a-change-once)).

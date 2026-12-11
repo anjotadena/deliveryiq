@@ -16,7 +16,7 @@ Implements only the delegated, approved assignment. Before editing, reads applic
 
 ## When invoked
 
-By default, at the `implement` graph node (or when `/deliveryiq:implement` is run standalone), unless routed to a project-specific agent.
+At the `implement` graph node of `/deliveryiq:deliver` (and the `/deliveryiq:implement` alias), unless routed to a project-specific agent; a Fast task may be implemented inline instead. Spawned with adapter `models.builder` as the model when set. On `PARTIAL`, the coordinator continues with a fresh builder at most twice. It runs only targeted checks; the broad suite runs once in the final gate.
 
 ## Inputs
 

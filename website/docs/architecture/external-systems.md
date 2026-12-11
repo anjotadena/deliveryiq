@@ -21,7 +21,7 @@ Concretely: DeliveryIQ inspects current state, previews the exact operation, req
 ## Where this shows up in the graph
 
 - **`submit-pr`** — shows the exact commit/push/PR plan before mutating anything (unless the delegation already carries explicit confirmation), then, after each remote write, reads back and verifies the result.
-- **`monitor-pipeline`** — polls the submitted commit's required checks until each concludes or a bounded timeout elapses; never merges or bypasses a failing check.
+- **`monitor-pipeline`** — polls the submitted commit's required checks for at most adapter `ci.monitorTimeoutMinutes` (default 30), then pauses; skipped when the repository has no CI or `ci.monitor` is `"off"`. Never merges or bypasses a failing check.
 - **`resolve-review-comments`** — reads current PR comments fresh, classifies each one, and only replies or fixes after triage — see [how comment triage works](/usage/pull-requests#how-comment-triage-works).
 - **`update-work-item`** — writes the final state to the configured provider and reads it back to confirm the update and its link to the pull request.
 
