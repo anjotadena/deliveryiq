@@ -27,7 +27,14 @@ Follows whichever of xUnit/NUnit/MSTest the repository already uses, reusing bui
 
 ## Candidate quality gates
 
-Discovered from the repository's own solution/project references, typically:
+Discovered from the repository's own solution/project references. Per head, DeliveryIQ runs targeted checks: the test projects that reference the changed projects (from `verification-registry.mjs affected`), filtered to the changed namespaces, after one build in the configuration the tests use:
+
+```bash
+dotnet build <changed-or-test-project> --no-restore
+dotnet test <affected-test-project> --no-build --filter "FullyQualifiedName~<changed namespace>"
+```
+
+The solution-wide run is the final gate (register it with `"final": true`), once on the final PR head, never per task:
 
 ```bash
 dotnet restore <solution>

@@ -30,16 +30,15 @@ Most useful after `/deliveryiq:implement`, against a concrete diff.
 
 ## What happens
 
-1. Maps changed behavior and acceptance criteria to tests before writing more tests.
-2. Inspects existing test organization, fixtures, builders, mocks, naming, and CI commands.
-3. Resolves the `test` route, then delegates to the project agent or `deliveryiq:test-engineer`.
-4. Adds focused tests for success, boundary, negative, failure, authorization, concurrency/idempotency, compatibility, and regression paths as applicable, using integration/contract tests at real boundaries — never mocking the behavior being validated.
-5. Runs targeted tests first, then configured quality gates, required broader suites, build, lint/static analysis, and coverage commands already defined by the repository.
-6. Investigates failures rather than deleting, skipping, relaxing, over-mocking, snapshot-blessing, or lowering coverage to pass.
+1. Maps changed behavior and acceptance criteria to tests. `verification-registry.mjs affected` lists the changed files, the required checks they affect, and targeted-test hints.
+2. Writes tests only where they are missing: the routed `test` agent or `deliveryiq:test-engineer` designs and writes them (success, boundary, negative, failure, authorization, concurrency, compatibility and regression paths as the risk needs), using integration or contract tests at real boundaries.
+3. Runs the checks once with `verification-registry.mjs run --required`: only missing, stale, failed, skipped, blocked or unavailable checks run; a fresh pass is reported as `reused`. `--all` forces every check. A bug fix shows its regression test failing first.
+4. Judges with `gate --stage per-head`, reporting passed, failed, skipped, unavailable and blocked separately.
+5. Investigates failures; it never deletes, skips, relaxes, over-mocks, snapshot-blesses, or lowers coverage to pass. The broad suite runs once, in the final gate on the final PR head.
 
 ## Agents used
 
-The project's routed `test` agent, or `deliveryiq:test-engineer` by default. May edit test files and test-only fixtures/configuration; never production code.
+The project's routed `test` agent, or `deliveryiq:test-engineer`, only when tests must be written. It may edit test files and test-only fixtures or configuration, never production code, and does not run the registry's checks.
 
 ## Files modified
 

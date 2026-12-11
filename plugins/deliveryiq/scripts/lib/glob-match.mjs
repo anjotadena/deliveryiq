@@ -35,8 +35,20 @@ export function globToRegExp(glob) {
   return new RegExp(source);
 }
 
+// Hooks and the gate match thousands of paths against the same few globs: compile each glob once.
+const compiled = new Map();
+function cachedRegExp(glob) {
+  let pattern = compiled.get(glob);
+  if (!pattern) {
+    if (compiled.size > 2000) compiled.clear();
+    pattern = globToRegExp(glob);
+    compiled.set(glob, pattern);
+  }
+  return pattern;
+}
+
 export function matchesGlob(glob, path) {
-  return globToRegExp(glob).test(normalizePath(path));
+  return cachedRegExp(glob).test(normalizePath(path));
 }
 
 export function matchesAny(globs, path) {

@@ -1,28 +1,22 @@
 ---
 name: review
-description: Run independent staff-engineering and security reviews over the complete diff and affected consumers, then separate blocking defects from optional improvements.
-argument-hint: "[base-branch|scope]"
+description: Run independent staff-engineering and security reviews over the complete diff and affected consumers, classify findings, fix only blocking ones, and re-review only when the fix needs it.
+argument-hint: "[base-branch|scope|pr-url|pr-number]"
 model: opus
 effort: high
 ---
 
 # Review independently
 
-Review `$ARGUMENTS` after implementation and verification.
+Review `$ARGUMENTS` after implementation and verification: a delivery diff, a branch, or a pull request. Start from the [context manifest](../../references/context-manifest.md) when present; resolve the `review` route through the [repository adapter](../../references/repository-adapter.md) and delegate the staff pass to its project agent, or `deliveryiq:staff-reviewer` when no route exists.
 
-1. Read complete touched files, diff, tests, acceptance evidence, downstream consumers of changed interfaces, the [context manifest](../../references/graph-contract.md#context-manifest) when present, and [repository adapter](../../references/repository-adapter.md). Resolve the `review` route, invoke configured project skills, and delegate the staff pass to its project agent or `deliveryiq:staff-reviewer` when no route exists.
-2. Check correctness, architecture boundaries, authorization, security, data integrity, concurrency, error behavior, backward compatibility, performance, accessibility, observability, migrations, and maintainability.
-3. Validate test quality and identify behavior not covered by unit/integration/runtime evidence.
-4. Brief every reviewer as the [handoff contract](../../references/handoff-brief.md) describes: the exact `<base sha>..<head sha>`, and which other passes read the same range.
+1. **Range and brief.** Brief every reviewer as the [handoff contract](../../references/handoff-brief.md#reviewer-brief) says: the exact `<base sha>..<head sha>`, the criteria, the other passes on the same range, and the [reviewer findings](../../references/handoff-brief.md#reviewer-findings) rules. Never pass expected findings or the builder's self-assessment. For a delivery batch, `batch-state.mjs review-plan <batch>` gives the range and passes (one pass normally; per area plus an integration pass when large). Never review per task.
+2. **Security pass** (the one trigger list). Delegate a separate pass to `deliveryiq:security-reviewer` when the diff touches authentication, authorization or permissions, tenant or object isolation, money or financial calculation, secrets or cryptography, sensitive personal data, untrusted input parsing, dependencies, or a path or symbol `task-contract.mjs reassess` flagged. Otherwise the staff pass covers security; record `security-review` evidence that says so and why.
+3. **Profile.** Fast: a labeled self-review, upgraded to a staff pass when a sensitive path appears. Standard: one staff pass. Critical: staff and security passes. Parallelize independent passes.
+4. **Assess.** Confirm every finding is real and introduced or exposed by this change. Reviewer findings are evidence to assess, not orders; a review does not replace runnable checks or rerun them.
+5. **Fix only blocking findings** (`blocking-correctness`, `blocking-security`, `blocking-requirement`): each goes back to `implement` as a bounded correction, followed by targeted re-verification of the checks it affects (`verification-registry.mjs run --required`), never a full pipeline restart. Report `non-blocking` and `optional` findings once; never fix them automatically and never loop on cosmetic preferences.
+6. **Record** each pass with `task-contract.mjs review --scope diff --kind independent|self --verdict pass|fail --blocking <n> --non-blocking <n>`. A fresh subagent is `independent`; the session reviewing its own diff is `self` and is labeled so. Record `code-review` and `security-review` evidence.
+7. **Re-review.** After a failed independent review, a passing self re-review of the fix is enough when the fix touches no high-risk path or sensitive symbol (the script records `localizedFix`). Otherwise run an independent re-review of the fix range only. Review cycles are bounded by the profile budget ([adaptive delivery](../../references/adaptive-delivery.md#profiles-and-budgets)).
+8. **Pull request target.** Posting review comments on a remote PR is a remote action and needs authorization for that PR; otherwise return the review locally.
 
-   For a delivery batch, take the range and passes from `node "${CLAUDE_SKILL_DIR}/../../scripts/batch-state.mjs" review-plan <batch>`: one pass normally, one per area plus an integration pass when the diff is large. Do not review each task separately.
-
-   Scale the security pass with risk. When the change touches authentication, authorization or permissions, tenant or object isolation, money or financial calculation, secrets, sensitive personal data, untrusted input parsing, or dependencies, delegate a separate pass to `deliveryiq:security-reviewer`; do not leak your expected findings. For other changes (presentation, copy, documentation, read-only reporting), the staff pass covers the security checklist; record `security-review` evidence that says so and why.
-5. Verify every reported issue is real and introduced or exposed by this change.
-6. Report every `Critical`, `High` and `Medium` finding with file/location, evidence, impact, recommended fix, and trade-off; at most five `Low` findings, one line each.
-7. Mark Critical/High findings as graph blockers. Separate pre-existing issues and optional suggestions.
-8. Return a verdict and `code-review` plus `security-review` evidence summaries. Say whether each pass was independent (a fresh subagent context) or a self-review, and record it with `task-contract.mjs review --scope diff --kind independent|self`. Reviewer findings are evidence to assess: fix substantiated Critical/High issues and re-run the affected checks; a review does not replace runnable checks.
-
-After fixes, re-review only when the fix touches one of the high-risk areas in step 4 and is more than a small, contained change. For a small fix (one guard or handler, roughly under 100 changed lines), the coordinator reads the fix diff, confirms it addresses the finding, and records that in the evidence instead of starting a new review.
-
-If no blocking findings exist, say so explicitly without inventing issues.
+Return the verdict, the findings by class and severity with file and line, and the evidence summaries. If nothing blocks, say so without inventing issues.

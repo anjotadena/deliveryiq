@@ -27,7 +27,7 @@ Keeps DeliveryIQ aligned with a repository as it changes, without overwriting lo
 ## What happens
 
 1. `repo-profile.mjs refresh` recomputes only profile sections (stack and commands, configuration audit, domains) whose input fingerprints changed.
-2. `scaffold-repo.mjs verify` and `claude-config.mjs audit` detect managed-artifact drift, broken routes and conflicts. A generated file you edited becomes user-owned and is never overwritten.
+2. `scaffold-repo.mjs verify` and `claude-config.mjs audit` detect managed-artifact drift, broken routes and conflicts. A generated file you edited becomes user-owned and is never overwritten. The read-only report (classifications, confirmed conflicts, capability providers, domain coverage, always-loaded context size) is also what [`/deliveryiq:audit`](/commands/audit) runs, with nothing applied.
 3. In the default `integrate` mode it stops and reports. In `enhance` or `optimize` it applies, one by one, only changes `claude-config.mjs authorize` allows, as the smallest edit that works, and shows the Git diff. Rollback is `git restore`.
 4. Permission policy, credentials, personal and managed settings, `.mcp.json` and `CLAUDE.local.md` are never modified in any mode.
 

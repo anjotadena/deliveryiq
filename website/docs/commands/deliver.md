@@ -8,7 +8,7 @@ description: Run the full intake-to-pull-request delivery graph.
 
 ## Purpose
 
-Executes the complete issue-to-PR delivery workflow, for one task or for several planned together: intake, analysis, challenge, plan approval, implementation, tests, runtime verification, independent reviews, bounded repair loops, and PR submission. This is DeliveryIQ's primary command — see [Architecture overview](/architecture/overview) for the full node-by-node contract.
+Executes the issue-to-PR delivery workflow, for one task or for several planned together, sized by a risk profile (Fast, Standard, Critical; see [Delivery profiles](/concepts/delivery-profiles)): intake, analysis, plan approval, implementation, one verification pass, one consolidated review, bounded repair loops, and PR submission. This is DeliveryIQ's primary command — see [Architecture overview](/architecture/overview) for the full node-by-node contract.
 
 ## Syntax
 
@@ -26,7 +26,7 @@ Executes the complete issue-to-PR delivery workflow, for one task or for several
 | --- | --- |
 | `--mode <mode>` | How several tasks are grouped: `adaptive` (default), `batch`, `single` or `hotfix`. |
 | `--scope <domain>` | Deliver only the tasks of one area; the others are reported as out of scope. |
-| `--auto-pr` | Skip the explicit confirmation step before commit/push/PR creation. Every other gate (approval of the plan, tests, verification, review) still applies. |
+| `--auto-pr` | Grants local commits, the branch push and PR creation for this task, so they need no confirmation. Every other gate (plan approval where required, tests, verification, review) still applies. A [standing authorization](/concepts/delivery-profiles#standing-authorization) can cover the same operations for a whole repository or batch. |
 
 ## Prerequisites
 
@@ -34,7 +34,14 @@ Runs `scaffold-repo.mjs verify` first; managed-artifact drift or an invalid `.cl
 
 ## What happens
 
-Initializes or resumes durable state, then drives the full graph described in [Architecture overview](/architecture/overview#node-contracts): `intake → analyze → challenge → plan → approve → implement → test → verify → review → submit-pr → monitor-pipeline → resolve-review-comments → update-work-item → done`. A `test`/`verify`/`review`/`monitor-pipeline`/`resolve-review-comments` failure routes back to `implement`, invalidating and re-running the stages after it. Pauses for explicit human approval after `plan`, and (unless `--auto-pr`) again before commit/push/PR.
+Initializes or resumes durable state, checks standing authorization, then drives the graph described in [Architecture overview](/architecture/overview#node-contracts): `intake → analyze → challenge → plan → approve → implement → test → verify → review → submit-pr → monitor-pipeline → resolve-review-comments → update-work-item → done`.
+
+- The profile decides which nodes delegate to an agent and which run inline. `challenge` is skipped on the Fast path, `verify` when no criterion needs the running application, and `monitor-pipeline` when the repository has no CI.
+- After `implement`, `task-contract.mjs reassess` reclassifies risk from the diff and can upgrade the profile.
+- `test` runs `verification-registry.mjs run --required` once; `verify`, `review` and `submit-pr` reuse that evidence. The repository's final gate runs once, on the final PR head.
+- A failure routes back to `implement`; the back-edge clears the evidence of every later node. A localized failure is a bounded correction with targeted re-verification. A repeated failure signature brings in the failure analyst.
+- It pauses for a person only where required: a critical plan without a standing authorization, an irreversible operation, or (without `--auto-pr` or a standing authorization) before commit, push and PR.
+- Progress is reported from events (`delivery-events.mjs wait`), not from a recurring poll.
 
 With several tasks, the graph runs once per batch. `implement` then works through the assignments, each in a fresh agent context, and everything after it (tests, verification, review, pull request) happens once for the whole batch.
 
@@ -53,7 +60,7 @@ When documentation is needed, [`/deliveryiq:doc-coauthoring`](/commands/doc-coau
 
 ## Agents used
 
-Across the full graph: `deliveryiq:repo-analyzer`, `deliveryiq:requirements-challenger`, `deliveryiq:architect`, `deliveryiq:implementer`, `deliveryiq:test-engineer`, `deliveryiq:verification-engineer`, `deliveryiq:staff-reviewer`, `deliveryiq:security-reviewer`, and `deliveryiq:pr-engineer` — or their routed project-specific equivalents per stage.
+Only what the profile needs (Fast 0–1, Standard 2–3, Critical 4–6): `deliveryiq:implementer`, `deliveryiq:staff-reviewer`, and when their conditions hold `deliveryiq:repo-analyzer` (no fresh context manifest), `deliveryiq:requirements-challenger` (ambiguity or Critical), `deliveryiq:architect` (Critical), `deliveryiq:test-engineer` (tests must be written), `deliveryiq:verification-engineer` (runtime criteria), `deliveryiq:security-reviewer` (security-relevant diff) and `deliveryiq:failure-analyst` (repeated failure) — or their routed project-specific equivalents. The PR steps are deterministic commands. Adapter `models.builder` and `models.reviewer` set the model for spawned agents.
 
 ## Files modified
 
@@ -61,7 +68,7 @@ Source, test, and configuration files within the approved plan's scope, plus the
 
 ## External side effects
 
-Issue/work-item reads, a Git branch/commit/push, a pull-request create/update, CI-check polling, PR-comment reads/replies, and a final work-item update — every write previewed, confirmed, and read back.
+Issue/work-item reads, a Git branch/commit/push, a pull-request create/update, bounded CI-check polling, PR-comment reads/replies, and a final work-item update — every write authorized (confirmed or covered by a grant) and read back. Builds and tests take the machine-wide heavy-job lock.
 
 ## Output
 
@@ -87,4 +94,4 @@ See [Starting new work](/usage/starting-new-work) and [Troubleshooting](/trouble
 
 ## Related commands
 
-Runs [`/deliveryiq:analyze`](/commands/analyze), [`/deliveryiq:challenge`](/commands/challenge), [`/deliveryiq:plan`](/commands/plan), [`/deliveryiq:implement`](/commands/implement), [`/deliveryiq:test`](/commands/test), [`/deliveryiq:verify`](/commands/verify), [`/deliveryiq:review`](/commands/review), and [`/deliveryiq:submit-pr`](/commands/submit-pr) as graph nodes. Interrupted work resumes with [`/deliveryiq:resume`](/commands/resume).
+Covers the work of [`/deliveryiq:analyze`](/commands/analyze), [`/deliveryiq:challenge`](/commands/challenge), [`/deliveryiq:plan`](/commands/plan), [`/deliveryiq:implement`](/commands/implement), [`/deliveryiq:test`](/commands/test), [`/deliveryiq:verify`](/commands/verify), [`/deliveryiq:review`](/commands/review), and [`/deliveryiq:submit-pr`](/commands/submit-pr) as graph nodes. Interrupted work resumes with [`/deliveryiq:resume`](/commands/resume).

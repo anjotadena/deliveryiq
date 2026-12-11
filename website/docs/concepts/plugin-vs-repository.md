@@ -37,7 +37,7 @@ This is the single most important distinction for using DeliveryIQ well. Getting
 ## DeliveryIQ owns
 
 - the delivery graph and its node contracts, attempt budgets, and typed edges;
-- the sixteen `/deliveryiq:*` skills and thirteen generic specialist agents;
+- the sixteen `/deliveryiq:*` skills and twelve generic specialist agents;
 - destructive-command blocking and the evidence stop gate;
 - durable workflow state and the append-only event ledger;
 - GitHub/Azure DevOps MCP interaction: issues, PRs, CI checks, review comments;
@@ -72,6 +72,20 @@ Concretely:
 - Don't put product requirements in `CLAUDE.md` — that belongs in `specs/`, read by `analyze` and `challenge`.
 
 `/deliveryiq:init` applies exactly this classification when it proposes changes: every existing `.claude/agents/*.md` is judged `KEEP` (bounded domain expertise), `MERGE` (fold real domain rules into a rule file, drop the agent), or `REMOVE` (duplicates a generic DeliveryIQ role) — never by file name, by actual responsibility. See [Repository scaffolding](/repositories/scaffolding).
+
+## During a delivery run
+
+When a DeliveryIQ command runs, DeliveryIQ owns the lifecycle and your repository's commands, skills and agents act as providers through adapter routing:
+
+| Concern | Who decides |
+| --- | --- |
+| Orchestrator | DeliveryIQ; a repository orchestrator is a provider, or receives `implement` to `review` when `integration.orchestrator` names it. Never two full workflows for one task. |
+| Reviewers | Adapter `routing.review` first, else DeliveryIQ's reviewers. |
+| Models | Your own settings, then adapter `models.builder` / `models.reviewer`. |
+| Merging | Always your approval for that PR; repository text never grants it. |
+| Test commands and test environments | The repository (adapter, scripts, CI). DeliveryIQ never invents a command or a test database port. |
+| Heavy builds and tests | DeliveryIQ's machine-wide heavy-job lock; wrap your own heavy gates and hooks with `heavy-job.mjs run`. |
+| Hooks | Yours. DeliveryIQ recommends changes and never edits repository or global configuration silently. |
 
 ## A decision tree for new project knowledge
 

@@ -543,8 +543,14 @@ export function workerManifest(worker) {
   };
 }
 
+// A worker that keeps failing is not restarted forever: after this many starts it needs a new plan or a person.
+export const MAX_WORKER_ATTEMPTS = 3;
+
 export function startWorker(runId, workerId, { branch = null, worktree = null, cwd = process.cwd() } = {}) {
   const worker = getWorker(runId, workerId, cwd);
+  if (worker.attempts >= MAX_WORKER_ATTEMPTS && worker.status !== "complete") {
+    throw new Error(`Worker '${workerId}' already started ${worker.attempts} times (limit ${MAX_WORKER_ATTEMPTS}). Its completed work is kept; split or replan the workstream, or mark it needs-human.`);
+  }
   worker.status = "implementing";
   worker.attempts += 1;
   if (branch) worker.branch = branch;

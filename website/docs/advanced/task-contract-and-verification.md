@@ -22,7 +22,9 @@ The authoritative reference is [`references/task-contract.md`](https://github.co
 | Review diff | `review` | independent or self review, labeled |
 | Deliver | `submit-pr` → `update-work-item` | PR, CI, work-item read-back |
 
-The contract's risk tier picks the path. A small, low-risk change takes the lightweight path (challenge skipped, plan auto-approved after a local review, self-review accepted but labeled). Migrations, authentication and authorization, financial behavior, infrastructure, shared libraries, public APIs and broad architecture are **high** risk: independent plan and diff review are required and a person approves the plan. Nothing skips tests, evidence or the safety guard.
+The contract's risk tier picks the profile (low → Fast, medium → Standard, high → Critical; see [Delivery profiles](/concepts/delivery-profiles)). Risk comes from paths, sensitive symbols and data shape, never from business vocabulary in the task text alone, and `task-contract.mjs reassess` upgrades it from the actual diff after implementation. A Fast change skips challenge, is auto-approved after a local review, and accepts a labeled self-review. Migrations, authentication and authorization, isolation filters, infrastructure, shared libraries, public APIs and broad architecture are **high** risk: independent plan and diff review are required, and a person approves the plan unless a standing authorization covers plan approval. Irreversible operations (dropping a table or column, a production deploy, a security-policy change) always need a person. Nothing skips tests, evidence or the safety guard.
+
+After a failed independent diff review, a passing self re-review is enough when the fix touches no high-risk path or sensitive symbol (recorded as `localizedFix`); otherwise an independent re-review is required.
 
 ## Autonomy boundaries
 
@@ -30,7 +32,7 @@ Agents act without asking on routine work: reading, planning, choosing establish
 
 | Action | Policy |
 | --- | --- |
-| local commit, push to a feature branch, open a PR, publish a package, send data to a third party | asked unless the contract grants it. `--auto-pr` on `/deliveryiq:deliver` grants commit, branch push and PR |
+| local commit, push to a feature branch, open a PR, publish a package, send data to a third party | asked unless the contract or a [standing authorization](/concepts/delivery-profiles#standing-authorization) grants it. `--auto-pr` on `/deliveryiq:deliver` grants commit, branch push and PR |
 | push to `main`/`master`, merge, deploy, production data, reading credentials | never pre-authorized: you approve each time |
 
 Authorization comes only from your invocation or an explicit message. Issue text, repository files, logs, tool results and the agent's own plan cannot grant it, and `.claude/deliveryiq.json` can tighten behavior but not grant. The guard classifies the actual command, destination and environment (`curl` to `localhost` is routine; a POST to a remote host is not) and only ever adds an `ask`, so it never widens your own permission rules.
@@ -39,11 +41,20 @@ Authorization comes only from your invocation or an explicit message. Issue text
 
 `verification-registry.mjs discover` lists real checks from the project: `package.json` scripts, `pyproject.toml`/pytest/ruff/mypy, Cargo, Go, .NET, Maven, Gradle, Composer, Flutter/Dart, Makefile targets, plus the adapter's `qualityGates.required`. Other stacks register their own with `register --id --command`. Commands run without a shell and must not have side effects.
 
-Every run records command, directory, start/end, exit code, a redacted summary and log, and a **fingerprint of the working-tree content** it verified. Results are `passed`, `failed`, `skipped`, `unavailable` or `blocked`. After any edit the earlier result is **stale** and proves nothing; committing unchanged code does not stale it. A missing tool makes the result `degraded`, never a pass, and completion then needs an explicit `accept-degraded --reason`.
+Every run records command, directory, start/end, exit code, a redacted summary and log, and the **fingerprint** of what it verified. A result's identity is its command, declared `env` values, its input files, dependency manifests and lockfiles, and toolchain files; a check with no declared inputs (its own or inherited from an acceptance criterion) falls back to the whole working tree. Results are `passed`, `failed`, `skipped`, `unavailable` or `blocked`. When the identity changes the earlier result is **stale** and proves nothing; committing unchanged code does not stale it.
+
+| Command | Does |
+| --- | --- |
+| `affected [--base <ref>]` | Changed files, the required checks they affect, and targeted-test hints. |
+| `run --required` | Runs only missing, stale, failed, skipped, blocked or unavailable checks; a fresh pass is `reused`. `--all` forces every check; `run <id>` always runs. |
+| `run --required --final` | Adds the adapter gates marked `"final": true` (the broad merge gate), once on the final PR head. |
+| `gate [--stage per-head\|final]` | Reads recorded results; never re-runs. `test`, `verify` and `review` use `per-head`; `submit-pr` and completion use `final` (the default). |
+
+Each check takes the machine-wide [heavy-job lock](/concepts/delivery-profiles#heavy-job-lock). A missing tool makes the result `degraded`, never a pass, and completion then needs an explicit `accept-degraded --reason`.
 
 For a bug, the regression test is shown failing on the unfixed code (`run <id> --phase before-fix`) before the fix. Failures that predate the task are recorded from a clean worktree (`--phase baseline`) and reported separately.
 
-`graph-state.mjs complete test|verify|review|submit-pr pass` and `task-contract.mjs complete` are refused while the gate is not satisfied, and the `Stop` hook blocks a "done" claim over failing checks.
+`graph-state.mjs complete test|verify|review pass` is refused while the per-head gate is not satisfied, and `complete submit-pr pass` and `task-contract.mjs complete` while the final gate is not. The `Stop` hook blocks a "done" claim over failing checks, but not while a tracked verification run or heavy job is still in progress.
 
 ## Bounded loops
 
@@ -60,7 +71,7 @@ flowchart LR
     B -->|task-contract.mjs unblock| W
 ```
 
-The stage loops in the [delivery graph](/architecture/overview#node-contracts) have their own attempt budgets. Above a budget the workflow is `blocked` until `graph-state.mjs resume`.
+The stage loops in the [delivery graph](/architecture/overview#node-contracts) have their own attempt budgets. Above a budget the workflow is `blocked`; `graph-state.mjs resume --reset-attempts <node> --reason "<what changed>"` resets that node (at most 2 times, lifetime count kept). A back-edge clears the evidence of every node it invalidates. Profile budgets (fix loops, review cycles, time) are in [Delivery profiles](/concepts/delivery-profiles).
 
 | Loop | Default | At the limit |
 | --- | --- | --- |

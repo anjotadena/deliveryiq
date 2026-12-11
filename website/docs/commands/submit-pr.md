@@ -32,17 +32,17 @@ Requires a completed or submit-ready DeliveryIQ state; refuses to run if test, v
 
 ## What happens
 
-1. Checks graph state (`graph-state.mjs status --compact`) and refuses if required gates haven't passed.
-2. Inspects status, branch, upstream, remote, base branch, commits, the complete diff, generated files, and possible secrets. Preserves unrelated changes; stages only task files.
-3. Re-runs required final build, lint/static analysis, unit, integration/contract, and acceptance verification commands when evidence is stale or the diff changed.
-4. Drafts a conventional commit message and an evidence-rich PR body: linked issue and outcome, change summary, architecture decisions, an acceptance-criteria evidence matrix, exact test results, security/data/migration/compatibility impacts, and rollout/rollback/observability/risk notes.
-5. Shows the branch, files to commit, commit message, remote target, and PR draft before any commit, push, or GitHub mutation, and obtains explicit confirmation.
-6. Commits only related files, pushes without force, then uses the bundled GitHub (or Azure DevOps) MCP to create or update the PR. Defaults to draft when meaningful uncertainty, migration, or follow-up validation remains.
-7. Reads the PR back, verifies base/head/title/body/linked issue, and inspects checks.
+1. Checks graph state (`graph-state.mjs status --compact`) and refuses if `test`, `verify` or `review` has not passed.
+2. Inspects status, branch, upstream, base, commits, the complete diff, generated files and possible secrets. Preserves unrelated changes; stages only task files.
+3. Runs the final gate once on the final head: `verification-registry.mjs run --required --final`, then `gate --stage final`. Fresh evidence is reused, not re-run.
+4. Drafts a conventional commit message and an evidence-rich PR body (for a batch, from `batch-state.mjs pr-body`), listing only checks that ran.
+5. Proceeds under `--auto-pr` or a standing authorization covering commit, push and PR; otherwise shows the plan and asks for explicit confirmation.
+6. Commits only related files, pushes without force, creates or updates the PR with deterministic commands and the provider's CLI or MCP, then reads it back.
+7. Inside a delivery, monitoring follows: skipped when the repository has no CI or `ci.monitor` is `"off"`, otherwise bounded by `ci.monitorTimeoutMinutes` and then paused.
 
 ## Agents used
 
-The project's routed `submit-pr` agent, or `deliveryiq:pr-engineer` by default. Cannot edit source files (`disallowedTools: Write, Edit`).
+None by default: the steps are deterministic commands. A routed `submit-pr` project agent is used when configured, and `deliveryiq:pr-engineer` only when the session cannot reach the provider itself.
 
 ## Files modified
 

@@ -9,23 +9,14 @@ effort: high
 
 # Submit a verified pull request
 
-Submit `$ARGUMENTS` under [Git safety](../../references/git-safety.md), [repository adapter](../../references/repository-adapter.md), and the configured provider's workflow — [GitHub](../../references/github-mcp.md) by default, or [Azure DevOps](../../references/azure-devops-mcp.md) when `.claude/deliveryiq.json` sets `provider.workItems: azure-devops`. Resolve the `submit-pr` route and use its project skills/agent when configured; otherwise use `deliveryiq:pr-engineer`.
+Submit `$ARGUMENTS` under [Git safety](../../references/git-safety.md), the [repository adapter](../../references/repository-adapter.md), and the configured provider's workflow: [GitHub](../../references/github-mcp.md) by default, or [Azure DevOps](../../references/azure-devops-mcp.md) when `provider.workItems` is `azure-devops`. Scripts are in `${CLAUDE_SKILL_DIR}/../../scripts/`. Do the steps directly with deterministic commands; use a routed `submit-pr` project agent when one is configured, and `deliveryiq:pr-engineer` only when the session cannot reach the provider itself.
 
-1. Require a completed or submit-ready DeliveryIQ state. Run `node "${CLAUDE_SKILL_DIR}/../../scripts/graph-state.mjs" status --compact` and refuse if test, verify, or review gates have not passed.
-2. Inspect status, branch, upstream, remote, base branch, commits, complete diff, generated files, and possible secrets. Preserve unrelated changes and stage only task files.
-3. Re-run required final build, lint/static analysis, unit, integration/contract, and acceptance verification commands when evidence is stale or the diff changed.
-   For a delivery batch, start the body from `node "${CLAUDE_SKILL_DIR}/../../scripts/batch-state.mjs" pr-body <batch>`; it lists tasks with commits, criteria, decisions, checks and what was left out. Never drop the `Not included` section.
-4. Draft a conventional commit message and PR body with:
-   - linked issue and outcome;
-   - change summary and architecture decisions;
-   - acceptance-criteria evidence matrix;
-   - exact tests and results;
-   - security/data/migration/compatibility impacts;
-   - rollout, rollback, observability, risks, and screenshots where relevant.
-5. Show branch, files to commit, commit message, remote target, and PR draft before any commit, push, or GitHub mutation. Obtain explicit confirmation.
-6. Commit only related files, push without force, then use the bundled GitHub MCP to create or update the PR. Default to draft when uncertainty, migration, or follow-up validation remains.
-7. Read back the PR, verify base/head/title/body/linked issue, and inspect checks. Record `pull-request` evidence with URL and commit SHA.
-   For a batch, record it: `batch-state.mjs delivered <batch> --pr <url> --head <sha>`.
-8. Inside an active `deliver` workflow, hand off to the `monitor-pipeline`, `resolve-review-comments`, and `update-work-item` nodes rather than declaring delivery complete here.
+1. Require a submit-ready state: `graph-state.mjs status --compact`; refuse if `test`, `verify` or `review` has not passed.
+2. Inspect status, branch, upstream, base, commits, the complete diff, generated files and possible secrets. Preserve unrelated changes and stage only task files.
+3. Final gate, once on the final head: `verification-registry.mjs run --required --final`, then `gate --stage final`. Fresh evidence is reused, not re-run; never re-run checks by hand.
+4. Draft a conventional commit message and the PR body: linked issue and outcome, change summary and decisions, acceptance-criteria evidence, exact checks and results (only checks that ran), security, data, migration and compatibility impact, rollout, rollback and risks. For a batch, start from `batch-state.mjs pr-body <batch>` and keep its `Not included` section.
+5. Authorization: proceed under a grant or standing authorization covering `local-commit`, `branch-push` and `pr-open`; otherwise show branch, files, message, remote target and PR draft and obtain explicit confirmation.
+6. Commit only related files, push without force, then create or update the PR (draft when a migration or follow-up validation remains), set labels and status. Read the PR back and verify base, head, title, body and linked issue. Record `pull-request` evidence; for a batch, `batch-state.mjs delivered <batch> --pr <url> --head <sha>`.
+7. Inside a `deliver` run, continue with `monitor-pipeline` (skipped when there is no CI or adapter `ci.monitor` is `"off"`; otherwise polled for at most `ci.monitorTimeoutMinutes`, then paused), `resolve-review-comments` and `update-work-item`.
 
-Never merge, approve your own PR, bypass checks, dismiss reviews, or delete branches.
+Never merge, approve your own PR, bypass checks, dismiss reviews, or delete branches. `pr-merge` always needs the user's approval for that occurrence.

@@ -9,6 +9,10 @@ import { NODE_CONTRACTS, NODE_ORDER, addEvidence, approve, completeNode, enterNo
 
 export const scripts = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts");
 
+// Checks take the machine-wide heavy-job lock. Each test process gets its own lock directory so parallel test
+// files never wait on each other, or on a real delivery running on the same machine.
+process.env.DELIVERYIQ_HEAVY_LOCK_DIR ??= mkdtempSync(join(tmpdir(), "deliveryiq-lock-test-"));
+
 // Child processes must find the same `node` that runs the tests, wherever it is installed.
 export const env = { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` };
 

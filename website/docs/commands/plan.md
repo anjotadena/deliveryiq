@@ -30,13 +30,14 @@ Most useful after `/deliveryiq:analyze` and `/deliveryiq:challenge`, so the plan
 
 ## What happens
 
-1. Reads the graph contract, stack-discovery guidance, testing policy, the repository adapter, the context manifest (if present), and detected stack-specific references.
-2. Resolves the `plan` route, then delegates to the project agent or `deliveryiq:architect`, and validates the proposal against repository evidence itself.
-3. Prefers the smallest production-ready change; does not add abstractions or dependencies without current business need.
+1. Starts from the context manifest (if present), the testing policy, the repository adapter and the detected stack rules.
+2. Plans small tasks inline; delegates a critical-risk plan to the routed `plan` agent or `deliveryiq:architect`, and validates the proposal against repository evidence.
+3. Reviews the plan before approval as the task contract defines (independent for medium and high risk, labeled local review for low risk).
+4. Prefers the smallest production-ready change; does not add abstractions or dependencies without current business need.
 
 ## Agents used
 
-The project's routed `plan` agent, or `deliveryiq:architect` by default.
+The project's routed `plan` agent, or `deliveryiq:architect` for a critical-risk plan.
 
 ## Files modified
 

@@ -16,7 +16,7 @@ Acts independently from the implementer, verifying observable behavior against a
 
 ## When invoked
 
-By default, at the `verify` graph node (or when `/deliveryiq:verify` is run standalone), unless routed to a project-specific agent.
+At the `verify` graph node only for acceptance criteria marked `runtime: true`, unless routed to a project-specific agent. It launches from the existing build when its evidence is fresh and rebuilds only when that evidence is stale or missing.
 
 ## Inputs
 

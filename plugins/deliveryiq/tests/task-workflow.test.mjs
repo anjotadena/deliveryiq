@@ -82,8 +82,11 @@ test("end to end through the CLI entry points: contract, plan review, auto-appro
     graph(root, "evidence", "verify", "--kind", "acceptance", "--summary", "AC1 observed", "--result", "pass");
     edit(root, "src/app.mjs", "export const app = 2;\n");
     const stale = graph(root, "complete", "verify", "pass");
-    assert.match(stale.stderr, /stale/);
+    assert.match(stale.stderr, /stale|recorded on different code/);
     assert.equal(registry(root, "run", "--required").status, 0);
+    // The acceptance evidence was about the old code too: it is re-observed and recorded again.
+    assert.notEqual(graph(root, "complete", "verify", "pass").status, 0);
+    graph(root, "evidence", "verify", "--kind", "acceptance", "--summary", "AC1 observed again", "--result", "pass");
     assert.equal(graph(root, "complete", "verify", "pass").status, 0);
 
     // 6. Review diff -> final evidence. A self-review is allowed for this tier but is labeled as one.

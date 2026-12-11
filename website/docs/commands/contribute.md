@@ -27,7 +27,7 @@ git, repository readable.
 ## What happens
 
 1. **Discover**: identity, branch and commit, license, setup, CONTRIBUTING and AGENTS guidance, issue templates, security policy, tooling. Do not run setup hooks or install packages before the repository is trusted.
-2. **Scope and baseline**: record the objective and authorization scope. Run the existing checks for a baseline and note unrelated working tree edits; never stash, reset or clean them.
+2. **Scope and baseline**: record the objective and authorization scope. Run the existing checks for a baseline and note unrelated working tree edits and preserve them (Git safety).
 3. **Existing work**: read open issues and PRs where access exists. Search for duplicates and active work. If access is missing, record it as unavailable.
 4. **Audit**: invoke `repo-audit` for the relevant area. Keep observed defects, suspected problems and ideas apart.
 5. **Triage**: invoke `issue-triage` on the candidates. Rank by impact, evidence, suitability, effort, dependencies and maintainer guidance. No invented scores or percentages.

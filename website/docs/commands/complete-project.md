@@ -44,7 +44,7 @@ Each writing workstream runs in its own isolated Git worktree and branch. A work
 
 ## Agents used
 
-`deliveryiq:repo-analyzer` (discovery), `deliveryiq:architect` (gap audit, dependency graph, wave planning), `deliveryiq:requirements-challenger` (ambiguous business behavior), `deliveryiq:implementer` (one per workstream), `deliveryiq:staff-reviewer` and `deliveryiq:security-reviewer` (parallel read-only review once a workstream stabilizes), `deliveryiq:verification-engineer` (integration verification), and `deliveryiq:pr-engineer` (per-workstream PR submission) — or their routed project-specific equivalents.
+`deliveryiq:repo-analyzer` (discovery), `deliveryiq:architect` (gap audit, dependency graph, wave planning), `deliveryiq:requirements-challenger` (ambiguous business behavior), `deliveryiq:implementer` (one per workstream), `deliveryiq:staff-reviewer` and `deliveryiq:security-reviewer` (parallel read-only review once a workstream stabilizes), the verification registry's final gate for integration verification (`deliveryiq:verification-engineer` only for runtime scenarios), and [`/deliveryiq:submit-pr`](/commands/submit-pr) for the pull request — or their routed project-specific equivalents.
 
 ## Files modified
 
@@ -52,7 +52,7 @@ Source, test, and configuration files within each workstream's approved write bo
 
 ## External side effects
 
-Optionally one Git branch/commit/push and pull-request per completed workstream, via `deliveryiq:pr-engineer` — every write previewed, confirmed, and read back, same as `deliver`.
+A Git branch, commit, push and pull request through `submit-pr` (one consolidated PR by default) — every write authorized and read back, same as `deliver`. A worker starts at most 3 times.
 
 ## Output
 

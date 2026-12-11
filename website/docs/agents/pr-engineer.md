@@ -16,7 +16,7 @@ Operates only after explicit submission confirmation and passing DeliveryIQ gate
 
 ## When invoked
 
-By default, at the `submit-pr`, `monitor-pipeline`, `resolve-review-comments`, and `update-work-item` graph nodes, unless routed to a project-specific agent.
+Only when a PR step needs a separate context (a routed project agent, or a session that cannot reach the provider itself). By default the `submit-pr` steps are deterministic commands run by the coordinator. For `monitor-pipeline` it polls for at most adapter `ci.monitorTimeoutMinutes` (default 30) and reports that monitoring does not apply when the repository has no CI or `ci.monitor` is `"off"`. It never merges.
 
 ## Inputs
 

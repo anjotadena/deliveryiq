@@ -68,14 +68,14 @@ test("stop gate continues active graphs but allows approval and recursive stop h
   const transcript_path = stopTranscript(cwd);
   const output = evaluateStop({ cwd, transcript_path, session_id: "s1" }, cwd, options);
   assert.equal(output.decision, "block");
-  assert.match(output.reason, /auto-continue \(1\/25\)/);
+  assert.match(output.reason, /auto-continue \(1\/5\)/);
   assert.match(output.reason, /at node 'intake'/);
 
   // stop_hook_active no longer short-circuits: the per-session counter bounds the loop instead.
   const statePath = join(cwd, ".claude", "deliveryiq", "state.json");
   touchLedger(statePath);
   const again = evaluateStop({ cwd, transcript_path, session_id: "s1", stop_hook_active: true }, cwd, options);
-  assert.match(again.reason, /auto-continue \(2\/25\)/);
+  assert.match(again.reason, /auto-continue \(2\/5\)/);
 
   const state = JSON.parse(readFileSync(statePath, "utf8"));
   state.currentNode = "approve";

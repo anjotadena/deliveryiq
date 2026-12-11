@@ -18,9 +18,6 @@ follow-ups: bug-fix, feature-implement, pr-review
 
 # Test and verify
 
-Scope: `$ARGUMENTS`. Combine the [test skill](../test/SKILL.md) for risk-based tests with the [verify skill](../verify/SKILL.md) for behavior against acceptance criteria.
+Alias of the [test skill](../test/SKILL.md) for `$ARGUMENTS`. Use [verify](../verify/SKILL.md) only for acceptance criteria that need the running application.
 
-1. Choose focused checks first, then the repository-required checks; broaden when risk warrants it.
-2. Run them and record command, result and duration. A check that could not run is `blocked` with the reason, never `passed`.
-3. Attribute each failure: pre-existing (shown on the baseline) or introduced by the change.
-4. List unresolved limitations, such as untested environments.
+A check that could not run is `blocked` with the reason, never `passed`. Attribute each failure as pre-existing (shown on the baseline) or introduced, and list unresolved limitations.

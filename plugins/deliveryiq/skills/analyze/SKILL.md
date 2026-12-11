@@ -19,7 +19,7 @@ Analyze `$ARGUMENTS` read-only.
 7. Identify affected components, data/API/config/deployment impacts, security boundaries, and likely regressions.
 8. Discover repository-native build/test commands. Run only safe, read-only or baseline checks already supported by the repository, including configured required quality gates when applicable.
 9. Validate the delegated result against raw repository evidence and return: facts with file references, assumptions, unknowns, blast radius, baseline evidence, risks, and recommended next graph node.
-10. When running inside an active `deliver` workflow, write the [context manifest](../../references/graph-contract.md#context-manifest) to `.claude/deliveryiq/context-manifest.json` and record its path on the `repository` evidence entry, so `challenge`/`plan`/`implement`/`test`/`verify`/`review` can reuse this bounded context instead of re-scanning the repository.
+10. When running inside an active `deliver` workflow, write the [context manifest](../../references/context-manifest.md) to `.claude/deliveryiq/context-manifest.json` and record its path on the `repository` evidence entry, so `challenge`/`plan`/`implement`/`test`/`verify`/`review` can reuse this bounded context instead of re-scanning the repository.
 
 Bound the exploration: read what the task's entry points, callers, tests, and one analogous implementation require, and stop when that is enough to act (see `exploration` limits in the [task contract](../../references/task-contract.md)). List what is still unknown as unresolved uncertainties instead of scanning further, and write the files you actually found to the contract's `likelyFiles`.
 

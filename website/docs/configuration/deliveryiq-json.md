@@ -29,7 +29,7 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 | `handoff.track` | boolean | — | `false` | `true` lets handoffs be committed. By default a self-ignoring `.gitignore` keeps them out of commits. |
 | `handoff.contextBudget.warnAtTokens` | integer (≥ 1000) | — | — | Opt-in [handoff reminder](/hooks/stop#optional-handoff-reminder) threshold, compared against the last recorded API usage. |
 | `autoContinue.enabled` | boolean | — | `true` | `false` turns off the [auto-continue stop gate](/hooks/stop) for this repository. |
-| `autoContinue.maxNudges` | integer (1–200) | — | `25` | How many times the stop gate sends one session back to work before it lets the turn end. |
+| `autoContinue.maxNudges` | integer (1–200) | — | `5` per milestone | How many times the stop gate sends one session back to work before it lets the turn end. It never nudges while a tracked verification run or heavy job is in progress. |
 | `verification.maxRepairAttempts` | integer (1–10) | — | `3` | How many times the [completion gate](/advanced/task-contract-and-verification#bounded-loops) blocks a completion claim over failing checks before it checkpoints and lets the turn end. |
 | `verification.maxNoProgress` | integer (1–5) | — | `2` | Consecutive completion claims with no code change before the gate exits. |
 | `verification.maxRepeatedFailures` | integer (1–10) | — | `3` | Consecutive claims with the same failing signature before the gate exits. |
@@ -40,13 +40,20 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 | `loops.correctionLimit` | integer (2–10) | — | `3` | User corrections before the same recommendation. |
 | `loops.driftLimit` | integer (2–20) | — | `3` | Edits outside the task contract's likely files before the same recommendation. |
 | `checkpoint.keep` / `checkpoint.retainDays` | integer (1–50) / (1–365) | — | `5` / `30` | Retention of task checkpoints. No transcripts are stored. |
-| `autonomy.planApproval` | `"auto"` \| `"human"` | — | `"auto"` | `"human"` requires a person to approve every plan. High-risk tasks always do. |
+| `autonomy.planApproval` | `"auto"` \| `"human"` | — | `"auto"` | `"human"` requires a person to approve every plan. High-risk tasks do too, unless a [standing authorization](/concepts/delivery-profiles#standing-authorization) covers plan approval; irreversible operations always do. |
 | `autonomy.highRiskPaths` | string[] (globs) | — | `[]` | Paths that make a task high risk. |
 | `qualityGates.required` | array | — | `[]` | Additional required quality-gate commands, added to every stage/final gate set and to the [verification registry](/advanced/task-contract-and-verification#verification-registry). |
 | `qualityGates.required[].id` | string (`^[a-z0-9]+(-[a-z0-9]+)*$`) | ✅ (within entry) | — | A short identifier for the gate. |
 | `qualityGates.required[].command` | string | ✅ (within entry) | — | The exact command to run. |
 | `qualityGates.required[].source` | string | ✅ (within entry) | — | Where this command was discovered (for example a CI workflow file), for auditability. |
 | `qualityGates.required[].timeoutSeconds` | integer (1–7200) | — | — | Optional timeout for the gate command. |
+| `qualityGates.required[].inputs` | glob[] | — | — | Files that form the check's evidence identity, with dependency manifests, lockfiles and toolchain files. Without inputs (its own or inherited from an acceptance criterion), any change makes the result stale. |
+| `qualityGates.required[].final` | boolean | — | `false` | Marks the repository's broad merge gate. It runs only with `run --required --final`, once on the final PR head. |
+| `qualityGates.required[].env` | string[] | — | — | Names of environment variables whose values are part of the evidence identity. |
+| `heavyJobs` | `{ enabled, maxConcurrent, memoryPerJobGb, waitSeconds }` | — | enabled, 1 job | The machine-wide [heavy-job lock](/concepts/delivery-profiles#heavy-job-lock) for builds and tests. The lock directory is machine-wide (`DELIVERYIQ_HEAVY_LOCK_DIR`). |
+| `ci.monitor` | `"auto"` \| `"off"` \| `"required"` | — | `"auto"` | Whether `monitor-pipeline` runs. `"off"` (or a repository without CI) skips it. |
+| `ci.monitorTimeoutMinutes` | integer | — | `30` | How long `monitor-pipeline` polls before the run pauses. |
+| `models.builder` / `models.reviewer` | `"opus"` \| `"sonnet"` \| `"haiku"` \| `"inherit"` | — | — | Model override the coordinator passes when spawning implementer and reviewer agents. Your own model settings come first. |
 
 `additionalProperties` is `false` at every level — an unrecognized property makes the adapter invalid.
 
@@ -60,7 +67,6 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 | `domains.experts` | `{ domain: agent }` | Maps a discovered domain word to the project agent that is its expert. |
 | `domains.ignore` | string[] | Words that are not business domains here. |
 | `domains.provisionAfter` | 1-20 | Tasks needing an uncovered domain before a persistent specialist is recommended (default 3). |
-| `qualityGates.required[].inputs` | glob[] | Files this check depends on. Its evidence stays valid across edits to other files; dependency manifests, the adapter and the check's command always invalidate it. Omit for the safe default (any change invalidates). |
 
 ## Batch delivery and worktrees
 
@@ -72,6 +78,7 @@ Limits for [delivering several tasks at once](/usage/batch-delivery). They never
 | `batch.workspace` | `"worktree"` \| `"checkout"` | `"worktree"` | One worktree per batch, or work in the current checkout. |
 | `batch.maxParallel` | integer (1–6) | `2` | Agents that may work at the same time. |
 | `batch.maxTaskAttempts` | integer (1–5) | `3` | Attempts before a task is blocked. |
+| `batch.maxTaskRetries` | integer | `2` | How often `batch-state.mjs retry` may give a blocked task another try; the lifetime attempt count is kept. |
 | `batch.reviewBudget` | integer | `24` | Effort points (small 1, medium 3, large 8) one pull request may hold. |
 | `batch.unitBudget` | integer | `4` | Effort points of small tasks one agent may receive together. |
 | `batch.softContextTokens` / `batch.hardContextTokens` | integer | `80000` / `160000` | Size at which an agent is told to hand off; size above which an assignment is reported as too large. |

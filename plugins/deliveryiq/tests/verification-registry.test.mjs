@@ -106,7 +106,7 @@ test("completion succeeds only with passing, fresh checks, mapped criteria and t
   }
   const risky = repoWithUnitCheck();
   try {
-    initContract({ ...task, outcome: "Change how passwords are hashed", likelyFiles: ["value.txt"] }, risky);
+    initContract({ ...task, outcome: "Change how passwords are hashed", likelyFiles: ["value.txt", "src/auth/passwords.mjs"] }, risky);
     edit(risky, "value.txt", "ok");
     executeCheck(risky, "unit", { env });
     recordReview({ scope: "diff", kind: "self", verdict: "pass", summary: "looked fine" }, risky);

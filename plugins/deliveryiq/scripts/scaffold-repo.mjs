@@ -317,7 +317,7 @@ function validateHooks(hooks) {
 // Optional limits for the task contract, verification gate, exploration, loops and checkpoints.
 // Every field is bounded so a repository cannot configure an unbounded retry or an unlimited scan.
 const TASK_STATE_FIELDS = {
-  verification: { maxRepairAttempts: [1, 10], maxNoProgress: [1, 5], maxRepeatedFailures: [1, 10], checkTimeoutSeconds: [1, 7200], gateOnStop: "boolean" },
+  verification: { maxRepairAttempts: [1, 10], maxNoProgress: [1, 5], maxRepeatedFailures: [1, 10], checkTimeoutSeconds: [1, 7200], gateOnStop: "boolean", stopGateBudgetSeconds: [5, 25] },
   exploration: { maxFiles: [5, 500], maxSearches: [5, 500] },
   loops: { identicalAttemptLimit: [2, 10], correctionLimit: [2, 10], driftLimit: [2, 20] },
   checkpoint: { retainDays: [1, 365], keep: [1, 50] },
@@ -326,6 +326,7 @@ const TASK_STATE_FIELDS = {
     workspace: { oneOf: ["worktree", "checkout"] },
     maxParallel: [1, 6],
     maxTaskAttempts: [1, 5],
+    maxTaskRetries: [1, 5],
     reviewBudget: [3, 200],
     unitBudget: [1, 20],
     softContextTokens: [20_000, 800_000],
@@ -333,6 +334,9 @@ const TASK_STATE_FIELDS = {
     reviewPartitionLines: [200, 20_000],
   },
   worktrees: { minFreeGb: [1, 500], lowFreeGb: [1, 1000], memoryPerAgentGb: [1, 64], autoCleanup: "boolean" },
+  heavyJobs: { enabled: "boolean", maxConcurrent: [1, 8], memoryPerJobGb: [1, 64], waitSeconds: [10, 14_400] },
+  ci: { monitor: { oneOf: ["auto", "off", "required"] }, monitorTimeoutMinutes: [5, 240] },
+  models: { builder: { oneOf: ["opus", "sonnet", "haiku", "inherit"] }, reviewer: { oneOf: ["opus", "sonnet", "haiku", "inherit"] } },
 };
 
 function validateTaskStateSettings(adapter) {
@@ -373,7 +377,7 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
   const errors = [];
   const warnings = [];
   if (!adapter || typeof adapter !== "object" || Array.isArray(adapter)) return { errors: ["adapter: must be a JSON object"], warnings };
-  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "batch", "worktrees", "autonomy", "integration", "capabilities", "domains"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
+  for (const field of Object.keys(adapter)) if (!["version", "provider", "routing", "completion", "handoff", "autoContinue", "qualityGates", "hooks", "verification", "exploration", "loops", "checkpoint", "batch", "worktrees", "heavyJobs", "ci", "models", "autonomy", "integration", "capabilities", "domains"].includes(field)) errors.push(`adapter: unsupported field ${field}`);
   errors.push(...validateTaskStateSettings(adapter));
   if (adapter.version !== 1) errors.push("adapter: version must be 1");
   if (adapter.completion !== undefined) {
@@ -470,7 +474,9 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
       errors.push(`${prefix} must be an object`);
       continue;
     }
-    for (const field of Object.keys(gate)) if (!["id", "command", "source", "timeoutSeconds", "inputs"].includes(field)) errors.push(`${prefix} has unsupported field ${field}`);
+    for (const field of Object.keys(gate)) if (!["id", "command", "source", "timeoutSeconds", "inputs", "final", "env"].includes(field)) errors.push(`${prefix} has unsupported field ${field}`);
+    if (gate.final !== undefined && typeof gate.final !== "boolean") errors.push(`${prefix}.final must be a boolean`);
+    if (gate.env !== undefined && (!Array.isArray(gate.env) || gate.env.length > 10 || gate.env.some((name) => typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)))) errors.push(`${prefix}.env must be at most 10 environment variable names`);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(gate.id || "")) errors.push(`${prefix}.id must be kebab-case`);
     if (typeof gate.command !== "string" || !gate.command.trim() || /[\r\n]/.test(gate.command)) errors.push(`${prefix}.command must be one non-empty line`);
     if (DESTRUCTIVE_COMMAND.test(gate.command || "")) errors.push(`${prefix}.command contains a destructive or deployment operation`);

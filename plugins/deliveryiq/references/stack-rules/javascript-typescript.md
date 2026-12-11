@@ -41,3 +41,5 @@ Use only after detecting the relevant framework. Lockfile, package manager, repo
 ## Candidate gates
 
 Use only scripts that exist in the nearest `package.json`: restore with the detected locked mode, then `build`, typecheck, lint, unit, integration, and E2E scripts. Inspect script bodies before running them.
+
+Per head, run the tests related to the changed files (the runner's related-tests mode, such as `vitest related <files>` or `jest --findRelatedTests <files>`, or the workspace package's own test script) and the typecheck of the affected package. The full workspace test suite belongs in the final gate (`"final": true`), once on the final PR head; see the [testing policy](../testing.md#prove-a-change-once).

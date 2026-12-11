@@ -13,7 +13,7 @@ Scaffold `$ARGUMENTS` under [the repository scaffolding contract](../../referenc
 
 ## Discover without changing the repository
 
-1. Inspect Git status and preserve all unrelated work. Do not stash, reset, clean, switch branches, install dependencies, or execute documentation commands.
+1. Inspect Git status and preserve all unrelated work. Follow [Git safety](../../references/git-safety.md); do not install dependencies or execute documentation commands.
 2. Run:
 
    `node "${CLAUDE_SKILL_DIR}/../../scripts/scaffold-repo.mjs" inventory --root .`

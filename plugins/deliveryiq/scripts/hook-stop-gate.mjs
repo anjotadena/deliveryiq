@@ -9,7 +9,11 @@
 //     blocked, paused, or waiting at a deliberate approval checkpoint;
 //   - Claude ended on a question to the user (a real escalation);
 //   - neither the ledgers nor the working tree changed across the last two nudges (stalled);
-//   - the per-session nudge cap was reached (`autoContinue.maxNudges`, default 25);
+//   - the nudge cap was reached (`autoContinue.maxNudges`, default 5) since the last milestone (a node
+//     passed or moved, a batch task finished, a completion wave advanced); milestones are finite, so the
+//     total stays bounded;
+//   - a tracked verification run or heavy job of this repository is in progress: nudging would only make
+//     the model poll it, so the turn waits instead;
 //   - the configured handoff context budget was reached (the handoff reminder takes over);
 //   - it is disabled: `autoContinue.enabled: false` in .claude/deliveryiq.json, the
 //     DELIVERYIQ_NO_AUTOCONTINUE=1 environment variable, or a `.claude/deliveryiq/.no-autocontinue`
@@ -28,10 +32,12 @@ import { pathToFileURL } from "node:url";
 
 import { latestContextTokens, resolveThreshold } from "./hook-handoff-reminder.mjs";
 import { repositoryRoot } from "./handoff-state.mjs";
+import { heavyJobRunning, processAlive } from "./lib/heavy-lock.mjs";
 import { stateDir, adapterFile, envVar } from "./lib/paths.mjs";
 import { ownerRoot, readMarker } from "./lib/workspace-marker.mjs";
+import { hostname } from "node:os";
 
-export const DEFAULT_MAX_NUDGES = 25;
+export const DEFAULT_MAX_NUDGES = 5;
 const MAX_STALLS = 2;
 const HEAD_BYTES = 64 * 1024;
 const TAIL_BYTES = 256 * 1024;
@@ -201,6 +207,36 @@ function fingerprint(root, ledgers) {
   return hash.digest("hex");
 }
 
+// What counts as real progress for the nudge budget: the node and its passes, finished batch tasks, and the
+// completion phase. A changed file alone is not a milestone (the stall check covers that).
+export function milestone(root) {
+  const base = stateDir(root);
+  const graph = readJson(join(base, "state.json"));
+  const batch = readJson(join(base, "batch", "state.json"));
+  const parts = [];
+  if (graph) parts.push(graph.currentNode, Object.values(graph.nodes ?? {}).filter((node) => node.status === "passed").length);
+  if (batch) parts.push((batch.tasks ?? []).filter((task) => ["completed", "blocked", "deferred"].includes(task.status)).length, (batch.batches ?? []).filter((item) => ["delivered", "landed"].includes(item.status)).length);
+  const completion = join(base, "completion");
+  if (existsSync(completion)) {
+    for (const entry of readdirSync(completion, { withFileTypes: true })) {
+      const state = entry.isDirectory() ? readJson(join(completion, entry.name, "state.json")) : null;
+      if (state) parts.push(state.phase, state.currentWave ?? 0);
+    }
+  }
+  return createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 16);
+}
+
+// The verification registry's run lease, or a heavy-job slot held for this repository.
+export function trackedJobActive(root) {
+  const lease = readJson(join(stateDir(root), "verification", "running.json"));
+  if (lease && Date.parse(lease.expiresAt) > Date.now() && (lease.host !== hostname() || processAlive(lease.pid))) return true;
+  try {
+    return heavyJobRunning(root);
+  } catch {
+    return false;
+  }
+}
+
 function counterPath(directory, sessionId) {
   return join(directory, `${String(sessionId).replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "unknown"}.json`);
 }
@@ -218,18 +254,23 @@ export function evaluateStop(payload, cwd = process.cwd(), { env = process.env, 
   if (!open.length) return null;
 
   if (endsWithQuestion(lastAssistantText(transcript))) return null;
+  if (trackedJobActive(root)) return null; // waiting for a job is a legitimate stop; it is not completion
 
   const threshold = resolveThreshold(root, env);
   const tokens = threshold ? latestContextTokens(transcript) : null;
   if (threshold && tokens !== null && tokens >= threshold) return null;
 
   const counterFile = counterPath(stateDirectory, payload?.session_id || transcript);
-  const counter = { nudges: 0, stalls: 0, fingerprint: "", ...(readJson(counterFile) ?? {}) };
+  const counter = { nudges: 0, stalls: 0, fingerprint: "", milestone: "", totalNudges: 0, ...(readJson(counterFile) ?? {}) };
   const current = fingerprint(root, open);
+  const reached = milestone(root);
+  if (reached !== counter.milestone) counter.nudges = 0; // progress renews the budget; stalls never do
   counter.stalls = current === counter.fingerprint ? counter.stalls + 1 : 0;
   if (counter.nudges >= config.maxNudges || counter.stalls >= MAX_STALLS) return null;
 
   counter.nudges += 1;
+  counter.totalNudges += 1;
+  counter.milestone = reached;
   counter.fingerprint = current;
   try {
     mkdirSync(stateDirectory, { recursive: true });

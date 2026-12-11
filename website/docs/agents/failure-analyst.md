@@ -16,7 +16,7 @@ Reproduces a repeated failure with the smallest safe command, normalizes a stabl
 
 ## When invoked
 
-Escalated to when a stable failure signature recurs across `implement`/`test`/`verify`/`review`/`monitor-pipeline` back-edges without resolution — see [Pipeline failures](/usage/pipeline-failures).
+Once per repeated failure signature (the same signature twice across `implement`/`test`/`verify`/`review`/`monitor-pipeline` back-edges), never for a first failure — see [Pipeline failures](/usage/pipeline-failures).
 
 ## Inputs
 

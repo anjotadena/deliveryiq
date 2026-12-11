@@ -63,16 +63,21 @@ node "<plugin>/scripts/worktree.mjs" audit --folder <dir> --sizes
 ## When something stops
 
 - **Interrupted session, crash or rate limit**: nothing is lost. `/deliveryiq:resume` continues from the recorded state, including uncommitted work in the worktree.
-- **A task fails**: it is retried with what was tried before, up to `batch.maxTaskAttempts`. The same failure twice without progress stops it earlier.
+- **A task fails**: it is retried with what was tried before, up to `batch.maxTaskAttempts`. The same failure twice without progress stops it earlier. Once blocked, `batch-state.mjs retry` gives it another try at most `batch.maxTaskRetries` (2) times; the lifetime attempt count is kept.
+- **The PR merged into another branch**: record it with `batch-state.mjs landed <batch> --merged <sha> --into <branch>`.
 - **A task is blocked**: tasks that need it are deferred, the rest continue, and the pull request and report list both.
 
 ## What you still approve
 
-Grouping does not change who decides. Without `--auto-pr` you are asked once per batch to allow local commits, and again before the push and pull request. High-risk plans still need your approval, required CI always runs, and DeliveryIQ never merges by itself.
+Grouping does not change who decides. Without `--auto-pr` or a [standing authorization](/concepts/delivery-profiles#standing-authorization) you are asked once per batch to allow local commits, and again before the push and pull request. High-risk plans still need your approval, required CI always runs, and DeliveryIQ never merges by itself.
+
+## Checks and progress
+
+Each assignment runs targeted checks. The batch then runs `verification-registry.mjs run --required` once on the integrated branch, reusing fresh results. The broad final gate runs once per batch head only when assignments share modules; otherwise once, on the final PR head. Progress is reported from events (`delivery-events.mjs wait` runs in the background), not from a recurring poll.
 
 ## Measuring it
 
-`batch-state.mjs metrics` reports durations, agents, retries, repeated checks, worktree sizes and tokens. It labels each number as measured, estimated or unavailable. Tokens are read from Claude Code's local session transcripts; when those are missing, the number is reported as unavailable. The context budgets are instructions to the agents and a check afterwards, because no hook can read a running agent's context size.
+`batch-state.mjs metrics` (and `delivery-metrics.mjs report` for the whole delivery) reports durations, agents, retries, repeated checks, worktree sizes and tokens. It labels each number as measured, estimated or unavailable. Tokens are read from Claude Code's local session transcripts; when those are missing, the number is reported as unavailable. The context budgets are instructions to the agents and a check afterwards, because no hook can read a running agent's context size.
 
 ## Related
 

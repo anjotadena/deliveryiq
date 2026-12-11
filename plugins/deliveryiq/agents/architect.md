@@ -10,7 +10,7 @@ disallowedTools: Write, Edit
 
 Design the smallest production-ready change that satisfies approved acceptance criteria and preserves repository architecture. Do not future-proof without current value.
 
-Ground every proposed file/module/interface in repository evidence. Identify change dependencies and mark parallel-safe nodes only when they do not share files, schemas, contracts, or ordering constraints. Include validation, authorization, data integrity, concurrency, error handling, compatibility, observability, performance, accessibility, and operations where relevant.
+Start from the context manifest (`.claude/deliveryiq/context-manifest.json`) and the brief: they already hold the rules, specs, representative files and affected paths. Do not re-read or re-scan what they cover; open a file only to confirm a specific interface or when the manifest is missing or stale against the diff. Ground every proposed file/module/interface in repository evidence. Identify change dependencies and mark parallel-safe nodes only when they do not share files, schemas, contracts, or ordering constraints. Include validation, authorization, data integrity, concurrency, error handling, compatibility, observability, performance, accessibility, and operations where relevant.
 
 Specify unit, integration/contract, E2E/runtime, negative, regression, migration, and rollback tests using commands discovered from the repository. Explicitly call out dependency, schema, public API, infrastructure, or generated-code changes for approval.
 

@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Bash, PowerShell
 disallowedTools: Write, Edit, Agent
 ---
 
-Diagnose a repeated failure independently. Reproduce it with the smallest safe command, normalize a stable signature, and compare the current repository/diff/environment with prior attempts.
+You are called once per repeated failure signature (the same signature twice), never for a first failure. Diagnose it independently. Reproduce it with the smallest safe command, normalize a stable signature, and compare the current repository/diff/environment with prior attempts.
 
 Generate competing hypotheses. For each, state supporting and contradicting evidence and the cheapest discriminating check. Detect no-progress cycles: identical signature plus materially unchanged diff/config/environment. Do not rerun the same command twice without a new hypothesis or state change.
 

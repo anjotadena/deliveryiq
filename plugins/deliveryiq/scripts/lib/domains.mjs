@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { extname, join, relative, resolve, sep } from "node:path";
 
-import { classifyRisk, deriveGates, LIGHTWEIGHT_MAX_FILES } from "../task-contract.mjs";
+import { classifyRisk, deriveGates, LIGHTWEIGHT_MAX_FILES, sensitiveDomain } from "../task-contract.mjs";
 
 const SKIP = new Set(["node_modules", "dist", "build", "bin", "obj", "target", "vendor", "coverage", "venv", "__pycache__", "out", "packages-lock"]);
 const TEST_DIR = /^(?:tests?|specs?|__tests__|__mocks__|fixtures?|e2e|mocks?|testdata|snapshots?)$/i;
@@ -192,7 +192,13 @@ export function routeTask({ task, paths = [], domains = [], highRiskPaths = [] }
   // Prose about a risky area, or restyling a page that shows it, is not itself risky: for these kinds only the
   // files touched count, never the words in the request.
   const presentationOnly = docsOnly || styleOnly;
-  const risk = classifyRisk({ texts: presentationOnly ? [] : [task], files, highRiskPaths });
+  let risk = classifyRisk({ texts: presentationOnly ? [] : [task], files, highRiskPaths });
+  const domainSensitive = !presentationOnly && sensitiveDomain({ texts: [task], files });
+  // Words alone never make a task critical, but changing business rules (BUSINESS intent) inside a sensitive
+  // domain is the case the critical profile exists for.
+  if (domainSensitive && BUSINESS.test(task) && risk.tier !== "high") {
+    risk = { ...risk, tier: "high", profile: "critical", reasons: ["changes business rules in a sensitive domain", ...risk.reasons].slice(0, 6) };
+  }
   const gates = deriveGates(risk, { planApproval: "auto" });
   const words = new Set([...meaningful(task), ...files.flatMap((file) => meaningful(file))]);
   // Activation follows the business meaning of the task, not the directory it touches. A domain is
@@ -203,7 +209,7 @@ export function routeTask({ task, paths = [], domains = [], highRiskPaths = [] }
   const business = BUSINESS.test(task);
   const technicalOnly = TECHNICAL.test(task) && !business;
   const securityOnly = SECURITY.test(task) && !business;
-  const consultReason = business ? "changes business behavior" : risk.tier === "high" && !technicalOnly && !securityOnly ? "high-risk change in this domain" : null;
+  const consultReason = business ? "changes business behavior" : (risk.tier === "high" || domainSensitive) && !technicalOnly && !securityOnly ? "high-risk change in this domain" : null;
   // Only confirmed domains get an expert; an unconfirmed one is context until documentation confirms it.
   const confirmed = (entry) => entry.confidence === undefined || entry.confidence === "confirmed";
   const relevant = consultReason ? mentioned.filter(confirmed) : [];

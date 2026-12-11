@@ -14,4 +14,5 @@ Use the detected Flutter/Dart SDK constraints, dependency lock, analysis options
 - Unit-test domain/state logic; widget-test interactions, semantics, layout states, and navigation; integration-test critical device flows and platform plugins.
 - Use golden tests only when the repository has stable golden infrastructure; review intentional pixel changes.
 - Candidate commands: `flutter pub get`, `dart format --output=none --set-exit-if-changed .`, `flutter analyze`, `flutter test`, existing integration-test commands, and platform builds supported by CI.
+- Per head, run `flutter test <changed test files or directories>`; the full suite, integration tests and platform builds belong in the final gate, once on the final PR head ([testing policy](../testing.md#prove-a-change-once)).
 - On Windows, iOS compilation/signing requires macOS or a remote CI/build service; distinguish local source validation from actual iOS build evidence.

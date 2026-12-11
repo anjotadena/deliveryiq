@@ -44,7 +44,7 @@ Match the artifact to the change, per [the graph contract](graph-contract.md):
 
 ## Workflow integration
 
-- `analyze` treats an existing `specs/` directory as a repository fact and records applicable spec paths in the [context manifest](graph-contract.md#context-manifest).
+- `analyze` treats an existing `specs/` directory as a repository fact and records applicable spec paths in the [context manifest](context-manifest.md).
 - `challenge` reads applicable specs before challenging requirements and flags contradictions between the task and an existing spec as a blocker, not a silent override.
 - For a normal or complex feature with no matching use case, `challenge` or `plan` may propose creating or updating one; treat this like any other write — show the exact diff and get approval before committing it, and never rewrite an existing spec merely for formatting.
 - `plan` links its DAG to the relevant `FR-`/`UC-` identifiers when they exist.

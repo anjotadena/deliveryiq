@@ -46,7 +46,7 @@ description: The vocabulary DeliveryIQ documentation uses, defined precisely.
 
 **What it is:** The deterministic sequence DeliveryIQ's Node scripts drive `/deliveryiq:deliver` through: `intake → analyze → challenge → plan → approve → implement → test → verify → review → submit-pr → monitor-pipeline → resolve-review-comments → update-work-item → done`. See [Architecture overview](/architecture/overview).
 **What it is not:** Not a suggestion the model can skip — the graph, not narrative confidence, decides whether a node has passed.
-**Example:** A `test` failure routes back to `implement` (`fail-retryable`), which invalidates and re-runs `test`, `verify`, `review`, and `submit-pr` for the new change.
+**Example:** A `test` failure routes back to `implement` (`fail-retryable`), which invalidates `test`, `verify`, `review`, and `submit-pr` and clears their evidence; checks whose evidence is still fresh for the new code are reused rather than re-run.
 
 ## Context manifest
 

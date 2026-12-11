@@ -155,6 +155,12 @@
         },
         "gateOnStop": {
           "type": "boolean"
+        },
+        "stopGateBudgetSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 25,
+          "description": "Time budget of the Stop completion gate's evaluation (default 25; the hook itself times out at 30). When it cannot finish in time the completion claim is blocked as unverified, bounded by maxRepairAttempts."
         }
       }
     },
@@ -266,6 +272,12 @@
           "type": "integer",
           "minimum": 200,
           "maximum": 20000
+        },
+        "maxTaskRetries": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "description": "How often `batch-state.mjs retry` may renew a blocked task's attempt budget (default 2). Lifetime attempts are kept."
         }
       }
     },
@@ -291,6 +303,77 @@
         },
         "autoCleanup": {
           "type": "boolean"
+        }
+      }
+    },
+    "heavyJobs": {
+      "type": "object",
+      "description": "Machine-wide heavy-job coordination (builds, test suites, migration checks, final gates). The lock directory is machine-wide (env DELIVERYIQ_HEAVY_LOCK_DIR); see references/repository-adapter.md.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "description": "Heavy jobs at once on this machine. Default: total memory / (2 x memoryPerJobGb), from 1 to 4."
+        },
+        "memoryPerJobGb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "waitSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 14400,
+          "description": "Bounded wait for a slot (default 1800); then the check is reported blocked, never run concurrently."
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "description": "CI monitoring after a pull request is submitted.",
+      "additionalProperties": false,
+      "properties": {
+        "monitor": {
+          "enum": [
+            "auto",
+            "off",
+            "required"
+          ],
+          "description": "auto (default): monitor when CI configuration exists; off: CI is disabled, monitor-pipeline may be skipped; required: never skip."
+        },
+        "monitorTimeoutMinutes": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 240,
+          "description": "Upper bound of one monitoring wait (default 30); then the workflow pauses instead of polling."
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "description": "Model overrides the coordinator passes when it starts agents. Never grants anything.",
+      "additionalProperties": false,
+      "properties": {
+        "builder": {
+          "enum": [
+            "opus",
+            "sonnet",
+            "haiku",
+            "inherit"
+          ]
+        },
+        "reviewer": {
+          "enum": [
+            "opus",
+            "sonnet",
+            "haiku",
+            "inherit"
+          ]
         }
       }
     },
@@ -436,6 +519,20 @@
                   "maxLength": 200
                 },
                 "description": "Repository-relative globs this check actually depends on. Its verification evidence stays valid across changes to any other file. Omit for the safe default: any change invalidates it."
+              },
+              "final": {
+                "type": "boolean",
+                "description": "The repository's broad merge gate: required once on the final pull-request head (`run --required --final`, submit-pr, completion), not on every intermediate head."
+              },
+              "env": {
+                "type": "array",
+                "maxItems": 10,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+                },
+                "description": "Environment variables whose values are part of this check's evidence identity (values are hashed, never stored)."
               }
             }
           }

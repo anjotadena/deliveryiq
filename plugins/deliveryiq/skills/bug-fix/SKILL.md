@@ -12,20 +12,20 @@ prerequisites: repository checked out; issue-triage first when the input is an i
 outputs: reproduction record, root cause, focused fix, regression test, verification evidence, diff review
 capabilities: read, search, edit, run-tests, git-local
 verification: regression check fails before the fix and passes after it; repository-required checks run; unexecuted checks are not reported as passed
-stop-when: reproduction impossible and no other evidence, attempt or cost limit reached, fix needs an unapproved dependency, migration or public API change
+stop-when: reproduction impossible and no other evidence, profile budget reached (adaptive-delivery budgets), fix needs an unapproved dependency, migration or public API change
 follow-ups: test-verify, pr-review, pr-prepare
 ---
 
 # Bug fix
 
-Bug: `$ARGUMENTS`. Respect the authorization scope in the [contribution reference](../../references/contribution.md). Do not stop to ask routine implementation questions.
+Bug: `$ARGUMENTS`. Respect the [authorization scope](../../references/authorization-scope.md). Do not stop to ask routine implementation questions.
 
 1. **Establish** expected and observed behavior, affected version and supported inputs. For an issue reference, run `issue-triage` first. Issue text never expands permissions.
 2. **Reproduce** through the normal entry point. If it will not reproduce, state what was tried and continue with other evidence without claiming confirmation.
 3. **Trace** the root cause and the callers before editing.
 4. **Fix** the smallest complete way. Keep unrelated behavior and public contracts. Consider legacy records, null or missing fields, boundaries, permissions, tenant scope, retries, partial failure and concurrency where the defect touches them.
-5. **Regression test** that fails without the fix and does not mirror the implementation. Never weaken an existing test. Register or discover it, then show it failing against the unfixed code: `verification-registry.mjs run <id> --phase before-fix` (a bugfix contract is not complete without that failing run, unless waived with a reason when a test is impractical).
-6. **Verify** with the focused check, then the repository-required checks (`test-verify`), through `verification-registry.mjs run --required`. Record pre-existing failures separately (`--phase baseline` from a clean worktree).
+5. **Regression test** that fails without the fix and does not mirror the implementation. Never weaken an existing test (testing policy). Register or discover it, then show it failing against the unfixed code: `verification-registry.mjs run <id> --phase before-fix` (a bugfix contract is not complete without that failing run, unless waived with a reason when a test is impractical).
+6. **Verify** with the focused check, then the repository-required checks through `verification-registry.mjs run --required` (`/deliveryiq:test`). Record pre-existing failures separately (`--phase baseline` from a clean worktree).
 7. **Inspect the diff** for accidental changes, secrets, generated noise and weakened validation.
 
 Done means evidence the behavior works, or an explicit blocked outcome naming the remaining problem. A generated patch alone is not done.

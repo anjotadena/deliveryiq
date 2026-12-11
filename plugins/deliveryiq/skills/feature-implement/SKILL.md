@@ -12,15 +12,15 @@ prerequisites: repository checked out; approved plan when the repository uses th
 outputs: integrated implementation, tests, per-criterion verification
 capabilities: read, search, edit, run-tests, git-local
 verification: each acceptance criterion has evidence; repository-required checks run
-stop-when: the change needs an unapproved dependency, schema migration or public API break; attempt or cost limit reached
+stop-when: the change needs an unapproved dependency, schema migration or public API break; profile budget reached (adaptive-delivery budgets)
 follow-ups: test-verify, pr-review, pr-prepare
 ---
 
 # Feature implementation
 
-Feature: `$ARGUMENTS`. Read the [contribution reference](../../references/contribution.md) for scope.
+Feature: `$ARGUMENTS`. Respect the [authorization scope](../../references/authorization-scope.md).
 
 1. Write acceptance criteria if none exist, and inspect analogous code, architecture boundaries and public contracts.
-2. In the DeliveryIQ delivery workflow, follow the approved plan through the [implement skill](../implement/SKILL.md). Otherwise make the smallest cohesive change using existing patterns.
-3. Add tests with the behavior. Do not add a dependency, migration or public API break without explicit approval.
-4. Verify every acceptance criterion with `test-verify` and report the evidence per criterion.
+2. Inside a `/deliveryiq:deliver` run this is its `implement` step: follow the approved plan. Otherwise make the smallest cohesive change using existing patterns; delegate a large one to `deliveryiq:implementer` with a [builder brief](../../references/handoff-brief.md).
+3. Add tests with the behavior; never weaken one (testing policy). Do not add a dependency, migration or public API break without explicit approval.
+4. Verify every acceptance criterion with `/deliveryiq:test` and report the evidence per criterion.

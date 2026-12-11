@@ -8,7 +8,7 @@ description: Validate a change or investigate a failing check.
 
 ## Purpose
 
-Validate a change or investigate a failing check. Runs the appropriate checks, reports actual results, attributes failures, and states unresolved limitations.
+Validate a change or investigate a failing check. A command alias of [`/deliveryiq:test`](/commands/test); [`/deliveryiq:verify`](/commands/verify) is used only for criteria that need the running application.
 
 Other names: `verify-change`. Only the DeliveryIQ CLI's `skill` command resolves them; in Claude Code, type `/deliveryiq:test-verify`.
 
@@ -28,10 +28,7 @@ repository checked out and trusted.
 
 ## What happens
 
-1. Choose focused checks first, then the repository-required checks; broaden when risk warrants it.
-2. Run them and record command, result and duration. A check that could not run is `blocked` with the reason, never `passed`.
-3. Attribute each failure: pre-existing (shown on the baseline) or introduced by the change.
-4. List unresolved limitations, such as untested environments.
+Follows [`/deliveryiq:test`](/commands/test): targeted checks from `verification-registry.mjs affected`, then `run --required` once (fresh results are reused). A check that could not run is `blocked` with the reason, never `passed`. Each failure is attributed as pre-existing (baseline) or introduced, and unresolved limitations are listed.
 
 ## Outputs
 
