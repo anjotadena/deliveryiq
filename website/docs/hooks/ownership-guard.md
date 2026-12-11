@@ -16,7 +16,9 @@ During a [`/deliveryiq:complete-project`](/commands/complete-project) run, sever
 
 ## Behavior
 
-`completion-guard.mjs` looks for `.claude/deliveryiq/completion-worker.json` in the current working directory — the bounded ownership manifest a worker writes inside its own worktree as its first action. If that file is absent, the hook returns immediately and the write proceeds; **every session that is not a completion worker is unaffected.**
+For every session, `completion-guard.mjs` first denies an edit to an approval record (`.claude/deliveryiq/contract.json`, `state.json`, `authorization.json`, `standing-authorization.json`), which only the DeliveryIQ scripts write. During an active task contract, it also denies edits to Claude Code permission settings or an installed plugin's `hooks.json`. Documentation, tests and source files that discuss authorization are ordinary files.
+
+It then looks for `.claude/deliveryiq/completion-worker.json` in the current working directory — the bounded ownership manifest a worker writes inside its own worktree as its first action. If that file is absent, the hook returns immediately and the write proceeds; **every session that is not a completion worker is unaffected.**
 
 When the manifest is present, the target path is resolved relative to the worktree and evaluated in order:
 
