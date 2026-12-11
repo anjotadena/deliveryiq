@@ -4,7 +4,12 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
 import { classifyAction, decideAuthorization } from "./lib/action-policy.mjs";
+import { PERMISSION_CONTROL, PROTECTED_RECORD, analyzeCommand, grantIntent, writtenPaths } from "./lib/command-intent.mjs";
 import { envVar } from "./lib/paths.mjs";
+
+// Every check below looks at what the command runs, not at text it only carries: heredoc bodies written to a
+// file, PR descriptions and the strings a Python script edits are data (see lib/command-intent.mjs).
+const analysisOf = (command, analysis, shell) => analysis ?? analyzeCommand(command, { shell });
 
 const DEFAULT_BRANCHES = new Set(["main", "master"]);
 
@@ -19,16 +24,41 @@ const BLOCKED_PATTERNS = [
   { pattern: /\bdocker\s+system\s+prune\b[^\n]*-a/i, reason: "global Docker pruning can remove unrelated data" },
   { pattern: /\bkubectl\s+delete\s+(?:namespace|ns)\b/i, reason: "namespace deletion is outside autonomous coding scope" },
   { pattern: /\bterraform\s+destroy\b/i, reason: "infrastructure destruction is outside autonomous coding scope" },
+  { pattern: /\bgit\s+worktree\s+remove\b[^\n]*(?:--force|\s-f(?:\s|$))/i, reason: "a forced worktree removal discards its uncommitted work; use worktree.mjs cleanup, which keeps worktrees with unique work" },
 ];
 
-export function evaluateCommand(command) {
+export function evaluateCommand(command, { analysis, shell } = {}) {
   if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") {
     return { blocked: false, reason: null };
   }
+  const executable = analysisOf(command, analysis, shell).executable;
   for (const entry of BLOCKED_PATTERNS) {
-    if (entry.pattern.test(command)) return { blocked: true, reason: entry.reason };
+    if (entry.pattern.test(executable)) return { blocked: true, reason: entry.reason };
   }
   return { blocked: false, reason: null };
+}
+
+// Authorization and approval records are written only by the DeliveryIQ scripts: a direct write forges them.
+// Claude Code permission settings and plugin hook wiring are the user's: an active delivery does not change them.
+export async function evaluateRecords(command, { cwd = process.cwd(), analysis, shell } = {}) {
+  if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") return { blocked: false, reason: null };
+  const parsed = analysisOf(command, analysis, shell);
+  const records = writtenPaths(parsed, PROTECTED_RECORD);
+  if (records.length) return { blocked: true, reason: `${records[0]} is an authorization record written only by the DeliveryIQ scripts; editing it directly would forge approval` };
+  const controls = writtenPaths(parsed, PERMISSION_CONTROL);
+  if (controls.length && (await activeContract(cwd))) {
+    return { blocked: true, reason: `${controls[0]} holds Claude Code permission controls; an autonomous delivery does not change them, the user does` };
+  }
+  return { blocked: false, reason: null };
+}
+
+async function activeContract(cwd) {
+  try {
+    const { findRoot, loadContract } = await import("./lib/task-store.mjs");
+    return loadContract(findRoot(cwd))?.status === "active";
+  } catch {
+    return true; // unreadable: assume a delivery is running, which only keeps the protection on
+  }
 }
 
 function currentBranch(cwd) {
@@ -46,11 +76,11 @@ function refName(ref) {
 // Finds a `git push` that lands work on a default branch without a pull request: an explicit
 // main/master refspec, --all/--mirror, or a bare push while main/master is checked out.
 // DeliveryIQ lands work through submit-pr, so these need the user's explicit say-so.
-export function evaluatePush(command, { cwd = process.cwd(), branchOf = currentBranch } = {}) {
+export function evaluatePush(command, { cwd = process.cwd(), branchOf = currentBranch, analysis, shell } = {}) {
   if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1" || envVar("ALLOW_DEFAULT_BRANCH_PUSH") === "1") {
     return { ask: false, reason: null };
   }
-  for (const segment of command.split(/&&|\|\||[;\n|]/)) {
+  for (const segment of analysisOf(command, analysis, shell).executable.split(/&&|\|\||[;\n|]/)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean);
     const git = tokens.indexOf("git");
     if (git === -1) continue;
@@ -84,14 +114,22 @@ export function evaluatePush(command, { cwd = process.cwd(), branchOf = currentB
 // With an active task contract, an external action must be covered by a grant whose source is the user.
 // No contract means no opinion: the guard behaves exactly as before. This only ever adds an "ask";
 // it never returns "allow", so it cannot widen what the user's own permission rules permit.
-export async function evaluateAuthorization(command, { cwd = process.cwd(), branchOf = currentBranch } = {}) {
+export async function evaluateAuthorization(command, { cwd = process.cwd(), branchOf = currentBranch, analysis, shell } = {}) {
   if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") return { ask: false, reason: null };
-  // A grant the agent writes for itself is not the user's grant: changing authorization goes through the
-  // user's own approval of this prompt, which is what makes the recorded source true.
-  if (/task-contract\.mjs/.test(command) && /(?:\sauthorize\b|--authorize\b|--auto-pr\b)/.test(command)) {
-    return { ask: true, reason: "this command records an authorization grant in the task contract; approve it only if you gave that authorization" };
+  const parsed = analysisOf(command, analysis, shell);
+  // A grant the agent writes for itself is not the user's grant: recording one goes through the user's own
+  // approval of this prompt, which is what makes the recorded source true. Only an actual invocation of a
+  // grant command counts; text that merely mentions one (docs, tests, a script's strings) does not.
+  const grant = grantIntent(parsed);
+  if (grant) {
+    return {
+      ask: true,
+      reason: grant.certain
+        ? `this command records an authorization grant (${grant.kind}); approve it only if you gave that authorization`
+        : `this command runs ${grant.kind}, so it may record an authorization grant; approve it only if you gave that authorization`,
+    };
   }
-  const actions = classifyAction(command, { branchOf: () => branchOf(cwd) });
+  const actions = classifyAction(parsed.executable, { branchOf: () => branchOf(cwd) });
   if (!actions.length) return { ask: false, reason: null };
   let contract;
   try {
@@ -121,12 +159,15 @@ export async function runHook(rawInput) {
   }
   const command = payload?.tool_input?.command ?? payload?.tool_input?.script ?? "";
   if (typeof command !== "string") return { exitCode: 0, stdout: "" };
-  const decision = evaluateCommand(command);
+  const shell = payload?.tool_name === "PowerShell" ? "powershell" : "bash";
+  const analysis = analyzeCommand(command, { shell });
+  const cwd = typeof payload?.cwd === "string" ? payload.cwd : process.cwd();
+  let decision = evaluateCommand(command, { analysis });
+  if (!decision.blocked) decision = await evaluateRecords(command, { cwd, analysis });
   if (!decision.blocked) {
-    const cwd = typeof payload?.cwd === "string" ? payload.cwd : process.cwd();
-    const push = evaluatePush(command, { cwd });
+    const push = evaluatePush(command, { cwd, analysis });
     if (!push.ask) {
-      const authorization = await evaluateAuthorization(command, { cwd });
+      const authorization = await evaluateAuthorization(command, { cwd, analysis });
       if (!authorization.ask) return { exitCode: 0, stdout: "" };
       return {
         exitCode: 0,
