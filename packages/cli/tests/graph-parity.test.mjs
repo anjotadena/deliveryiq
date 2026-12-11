@@ -352,7 +352,7 @@ test("divergence 1 (security-escalation): the contract text says pause at review
   assert.equal(p.effects.at(-1).type, "run.paused");
 });
 
-test("divergence 2: a re-run passes on stale evidence in the plugin, never in the CLI", () => {
+test("formerly divergence 2: a re-run never passes on evidence from an invalidated attempt (plugin fixed, now parity)", () => {
   const p = pair();
   p.advanceTo("test");
   p.enter();
@@ -362,8 +362,8 @@ test("divergence 2: a re-run passes on stale evidence in the plugin, never in th
   p.pass(); // implement
   p.enter(); // test again, attempt 2, NO new evidence
   const { pluginError, cliError } = p.complete("pass", undefined, { compare: false, sameThrow: false });
-  assert.equal(pluginError, null, "plugin accepts the pass on evidence from the invalidated attempt");
-  assert.equal(p.state.nodes.test.status, "passed");
+  assert.match(String(pluginError?.message), /missing evidence kinds: unit-test, integration-test/, "the back-edge invalidated the earlier evidence");
+  assert.notEqual(p.state.nodes.test.status, "passed");
   assert.ok(cliError instanceof GraphError);
   assert.equal(cliError.code, "EVIDENCE_MISSING");
   assert.equal(p.run.nodes.test.status, "running");
