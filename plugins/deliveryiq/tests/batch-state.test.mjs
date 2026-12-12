@@ -281,7 +281,13 @@ test("task state stays in the main checkout while checks run on the batch worktr
     assert.equal(contract.criteria[0].id, "A.AC1");
     assert.equal(findRoot(join(workspace, "src")), findRoot(root));
     assert.equal(codeRoot(root), workspace);
-    assert.throws(() => claim(root, "B1-U1"), /does not authorize local commits/);
+    // Local commits are routine in autonomous mode; strict mode needs the user's grant before a claim.
+    process.env.DELIVERYIQ_PERMISSION_MODE = "strict";
+    try {
+      assert.throws(() => claim(root, "B1-U1"), /does not authorize local commits/);
+    } finally {
+      delete process.env.DELIVERYIQ_PERMISSION_MODE;
+    }
     authorize("local-commit", "user-invocation", root);
     claim(root, "B1-U1");
     registerCheck(root, { id: "value", command: "node check.mjs" });

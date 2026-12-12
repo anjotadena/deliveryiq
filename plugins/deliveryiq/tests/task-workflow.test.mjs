@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 
-import { advanceTo, cleanup, edit, git, makeRepo, run } from "./task-fixture.mjs";
+import { advanceTo, cleanup, edit, git, makeRepo, run, withMode } from "./task-fixture.mjs";
 import { paths } from "../scripts/lib/task-store.mjs";
 
 const contractInput = {
@@ -110,7 +110,7 @@ test("end to end through the CLI entry points: contract, plan review, auto-appro
   }
 });
 
-test("a high-risk task can neither skip ceremony nor auto-approve its own plan", () => {
+test("in supervised mode a high-risk task can neither skip ceremony nor auto-approve its own plan", () => withMode("supervised", () => {
   const root = makeRepo();
   try {
     const input = { outcome: "Rotate how session tokens are signed", criteria: [{ id: "AC1", text: "tokens verify", checks: ["unit"] }], likelyFiles: ["src/auth/sign.mjs"] };
@@ -139,7 +139,7 @@ test("a high-risk task can neither skip ceremony nor auto-approve its own plan",
   } finally {
     cleanup(root);
   }
-});
+}));
 
 test("without a task contract the delivery graph behaves exactly as before", () => {
   const root = makeRepo();

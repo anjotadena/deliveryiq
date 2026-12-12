@@ -52,7 +52,7 @@ DeliveryIQ works through the graph described in [Architecture overview](/archite
 4. **Plan** — an approval-ready implementation DAG with file/boundary changes, test strategy, and rollback.
 5. **Human approval** — DeliveryIQ pauses here. Read the plan before approving.
 6. **Implement → test → verify → review** — a bounded implementation, focused tests, runtime verification against acceptance criteria, and independent staff/security review. A failure at any of these routes back to `implement`, not forward.
-7. **Submit PR** — DeliveryIQ shows the exact commit/push/PR plan and asks for confirmation (unless you passed `--auto-pr`), then creates or updates the pull request.
+7. **Submit PR** — DeliveryIQ commits, pushes the feature branch and creates or updates the pull request. In the default `autonomous` permission mode this needs no confirmation; in `supervised` mode it asks unless you passed `--auto-pr`.
 8. **Monitor pipeline** — polls the submitted commit's required checks.
 9. **Resolve review comments** — triages new PR comments; anything actionable routes back through `implement`.
 10. **Update work item** — writes the final state back to GitHub (or Azure DevOps) and links the pull request.

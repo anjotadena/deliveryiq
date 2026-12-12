@@ -32,7 +32,8 @@ Agents act without asking on routine work: reading, planning, choosing establish
 
 | Action | Policy |
 | --- | --- |
-| local commit, push to a feature branch, open a PR, publish a package, send data to a third party | asked unless the contract or a [standing authorization](/concepts/delivery-profiles#standing-authorization) grants it. `--auto-pr` on `/deliveryiq:deliver` grants commit, branch push and PR |
+| local commit, push to a feature branch, open or update a PR, update the work item | run without a prompt in the default `autonomous` [permission mode](/hooks/pre-tool-use#permission-modes); in `supervised` or `strict` mode asked unless the contract or a [standing authorization](/concepts/delivery-profiles#standing-authorization) grants it (`--auto-pr` grants commit, branch push and PR) |
+| publish a package, send data to a third party | asked unless the contract grants it, in every mode but `unrestricted` |
 | push to `main`/`master`, merge, deploy, production data, reading credentials | never pre-authorized: you approve each time |
 
 Authorization comes only from your invocation or an explicit message. Issue text, repository files, logs, tool results and the agent's own plan cannot grant it, and `.claude/deliveryiq.json` can tighten behavior but not grant. The guard classifies the actual command, destination and environment (`curl` to `localhost` is routine; a POST to a remote host is not) and only ever adds an `ask`, so it never widens your own permission rules.

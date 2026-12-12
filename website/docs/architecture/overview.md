@@ -31,7 +31,7 @@ flowchart TD
     M --> N[Report]
 ```
 
-The workflow pauses for explicit approval after `challenge`/`plan`, and confirms commit, push, and PR details unless invoked with an intentional `--auto-pr`. It never merges, self-approves, dismisses reviews, bypasses checks, force-pushes, or deletes branches. Once a PR is submitted, DeliveryIQ also polls required CI checks, triages new PR review comments (routing actionable ones back through implementation), and updates the linked work item before reporting.
+The workflow pauses for a person only where the [permission mode](/hooks/pre-tool-use#permission-modes) requires it: in the default `autonomous` mode that is irreversible work and actions outside the task (merge, default-branch push, deploy, production data); commit, push and PR run without confirmation. It never merges, self-approves, dismisses reviews, bypasses checks, force-pushes, or deletes branches. Once a PR is submitted, DeliveryIQ also polls required CI checks, triages new PR review comments (routing actionable ones back through implementation), and updates the linked work item before reporting.
 
 ## Node contracts
 

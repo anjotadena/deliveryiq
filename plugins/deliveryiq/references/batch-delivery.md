@@ -59,7 +59,7 @@ Ask `B next` whenever you are unsure what to do; it answers with one action.
 
 1. `B start <batch>` creates the branch and workspace and writes a contract file. It first removes worktrees whose work has landed.
 2. `graph-state.mjs init` with the batch title as goal, then `task-contract.mjs init --file <contractFile>` (add `--auto-pr` only when the user's invocation has it). Work in `intake` to `approve` covers the whole batch once. For a later batch, reuse the recorded analysis and refresh only what earlier batches changed.
-3. Agents commit their own tasks, so the contract must grant `local-commit`. With `--auto-pr` it does. Otherwise ask the user once for the batch and record the answer: `task-contract.mjs authorize local-commit --source user-message`.
+3. Agents commit their own tasks. Local commits are routine in `autonomous` and `supervised` mode; in `strict` mode the contract must grant `local-commit` (`--auto-pr` does), otherwise ask the user once for the batch and record the answer: `task-contract.mjs authorize local-commit --source user-message`.
 4. In `implement`, repeat `B next`:
 
 | Action | Do |

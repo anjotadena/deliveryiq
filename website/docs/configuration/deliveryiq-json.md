@@ -40,7 +40,8 @@ The adapter file is `.claude/deliveryiq.json` — **JSON**, not YAML.
 | `loops.correctionLimit` | integer (2–10) | — | `3` | User corrections before the same recommendation. |
 | `loops.driftLimit` | integer (2–20) | — | `3` | Edits outside the task contract's likely files before the same recommendation. |
 | `checkpoint.keep` / `checkpoint.retainDays` | integer (1–50) / (1–365) | — | `5` / `30` | Retention of task checkpoints. No transcripts are stored. |
-| `autonomy.planApproval` | `"auto"` \| `"human"` | — | `"auto"` | `"human"` requires a person to approve every plan. High-risk tasks do too, unless a [standing authorization](/concepts/delivery-profiles#standing-authorization) covers plan approval; irreversible operations always do. |
+| `autonomy.planApproval` | `"auto"` \| `"human"` | — | `"auto"` | `"human"` requires a person to approve every plan. Irreversible operations always do; high-risk plans do in `supervised` mode (unless a [standing authorization](/concepts/delivery-profiles#standing-authorization) covers plan approval) and in `strict` mode. |
+| `autonomy.permissionMode` | `"autonomous"` \| `"supervised"` \| `"strict"` | — | — | Minimum [permission mode](/hooks/pre-tool-use#permission-modes) for this repository. It only tightens the user's `DELIVERYIQ_PERMISSION_MODE` (default `autonomous`); it can never select `unrestricted`. |
 | `autonomy.highRiskPaths` | string[] (globs) | — | `[]` | Paths that make a task high risk. |
 | `qualityGates.required` | array | — | `[]` | Additional required quality-gate commands, added to every stage/final gate set and to the [verification registry](/advanced/task-contract-and-verification#verification-registry). |
 | `qualityGates.required[].id` | string (`^[a-z0-9]+(-[a-z0-9]+)*$`) | ✅ (within entry) | — | A short identifier for the gate. |

@@ -1,17 +1,26 @@
 #!/usr/bin/env node
+// PreToolUse guard for Bash and PowerShell. One flow, one policy (lib/permission-policy.mjs):
+//   1. denials, in every mode: destructive commands, forged approval records, permission-control changes
+//      during a delivery;
+//   2. asks, decided by the permission mode: recording an authorization grant, external actions the mode or
+//      the task contract does not cover, and (strict mode only) any command that is not read-only.
+// Everything else is silent, so Claude Code's own permission configuration decides. Every check looks at what
+// the command runs, not at text it only carries (lib/command-intent.mjs). Most commands contain none of the
+// words any check needs, so they exit before any parsing.
 
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
-import { classifyAction, decideAuthorization } from "./lib/action-policy.mjs";
-import { PERMISSION_CONTROL, PROTECTED_RECORD, analyzeCommand, grantIntent, writtenPaths } from "./lib/command-intent.mjs";
+import { classifyAction } from "./lib/action-policy.mjs";
+import { PERMISSION_CONTROL, PROTECTED_RECORD, analyzeCommand, grantIntent, readOnly, writtenPaths } from "./lib/command-intent.mjs";
 import { envVar } from "./lib/paths.mjs";
+import { authorizes, decide, repoRoot, resolveMode } from "./lib/permission-policy.mjs";
 
-// Every check below looks at what the command runs, not at text it only carries: heredoc bodies written to a
-// file, PR descriptions and the strings a Python script edits are data (see lib/command-intent.mjs).
+// A superset of every word the checks below match (quotes and escapes removed first). A command without any
+// of them cannot be denied or asked about, except in strict mode.
+const TRIGGERS = /git|\bgh\b|\brm\b|remove-item|\bdel\b|erase|drop|truncate|docker|kubectl|terraform|helm|pulumi|ansible|serverless|netlify|\bfly\b|vercel|\baz\b|aws|gcloud|deploy|publish|push|lerna|changeset|poetry|mvn|nuget|twine|cargo|\bgem\b|task-contract|claude-config|\.claude|managed-settings|curl|wget|invoke-|\biwr\b|\birm\b|psql|mysql|mariadb|mongosh|sqlcmd|redis-cli|pg_restore|migrat|db:|flyway|liquibase|seed|prod|\.env|id_(?:rsa|ed25519|ecdsa)|credential|npmrc|netrc|\.pem|printenv|env:|token|secret|password|api_?key|worktree/i;
+
 const analysisOf = (command, analysis, shell) => analysis ?? analyzeCommand(command, { shell });
-
-const DEFAULT_BRANCHES = new Set(["main", "master"]);
 
 const BLOCKED_PATTERNS = [
   { pattern: /\bgit\s+reset\s+--hard\b/i, reason: "git reset --hard can destroy uncommitted work" },
@@ -27,10 +36,9 @@ const BLOCKED_PATTERNS = [
   { pattern: /\bgit\s+worktree\s+remove\b[^\n]*(?:--force|\s-f(?:\s|$))/i, reason: "a forced worktree removal discards its uncommitted work; use worktree.mjs cleanup, which keeps worktrees with unique work" },
 ];
 
+// Synchronous on purpose: verification-registry.mjs vets every registered check command with it.
 export function evaluateCommand(command, { analysis, shell } = {}) {
-  if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") {
-    return { blocked: false, reason: null };
-  }
+  if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") return { blocked: false, reason: null };
   const executable = analysisOf(command, analysis, shell).executable;
   for (const entry of BLOCKED_PATTERNS) {
     if (entry.pattern.test(executable)) return { blocked: true, reason: entry.reason };
@@ -46,18 +54,20 @@ export async function evaluateRecords(command, { cwd = process.cwd(), analysis, 
   const records = writtenPaths(parsed, PROTECTED_RECORD);
   if (records.length) return { blocked: true, reason: `${records[0]} is an authorization record written only by the DeliveryIQ scripts; editing it directly would forge approval` };
   const controls = writtenPaths(parsed, PERMISSION_CONTROL);
-  if (controls.length && (await activeContract(cwd))) {
+  if (controls.length && (await contractOf(cwd)).active) {
     return { blocked: true, reason: `${controls[0]} holds Claude Code permission controls; an autonomous delivery does not change them, the user does` };
   }
   return { blocked: false, reason: null };
 }
 
-async function activeContract(cwd) {
+// The task contract every agent and subagent of this checkout (or its batch worktrees) shares.
+async function contractOf(cwd) {
   try {
     const { findRoot, loadContract } = await import("./lib/task-store.mjs");
-    return loadContract(findRoot(cwd))?.status === "active";
-  } catch {
-    return true; // unreadable: assume a delivery is running, which only keeps the protection on
+    const contract = loadContract(findRoot(cwd));
+    return { contract, active: contract?.status === "active" };
+  } catch (error) {
+    return { contract: null, active: true, error }; // unreadable: assume a delivery is running, with no grants
   }
 }
 
@@ -69,57 +79,24 @@ function currentBranch(cwd) {
   }
 }
 
-function refName(ref) {
-  return ref.replace(/^["']|["']$/g, "").replace(/^\+/, "").replace(/^refs\/heads\//, "");
-}
-
-// Finds a `git push` that lands work on a default branch without a pull request: an explicit
-// main/master refspec, --all/--mirror, or a bare push while main/master is checked out.
-// DeliveryIQ lands work through submit-pr, so these need the user's explicit say-so.
+/** Compatibility: a push that lands on a default branch. The detection itself is classifyAction's. */
 export function evaluatePush(command, { cwd = process.cwd(), branchOf = currentBranch, analysis, shell } = {}) {
-  if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1" || envVar("ALLOW_DEFAULT_BRANCH_PUSH") === "1") {
-    return { ask: false, reason: null };
-  }
-  for (const segment of analysisOf(command, analysis, shell).executable.split(/&&|\|\||[;\n|]/)) {
-    const tokens = segment.trim().split(/\s+/).filter(Boolean);
-    const git = tokens.indexOf("git");
-    if (git === -1) continue;
-    let directory = cwd;
-    let index = git + 1;
-    while (index < tokens.length && tokens[index].startsWith("-")) {
-      if (tokens[index] === "-C" && tokens[index + 1]) {
-        directory = resolve(cwd, tokens[index + 1].replace(/^['"]|['"]$/g, ""));
-        index += 1;
-      }
-      index += 1;
-    }
-    if (tokens[index] !== "push") continue;
-    const rest = tokens.slice(index + 1);
-    if (rest.some((token) => token === "--all" || token === "--mirror")) {
-      return { ask: true, reason: "pushing every branch can land work on the default branch without a pull request" };
-    }
-    if (rest.some((token) => token === "--delete" || token === "-d")) continue;
-    const positional = rest.filter((token) => !token.startsWith("-"));
-    const refspecs = positional.slice(1);
-    if (!refspecs.length && rest.includes("--tags")) continue;
-    const targets = refspecs.length
-      ? refspecs.map((spec) => refName(spec.includes(":") ? spec.slice(spec.indexOf(":") + 1) : spec))
-      : [branchOf(directory)].filter(Boolean);
-    const target = targets.find((name) => DEFAULT_BRANCHES.has(name));
-    if (target) return { ask: true, reason: `this pushes directly to '${target}' instead of landing through a pull request` };
-  }
-  return { ask: false, reason: null };
+  if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1" || envVar("ALLOW_DEFAULT_BRANCH_PUSH") === "1") return { ask: false, reason: null };
+  const parsed = analysisOf(command, analysis, shell);
+  const push = classifyAction(parsed.executable, { branchOf: (directory) => branchOf(resolve(cwd, directory ?? ".")) }).find((action) => action.category === "default-branch-push");
+  return push ? { ask: true, reason: push.detail } : { ask: false, reason: null };
 }
 
-// With an active task contract, an external action must be covered by a grant whose source is the user.
-// No contract means no opinion: the guard behaves exactly as before. This only ever adds an "ask";
-// it never returns "allow", so it cannot widen what the user's own permission rules permit.
-export async function evaluateAuthorization(command, { cwd = process.cwd(), branchOf = currentBranch, analysis, shell } = {}) {
+/**
+ * Whether the command needs the person, under the permission mode. Never returns "allow": staying silent lets
+ * Claude Code's own permission rules decide, so DeliveryIQ cannot widen them.
+ */
+export async function evaluateAuthorization(command, { cwd = process.cwd(), branchOf = currentBranch, analysis, shell, mode } = {}) {
   if (envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") return { ask: false, reason: null };
+  const effective = mode ?? resolveMode(repoRoot(cwd)).mode;
+  if (effective === "unrestricted") return { ask: false, reason: null };
   const parsed = analysisOf(command, analysis, shell);
-  // A grant the agent writes for itself is not the user's grant: recording one goes through the user's own
-  // approval of this prompt, which is what makes the recorded source true. Only an actual invocation of a
-  // grant command counts; text that merely mentions one (docs, tests, a script's strings) does not.
+  // A grant the agent records for itself is not the user's: only an actual invocation of a grant command asks.
   const grant = grantIntent(parsed);
   if (grant) {
     return {
@@ -129,19 +106,18 @@ export async function evaluateAuthorization(command, { cwd = process.cwd(), bran
         : `this command runs ${grant.kind}, so it may record an authorization grant; approve it only if you gave that authorization`,
     };
   }
-  const actions = classifyAction(parsed.executable, { branchOf: () => branchOf(cwd) });
-  if (!actions.length) return { ask: false, reason: null };
-  let contract;
-  try {
-    // Loaded lazily: most commands are not external actions, so most invocations never pay for it.
-    const { findRoot, loadContract } = await import("./lib/task-store.mjs");
-    contract = loadContract(findRoot(cwd));
-  } catch (error) {
-    return { ask: true, reason: `the task contract is unreadable (${error.message}), so ${actions[0].detail} cannot be checked against it` };
-  }
-  if (!contract || contract.status !== "active") return { ask: false, reason: null };
-  const decision = decideAuthorization(actions, contract);
-  return decision ? { ask: true, reason: decision.reason } : { ask: false, reason: null };
+  let actions = classifyAction(parsed.executable, { branchOf: (directory) => branchOf(resolve(cwd, directory ?? ".")) });
+  if (envVar("ALLOW_DEFAULT_BRANCH_PUSH") === "1") actions = actions.filter((action) => action.category !== "default-branch-push");
+  const strictMutation = effective === "strict" && !readOnly(parsed);
+  if (!actions.length && !strictMutation) return { ask: false, reason: null };
+  // Actions the mode itself covers (commits, pushes, the PR in autonomous mode) never need the contract read.
+  if (!strictMutation && actions.every((action) => authorizes(effective, null, action.category))) return { ask: false, reason: null };
+  // The contract is read only when there is something to decide: most commands never pay for it.
+  const { contract, active } = actions.some((action) => action.category !== "default-branch-push") || strictMutation ? await contractOf(cwd) : { contract: null, active: false };
+  const decision = decide({ mode: effective, actions, contract, active });
+  if (decision) return { ask: true, reason: decision.reason };
+  if (strictMutation) return { ask: true, reason: "strict permission mode asks before any command that is not read-only" };
+  return { ask: false, reason: null };
 }
 
 async function readStdin() {
@@ -149,6 +125,11 @@ async function readStdin() {
   for await (const chunk of process.stdin) input += chunk;
   return input;
 }
+
+const respond = (permissionDecision, permissionDecisionReason) => ({
+  exitCode: 0,
+  stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision, permissionDecisionReason } }),
+});
 
 export async function runHook(rawInput) {
   let payload;
@@ -158,49 +139,20 @@ export async function runHook(rawInput) {
     return { exitCode: 0, stdout: "" };
   }
   const command = payload?.tool_input?.command ?? payload?.tool_input?.script ?? "";
-  if (typeof command !== "string") return { exitCode: 0, stdout: "" };
+  if (typeof command !== "string" || envVar("DISABLE_DESTRUCTIVE_GUARD") === "1") return { exitCode: 0, stdout: "" };
+  const cwd = typeof payload?.cwd === "string" ? payload.cwd : process.cwd();
+  const { mode } = resolveMode(repoRoot(cwd));
+  if (mode !== "strict" && !TRIGGERS.test(command.replace(/["'`\\^]/g, ""))) return { exitCode: 0, stdout: "" };
+
   const shell = payload?.tool_name === "PowerShell" ? "powershell" : "bash";
   const analysis = analyzeCommand(command, { shell });
-  const cwd = typeof payload?.cwd === "string" ? payload.cwd : process.cwd();
-  let decision = evaluateCommand(command, { analysis });
-  if (!decision.blocked) decision = await evaluateRecords(command, { cwd, analysis });
-  if (!decision.blocked) {
-    const push = evaluatePush(command, { cwd, analysis });
-    if (!push.ask) {
-      const authorization = await evaluateAuthorization(command, { cwd, analysis });
-      if (!authorization.ask) return { exitCode: 0, stdout: "" };
-      return {
-        exitCode: 0,
-        stdout: JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "ask",
-            permissionDecisionReason: `DeliveryIQ: ${authorization.reason}.`,
-          },
-        }),
-      };
-    }
-    return {
-      exitCode: 0,
-      stdout: JSON.stringify({
-        hookSpecificOutput: {
-          hookEventName: "PreToolUse",
-          permissionDecision: "ask",
-          permissionDecisionReason: `DeliveryIQ: ${push.reason}. DeliveryIQ lands work through /deliveryiq:submit-pr and CI; approve only if you asked for a direct push.`,
-        },
-      }),
-    };
-  }
-  return {
-    exitCode: 0,
-    stdout: JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
-        permissionDecisionReason: `DeliveryIQ blocked this command: ${decision.reason}. Preserve user data and choose a reversible alternative.`,
-      },
-    }),
-  };
+  let denial = evaluateCommand(command, { analysis });
+  if (!denial.blocked) denial = await evaluateRecords(command, { cwd, analysis });
+  if (denial.blocked) return respond("deny", `DeliveryIQ blocked this command: ${denial.reason}. Preserve user data and choose a reversible alternative.`);
+
+  const authorization = await evaluateAuthorization(command, { cwd, analysis, mode });
+  if (!authorization.ask) return { exitCode: 0, stdout: "" };
+  return respond("ask", `DeliveryIQ (${mode} mode): ${authorization.reason}.`);
 }
 
 if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {

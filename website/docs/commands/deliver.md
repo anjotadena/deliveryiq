@@ -26,7 +26,7 @@ Executes the issue-to-PR delivery workflow, for one task or for several planned 
 | --- | --- |
 | `--mode <mode>` | How several tasks are grouped: `adaptive` (default), `batch`, `single` or `hotfix`. |
 | `--scope <domain>` | Deliver only the tasks of one area; the others are reported as out of scope. |
-| `--auto-pr` | Grants local commits, the branch push and PR creation for this task, so they need no confirmation. Every other gate (plan approval where required, tests, verification, review) still applies. A [standing authorization](/concepts/delivery-profiles#standing-authorization) can cover the same operations for a whole repository or batch. |
+| `--auto-pr` | In `supervised` or `strict` [permission mode](/hooks/pre-tool-use#permission-modes), grants local commits, the branch push and PR creation for this task, so they need no confirmation (the default `autonomous` mode needs no grant for them). Every other gate (plan approval where required, tests, verification, review) still applies. A [standing authorization](/concepts/delivery-profiles#standing-authorization) can cover the same operations for a whole repository or batch. |
 
 ## Prerequisites
 
@@ -40,7 +40,7 @@ Initializes or resumes durable state, checks standing authorization, then drives
 - After `implement`, `task-contract.mjs reassess` reclassifies risk from the diff and can upgrade the profile.
 - `test` runs `verification-registry.mjs run --required` once; `verify`, `review` and `submit-pr` reuse that evidence. The repository's final gate runs once, on the final PR head.
 - A failure routes back to `implement`; the back-edge clears the evidence of every later node. A localized failure is a bounded correction with targeted re-verification. A repeated failure signature brings in the failure analyst.
-- It pauses for a person only where required: a critical plan without a standing authorization, an irreversible operation, or (without `--auto-pr` or a standing authorization) before commit, push and PR.
+- It pauses for a person only where required: an irreversible operation, an action outside the task (merge, default-branch push, deploy, production data), and in `supervised`/`strict` mode a critical plan without a standing authorization or (without `--auto-pr`) commit, push and PR.
 - Progress is reported from events (`delivery-events.mjs wait`), not from a recurring poll.
 
 With several tasks, the graph runs once per batch. `implement` then works through the assignments, each in a fresh agent context, and everything after it (tests, verification, review, pull request) happens once for the whole batch.

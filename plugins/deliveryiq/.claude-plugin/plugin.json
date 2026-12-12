@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "deliveryiq",
   "displayName": "DeliveryIQ",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "DeliveryIQ: from business intent to production-ready software. An adaptive, domain-aware delivery framework that discovers the repository, reuses its existing Claude Code configuration, resolves capabilities instead of assuming agents, sizes the workflow to the task, and delivers through evidence-backed gates from issue to pull request.",
   "author": {
     "name": "AT Digital Labs"

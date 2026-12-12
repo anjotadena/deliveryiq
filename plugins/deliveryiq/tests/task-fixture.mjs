@@ -14,7 +14,22 @@ export const scripts = join(dirname(fileURLToPath(import.meta.url)), "..", "scri
 process.env.DELIVERYIQ_HEAVY_LOCK_DIR ??= mkdtempSync(join(tmpdir(), "deliveryiq-lock-test-"));
 
 // Child processes must find the same `node` that runs the tests, wherever it is installed.
+// The suite tests the documented default permission mode, whatever the developer's shell sets.
+delete process.env.DELIVERYIQ_PERMISSION_MODE;
+delete process.env.ASTERWEAVE_PERMISSION_MODE;
 export const env = { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` };
+
+/** Run `fn` with DELIVERYIQ_PERMISSION_MODE set, in this process and in the scripts `run` spawns. */
+export async function withMode(mode, fn) {
+  process.env.DELIVERYIQ_PERMISSION_MODE = mode;
+  env.DELIVERYIQ_PERMISSION_MODE = mode;
+  try {
+    return await fn();
+  } finally {
+    delete process.env.DELIVERYIQ_PERMISSION_MODE;
+    delete env.DELIVERYIQ_PERMISSION_MODE;
+  }
+}
 
 const gitEnv = { ...env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.test", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.test" };
 

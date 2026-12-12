@@ -36,30 +36,42 @@ Blocks a small, fixed set of known high-impact shell commands before they execut
 | Writing, copying over, or deleting `.claude/deliveryiq/contract.json`, `state.json`, `authorization.json` or `standing-authorization.json` | These approval records are written only by the DeliveryIQ scripts; a direct write would forge approval. Reading them is fine |
 | During an active task contract, writing `.claude/settings.json`, `.claude/settings.local.json`, managed settings, or an installed plugin's `hooks.json` | An autonomous delivery does not change permission controls; you do |
 
-## What it asks about
+## Permission modes
 
-DeliveryIQ lands work through a pull request and its required checks ([`/deliveryiq:submit-pr`](/commands/submit-pr)). A push that would skip that returns `permissionDecision: "ask"`, so you confirm it yourself:
+What the guard asks about depends on one setting, the permission mode. You choose it, and it defaults to `autonomous`. Denials apply in every mode.
 
-| Command | Why it asks |
-| --- | --- |
-| `git push <remote> main` / `master`, including `HEAD:main` and `refs/heads/master` refspecs | Pushes directly to the default branch |
-| A bare `git push` while `main` or `master` is checked out | Same, through the upstream |
-| `git push --all` or `--mirror` | Can land work on the default branch |
+| | autonomous (default) | supervised | strict | unrestricted |
+| --- | --- | --- | --- | --- |
+| Edits, scripts, builds, tests, installs, local tools | runs | runs | **asks** (reads run) | runs |
+| `git commit` | runs | runs | asks unless granted | runs |
+| Push a feature branch, open or update the PR, update the work item | runs | asks unless granted | asks unless granted | runs |
+| Publish a package, send data to a non-local host, `gh workflow run` | asks unless granted | asks unless granted | asks unless granted | runs |
+| Push to `main`/`master`, `gh pr merge`, deploy, production data, reading `.env` or keys | **asks** | asks | asks | runs |
+| Recording an authorization grant | asks | asks | asks | runs |
+| Destructive commands, forged approval records, permission-setting changes during a delivery | **denied** | denied | denied | denied |
 
-Pushing a feature branch, pushing tags, and deleting a remote branch are not affected. Approve the prompt when you asked for a direct push; set `DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH=1` to turn the check off for a session.
+"Runs" means DeliveryIQ stays silent and Claude Code's own permission rules decide; DeliveryIQ never returns `allow`. "Granted" means the user granted that action for the task (`--auto-pr`, `task-contract.mjs authorize`, or a standing authorization). Without an active task contract DeliveryIQ is not delivering, so it asks only about default-branch pushes and grants (and mutations in strict mode).
 
-It also asks before a command actually records an authorization grant, because only you can grant authorization:
+Set the mode in your own settings: `~/.claude/settings.json`, or `.claude/settings.local.json` for one repository.
+
+```json
+{ "env": { "DELIVERYIQ_PERMISSION_MODE": "supervised" } }
+```
+
+A repository can require a stricter mode with `autonomy.permissionMode` in [`.claude/deliveryiq.json`](/configuration/deliveryiq-json). It can never loosen yours, and a committed `.claude/settings.json` cannot select `unrestricted`. Every agent and subagent of a delivery reads the same task contract, which records the mode in effect. Approval is given once, at the start, not per step.
+
+Grant recording is detected only when a command actually runs one of these:
 
 - `task-contract.mjs authorize`
 - `task-contract.mjs standing grant`
 - `task-contract.mjs init --authorize` or `init --auto-pr`
 - `claude-config.mjs grant`
 
-These are caught directly or inside `bash -c`. A script that starts a process and names one of these commands also gets the prompt, because its effect cannot be established. Mentioning these commands in documentation, tests or a commit message does not prompt. With an active task contract, external actions the contract does not authorize also ask; see [task contract](/advanced/task-contract-and-verification).
+They are caught directly or inside `bash -c`. A script that starts a process and names one of these commands also gets the prompt, because its effect cannot be established. Mentioning these commands in documentation, tests, heredocs or a commit message never prompts. Set `DELIVERYIQ_ALLOW_DEFAULT_BRANCH_PUSH=1` to stop the default-branch push question for a session.
 
 ## Configuration
 
-No repository-level configuration is needed or expected — the block list is fixed in the plugin. Setting the environment variable `DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1` disables the guard entirely; this exists for the plugin's own test suite, not as a normal operational escape hatch. Do not disable it to get past a workflow obstacle — see [Security](/repositories/repository-integration#github-token-posture).
+The block list is fixed in the plugin; the only setting is the [permission mode](#permission-modes). Setting the environment variable `DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1` disables the guard entirely; this exists for the plugin's own test suite, not as a normal operational escape hatch. Do not disable it to get past a workflow obstacle — see [Security](/repositories/repository-integration#github-token-posture).
 
 ## Failure behavior
 

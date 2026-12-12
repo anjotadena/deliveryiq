@@ -17,7 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { redactDeep } from "./handoff-state.mjs";
-import { isAuthorized } from "./lib/action-policy.mjs";
+import { authorizes, resolveMode } from "./lib/permission-policy.mjs";
 import { CONTRACT_CAPACITY, DEFAULT_SETTINGS, MODES, asGlobs, canRunBeside, normalizeTasks, planBatches } from "./lib/batch-plan.mjs";
 import { sessionUsage } from "./lib/batch-metrics.mjs";
 import { routeTask } from "./lib/domains.mjs";
@@ -499,7 +499,7 @@ export function nextStep(root) {
 // passing through that guard, so they apply the same rule themselves.
 function requireCommitGrant(root) {
   const contract = loadContract(root);
-  if (contract?.status === "active" && !isAuthorized(contract, "local-commit")) throw new Error("The task contract does not authorize local commits. After the user agreed, run task-contract.mjs authorize local-commit --source user-message.");
+  if (contract?.status === "active" && !authorizes(resolveMode(root).mode, contract, "local-commit")) throw new Error("Strict permission mode: the task contract does not authorize local commits. After the user agreed, run task-contract.mjs authorize local-commit --source user-message.");
 }
 
 export function claim(root, unitId) {
