@@ -134,6 +134,7 @@ test("the mode is the user's choice, tightened but never loosened by the reposit
     assert.deepEqual(resolveMode(root, {}), { mode: "autonomous", source: "default" });
     assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "supervised" }).mode, "supervised");
     assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "yolo" }).mode, "autonomous", "an unknown mode is ignored");
+    assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "auto" }).mode, "autonomous", "auto is an alias");
     mkdirSync(join(root, ".claude"), { recursive: true });
     writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, autonomy: { permissionMode: "unrestricted" } }));
     assert.equal(resolveMode(root, {}).mode, "autonomous", "the adapter cannot loosen");

@@ -13,11 +13,11 @@ All optional, in `.claude/deliveryiq.json` (validated and bounded by `scaffold-r
   "exploration":  { "maxFiles": 40, "maxSearches": 60 },
   "loops":        { "identicalAttemptLimit": 3, "correctionLimit": 3, "driftLimit": 3 },
   "checkpoint":   { "keep": 5, "retainDays": 30 },
-  "autonomy":     { "planApproval": "auto", "highRiskPaths": ["src/billing/**"], "permissionMode": "supervised" }
+  "autonomy":     { "planApproval": "auto", "highRiskPaths": ["src/billing/**"], "permissionMode": "autonomous" }
 }
 ```
 
-`autonomy.permissionMode` only tightens. The user chooses the mode in their own settings (`~/.claude/settings.json`; `.claude/settings.local.json` for one repository), default `autonomous`:
+`autonomy.permissionMode` only tightens; leaving it out keeps the default, `autonomous` (`auto` is accepted as an alias). The user chooses the mode in their own settings (`~/.claude/settings.json`; `.claude/settings.local.json` for one repository); nothing needs setting for autonomous delivery. To opt into a stricter mode:
 
 ```json
 { "env": { "DELIVERYIQ_PERMISSION_MODE": "supervised" } }

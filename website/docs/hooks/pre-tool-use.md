@@ -38,7 +38,7 @@ Blocks a small, fixed set of known high-impact shell commands before they execut
 
 ## Permission modes
 
-What the guard asks about depends on one setting, the permission mode. You choose it, and it defaults to `autonomous`. Denials apply in every mode.
+What the guard asks about depends on one setting, the permission mode. It defaults to `autonomous` (`auto` is accepted as an alias), so nothing needs configuring; set it only to opt into a stricter mode. Denials apply in every mode.
 
 | | autonomous (default) | supervised | strict | unrestricted |
 | --- | --- | --- | --- | --- |

@@ -26,6 +26,8 @@ import { adapterFile, envVar } from "./paths.mjs";
 export const MODES = Object.freeze(["unrestricted", "autonomous", "supervised", "strict"]);
 export const DEFAULT_MODE = "autonomous";
 const strictness = (mode) => MODES.indexOf(mode);
+// `auto` (Claude Code's own name for its autonomous mode) means `autonomous`.
+const alias = (mode) => (mode === "auto" ? "autonomous" : mode);
 
 // Actions each mode treats as part of an authorized delivery: no grant and no prompt needed.
 const ROUTINE = Object.freeze({
@@ -63,7 +65,7 @@ export function resolveMode(root = repoRoot(), env = process.env) {
   let mode = DEFAULT_MODE;
   let source = "default";
   let ignored;
-  const requested = envVar("PERMISSION_MODE", env)?.trim().toLowerCase();
+  const requested = alias(envVar("PERMISSION_MODE", env)?.trim().toLowerCase());
   if (requested) {
     if (!MODES.includes(requested)) ignored = `unknown permission mode "${requested}"`;
     else if (requested === "unrestricted" && /DELIVERYIQ_PERMISSION_MODE|ASTERWEAVE_PERMISSION_MODE/.test(readJsonText(join(root, ".claude", "settings.json")))) {
@@ -74,7 +76,7 @@ export function resolveMode(root = repoRoot(), env = process.env) {
       source = "user (DELIVERYIQ_PERMISSION_MODE)";
     }
   }
-  const repository = readJson(adapterFile(root))?.autonomy?.permissionMode;
+  const repository = alias(readJson(adapterFile(root))?.autonomy?.permissionMode);
   if (typeof repository === "string" && MODES.includes(repository) && repository !== "unrestricted" && strictness(repository) > strictness(mode)) {
     mode = repository;
     source = "repository adapter (autonomy.permissionMode)";
