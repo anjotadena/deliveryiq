@@ -362,8 +362,9 @@ function validateTaskStateSettings(adapter) {
     const autonomy = adapter.autonomy;
     if (!autonomy || typeof autonomy !== "object" || Array.isArray(autonomy)) errors.push("adapter: autonomy must be an object");
     else {
-      for (const key of Object.keys(autonomy)) if (!["planApproval", "highRiskPaths"].includes(key)) errors.push(`adapter: autonomy has unsupported field ${key} (authorization is never granted from repository configuration)`);
+      for (const key of Object.keys(autonomy)) if (!["planApproval", "highRiskPaths", "permissionMode"].includes(key)) errors.push(`adapter: autonomy has unsupported field ${key} (authorization is never granted from repository configuration)`);
       if (autonomy.planApproval !== undefined && !["auto", "human"].includes(autonomy.planApproval)) errors.push("adapter: autonomy.planApproval must be auto or human");
+      if (autonomy.permissionMode !== undefined && !["auto", "autonomous", "supervised", "strict"].includes(autonomy.permissionMode)) errors.push("adapter: autonomy.permissionMode must be autonomous, supervised or strict (a repository can only tighten the user's mode)");
       const risky = autonomy.highRiskPaths;
       if (risky !== undefined && (!Array.isArray(risky) || risky.length > 100 || risky.some((item) => typeof item !== "string" || !item.trim() || item.length > 200))) {
         errors.push("adapter: autonomy.highRiskPaths must be an array of at most 100 non-empty glob strings");

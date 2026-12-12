@@ -17,6 +17,7 @@ import { dirname, join, resolve } from "node:path";
 import { PERMISSION_CONTROL, PROTECTED_RECORD } from "./lib/command-intent.mjs";
 import { matchesAny, normalizePath } from "./lib/glob-match.mjs";
 import { stateDir, envVar } from "./lib/paths.mjs";
+import { repoRoot, resolveMode } from "./lib/permission-policy.mjs";
 import { checkoutRoot, readMarker } from "./lib/workspace-marker.mjs";
 
 const WRITE_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
@@ -84,6 +85,16 @@ function protectedTarget(filePath, cwd) {
 }
 
 export function evaluateWrite(payload, cwd = process.cwd()) {
+  const decision = evaluateBoundaries(payload, cwd);
+  if (decision || !WRITE_TOOLS.has(payload?.tool_name)) return decision;
+  // Strict permission mode asks before every file write; every other mode leaves writes to Claude Code.
+  if (envVar("DISABLE_DESTRUCTIVE_GUARD") !== "1" && resolveMode(repoRoot(cwd)).mode === "strict") {
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "DeliveryIQ (strict mode): strict permission mode asks before every file write." } };
+  }
+  return null;
+}
+
+function evaluateBoundaries(payload, cwd) {
   const toolName = payload?.tool_name;
   if (!WRITE_TOOLS.has(toolName)) return null;
   const filePath = payload?.tool_input?.file_path ?? payload?.tool_input?.notebook_path;

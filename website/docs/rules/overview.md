@@ -14,7 +14,7 @@ Baked into the plugin's skills, agents, and hooks — the same everywhere Delive
 
 - Evidence discipline: "Do not claim tests passed unless they were executed" (see [the evidence contract](/architecture/overview#evidence)).
 - Git and change safety: never work directly on a protected/default branch, never force-push, never bulk-discard user changes without consent.
-- Approval gates: human approval after `challenge`/`plan`, and again before commit/push/PR unless `--auto-pr` was explicitly passed.
+- Approval gates: set by the [permission mode](/hooks/pre-tool-use#permission-modes). By default (`autonomous`) a person approves irreversible work and actions outside the task (merge, default-branch push, deploy, production data); plans are approved after an independent review, and commit/push/PR run. `supervised` adds human plan approval for high risk and confirmation of push and PR unless `--auto-pr` was passed.
 - Security review is mandatory and independent, every time.
 
 A repository can **add** checks or **narrow** permissions on top of this. It cannot remove or weaken it — see [Agent routing](/architecture/agent-routing#what-routing-can-and-cannot-do).

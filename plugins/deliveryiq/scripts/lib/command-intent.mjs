@@ -323,3 +323,29 @@ export function writtenPaths(analysis, target) {
   }
   return [...hits];
 }
+
+// ---------------------------------------------------------------------------------------------
+// Read-only commands (strict mode asks before anything else)
+
+const READ_ONLY = new Set(["ls", "dir", "cat", "type", "head", "tail", "less", "more", "wc", "grep", "rg", "egrep", "fgrep", "find", "tree", "pwd", "echo", "printf", "which", "where", "whoami", "date", "stat", "file", "diff", "cmp", "sort", "uniq", "cut", "jq", "test", "[", "true", "false", "basename", "dirname", "realpath", "get-content", "get-childitem", "get-item", "select-string", "test-path", "resolve-path", "get-location", "write-output", "write-host", "measure-object", "select-object", "where-object", "format-table", "format-list", "cd", "set-location", "sleep"]);
+const GIT_READ = new Set(["status", "log", "diff", "show", "rev-parse", "ls-files", "ls-tree", "blame", "describe", "shortlog", "grep", "cat-file", "merge-base", "rev-list", "for-each-ref", "name-rev", "whatchanged", "reflog"]);
+const GH_READ = /^(?:pr|issue|run|workflow|release|repo)\s+(?:view|list|status|checks|diff|watch)\b|^(?:auth\s+status|api\s+(?!.*(?:-X|--method|-f|-F|--field|--raw-field|--input|graphql)))/;
+
+/** True only when every command is a known read: no writes, redirects, installs, builds or network writes. */
+export function readOnly(analysis) {
+  if (analysis.opaque.length) return false;
+  return analysis.commands.length > 0 && analysis.commands.every((command) => {
+    if (/(?:^|[^<\d&])\d?>>?(?!&)/.test(command.text.replace(/\d?>&\d|\d?>\s*\/dev\/null|\d?>\s*\$null|\d?>\s*NUL\b/gi, ""))) return false;
+    const { program, args } = command;
+    if (program === "git") {
+      const sub = args.find((arg) => !arg.startsWith("-"));
+      if (sub === "branch") return !args.some((arg) => /^-(?:d|D|m|M|c|C|f)$|^--(?:delete|move|copy|force|set-upstream)/.test(arg));
+      if (sub === "remote" || sub === "config") return args.some((arg) => /^(?:-v|--get\S*|--list|-l|show|get-url)$/.test(arg));
+      return GIT_READ.has(sub);
+    }
+    if (program === "gh") return GH_READ.test(args.join(" "));
+    if (program === "find") return !args.some((arg) => /^-(?:delete|exec|execdir|ok|fprint\w*)$/.test(arg));
+    if (program === "sed") return !args.some((arg) => /^-[a-z]*i|^--in-place/.test(arg));
+    return READ_ONLY.has(program);
+  });
+}

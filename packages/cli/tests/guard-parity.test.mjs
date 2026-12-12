@@ -100,7 +100,6 @@ test("plugin push fixtures: asks stay asks (or become denies), non-asks stay all
 
 // Commands where the plugin is NOT strict enough and the CLI is: [command, branch, why].
 const STRICTER = [
-  ["git -c user.name=x push origin main", "feat/x", "-c takes a value, so the plugin never sees the push"],
   ["git -c k=v push origin feat/x", "feat/x", "-c with a key outside the harmless allow-list is unparseable (a config key can run commands)"],
   ["git -c k=v push --force", "feat/x", "force push behind -c is still denied (the plugin regex also catches this one)"],
   ["git clean -d -f", "feat/x", "separate -d -f flags"],

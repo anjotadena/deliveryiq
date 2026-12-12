@@ -10,7 +10,7 @@ import { loadContract, paths } from "../scripts/lib/task-store.mjs";
 // Built at runtime so this file holds no token-shaped literal (the plugin validator scans every file).
 const FAKE_TOKEN = ["ghp", "abcdefghijklmnopqrstuvwxyz0123456789"].join("_");
 
-import { cleanup, makeRepo } from "./task-fixture.mjs";
+import { cleanup, makeRepo, withMode } from "./task-fixture.mjs";
 
 const baseTask = { outcome: "Show the order reference on the order page", scenario: "A buyer opens an order and sees its reference", criteria: [{ id: "AC1", text: "Reference is rendered", checks: ["unit"] }], likelyFiles: ["src/app.mjs"] };
 
@@ -29,12 +29,26 @@ test("routine work proceeds: local checks, reads and local requests never ask", 
   }
 });
 
-test("consequential actions are not authorized by default and the guard asks", async () => {
+test("routine delivery actions run silently in autonomous mode; actions outside the task still ask", async () => {
+  const root = makeRepo();
+  try {
+    initContract(baseTask, root);
+    for (const command of ["git commit -m wip", "git push -u origin feat/x", "gh pr create --title t", "gh pr edit 5 --body b", "gh issue comment 7 --body done"]) {
+      assert.equal((await evaluateAuthorization(command, { cwd: root, branchOf: () => "feat/x" })).ask, false, command);
+    }
+    for (const command of ["npm publish", "curl -X POST https://hooks.example.com/notify -d @body.json", "gh pr merge 5 --squash", "kubectl apply -f deploy.yaml", "cat .env", "git push origin main"]) {
+      assert.equal((await evaluateAuthorization(command, { cwd: root, branchOf: () => "feat/x" })).ask, true, command);
+    }
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("in supervised mode consequential actions are not authorized by default and the guard asks", () => withMode("supervised", async () => {
   const root = makeRepo();
   try {
     initContract(baseTask, root);
     const cases = {
-      "git commit -m wip": "local-commit",
       "git push origin feat/x": "branch-push",
       "gh pr create --title t": "pr-open",
       "npm publish": "package-publish",
@@ -50,15 +64,16 @@ test("consequential actions are not authorized by default and the guard asks", a
       const decision = await evaluateAuthorization(command, { cwd: root, branchOf: () => "feat/x" });
       assert.equal(decision.ask, true, command);
     }
-    const output = JSON.parse((await runHook(JSON.stringify({ cwd: root, tool_input: { command: "git commit -m wip" } }))).stdout);
+    assert.equal((await evaluateAuthorization("git commit -m wip", { cwd: root, branchOf: () => "feat/x" })).ask, false, "local commits are routine in supervised mode");
+    const output = JSON.parse((await runHook(JSON.stringify({ cwd: root, tool_input: { command: "git push origin feat/x" } }))).stdout);
     assert.equal(output.hookSpecificOutput.permissionDecision, "ask");
-    assert.match(output.hookSpecificOutput.permissionDecisionReason, /not authorized in the task contract/);
+    assert.match(output.hookSpecificOutput.permissionDecisionReason, /supervised mode/);
   } finally {
     cleanup(root);
   }
-});
+}));
 
-test("a user grant is carried forward; the same operation is not asked about again", async () => {
+test("a user grant is carried forward; the same operation is not asked about again", () => withMode("supervised", async () => {
   const root = makeRepo();
   try {
     initContract({ ...baseTask, authorize: "local-commit,branch-push", authorizeSource: "user-invocation" }, root);
@@ -73,7 +88,7 @@ test("a user grant is carried forward; the same operation is not asked about aga
   } finally {
     cleanup(root);
   }
-});
+}));
 
 test("--auto-pr implies exactly the documented delivery tail", async () => {
   const root = makeRepo();
@@ -141,8 +156,9 @@ test("risk selects a lightweight path for small reversible work and stronger gat
     const sensitive = updateFields({ likelyFiles: ["db/migrations/002.sql"] }, root);
     assert.equal(sensitive.risk.tier, "high");
     assert.equal(sensitive.path, "full");
-    assert.equal(sensitive.gates.planApproval, "human");
+    assert.equal(sensitive.gates.planApproval, "auto", "autonomous mode: the independent plan review gates a critical plan");
     assert.equal(sensitive.gates.planReview, "independent");
+    assert.equal(sensitive.gates.diffReview, "independent");
   } finally {
     cleanup(root);
   }

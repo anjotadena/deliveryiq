@@ -69,7 +69,7 @@ node "<plugin>/scripts/worktree.mjs" audit --folder <dir> --sizes
 
 ## What you still approve
 
-Grouping does not change who decides. Without `--auto-pr` or a [standing authorization](/concepts/delivery-profiles#standing-authorization) you are asked once per batch to allow local commits, and again before the push and pull request. High-risk plans still need your approval, required CI always runs, and DeliveryIQ never merges by itself.
+Grouping does not change who decides. In the default `autonomous` [permission mode](/hooks/pre-tool-use#permission-modes) commits, the push and the pull request need no confirmation. In `supervised` mode, without `--auto-pr` or a [standing authorization](/concepts/delivery-profiles#standing-authorization), you are asked before the push and pull request, and in `strict` mode also once per batch to allow local commits. Irreversible work still needs your approval, required CI always runs, and DeliveryIQ never merges by itself.
 
 ## Checks and progress
 

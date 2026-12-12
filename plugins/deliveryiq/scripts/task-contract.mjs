@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { GRANTABLE, IMPLIED_BY_AUTO_PR, NEVER_GRANTABLE, USER_SOURCES } from "./lib/action-policy.mjs";
+import { DEFAULT_MODE, planNeedsPerson, resolveMode } from "./lib/permission-policy.mjs";
 import { matchesAny, prefixesOverlap } from "./lib/glob-match.mjs";
 import {
   appendEvent,
@@ -159,17 +160,20 @@ export function classifyDiff({ files = [], added = "", highRiskPaths = [] } = {}
 // Gates scale with risk: nothing here lets a task skip testing, evidence or the safety guard. A critical plan is
 // approved automatically only under the user's standing authorization for plan approval, after an independent
 // review, and never when the change is irreversible or the repository asks for a person.
-export function deriveGates(risk, limits, { standingPlanApproval = false } = {}) {
+export function deriveGates(risk, limits, { standingPlanApproval = false, mode = DEFAULT_MODE } = {}) {
   const high = risk.tier === "high";
   const medium = risk.tier === "medium";
   const light = risk.tier === "low";
-  const needsPerson = limits.planApproval === "human" || (risk.irreversible?.length ?? 0) > 0 || (high && !standingPlanApproval);
+  const irreversible = (risk.irreversible?.length ?? 0) > 0;
+  const needsPerson = planNeedsPerson(mode, { high, irreversible, adapterHuman: limits.planApproval === "human", standingPlanApproval });
   return {
     path: light ? "lightweight" : "full",
     challenge: !light,
     planReview: high ? "independent" : medium ? "independent-preferred" : "local",
     planApproval: needsPerson ? "human" : "auto",
-    planApprovalSource: needsPerson ? (limits.planApproval === "human" ? "adapter: autonomy.planApproval human" : risk.irreversible?.length ? "irreversible operation" : "critical risk without standing authorization") : high ? "standing authorization" : "risk tier",
+    planApprovalSource: needsPerson
+      ? (limits.planApproval === "human" ? "adapter: autonomy.planApproval human" : irreversible ? "irreversible operation" : mode === "strict" ? "strict permission mode" : "critical risk without standing authorization (supervised mode)")
+      : high ? (standingPlanApproval ? "standing authorization" : `${mode} mode: independent plan review`) : "risk tier",
     diffReview: high ? "independent" : medium ? "independent-preferred" : "self",
   };
 }
@@ -194,7 +198,7 @@ function applyRisk(contract, root) {
   contract.risk = risk;
   const standing = applicableStanding(root, contract);
   contract.standing = standing.map((grant) => ({ id: grant.id, operations: grant.operations, source: grant.source, scope: grant.scope }));
-  contract.gates = deriveGates(contract.risk, limitsFor(root), { standingPlanApproval: standing.some((grant) => grant.operations.includes("plan-approval")) });
+  contract.gates = deriveGates(contract.risk, limitsFor(root), { standingPlanApproval: standing.some((grant) => grant.operations.includes("plan-approval")), mode: (contract.permission = resolveMode(root)).mode });
   contract.path = contract.gates.path;
 }
 
@@ -373,7 +377,7 @@ export function reassessRisk({ base = null } = {}, cwd = process.cwd()) {
 
 function applyRiskGates(contract, root) {
   const standing = applicableStanding(root, contract);
-  contract.gates = deriveGates(contract.risk, limitsFor(root), { standingPlanApproval: standing.some((grant) => grant.operations.includes("plan-approval")) });
+  contract.gates = deriveGates(contract.risk, limitsFor(root), { standingPlanApproval: standing.some((grant) => grant.operations.includes("plan-approval")), mode: (contract.permission = resolveMode(root)).mode });
   contract.path = contract.gates.path;
 }
 

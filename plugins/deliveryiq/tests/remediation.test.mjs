@@ -21,7 +21,7 @@ import { MAX_WORKER_ATTEMPTS, initRun, initWorker, completeWorker, startWorker }
 import { describe as describeEvent, since } from "../scripts/delivery-events.mjs";
 import { deliveryMetrics } from "../scripts/delivery-metrics.mjs";
 import { writeMarker } from "../scripts/lib/workspace-marker.mjs";
-import { cleanup, edit, env, git, makeRepo, scripts } from "./task-fixture.mjs";
+import { cleanup, edit, env, git, makeRepo, scripts, withMode } from "./task-fixture.mjs";
 
 const scratch = () => mkdtempSync(join(tmpdir(), "deliveryiq-remediation-"));
 const passNode = (cwd, node) => {
@@ -415,11 +415,13 @@ test("risk comes from the change: vocabulary alone is medium; sensitive files an
   assert.ok(drop.irreversible.length);
   assert.equal(deriveGates(drop, { planApproval: "auto" }, { standingPlanApproval: true }).planApproval, "human", "standing authorization never covers an irreversible change");
   assert.equal(deriveGates(authz, { planApproval: "auto" }, { standingPlanApproval: true }).planApproval, "auto");
-  assert.equal(deriveGates(authz, { planApproval: "auto" }).planApproval, "human");
+  assert.equal(deriveGates(authz, { planApproval: "auto" }, { mode: "supervised" }).planApproval, "human", "supervised: a critical plan needs a person");
+  assert.equal(deriveGates(authz, { planApproval: "auto" }).planApproval, "auto", "autonomous: an independent plan review gates it");
+  assert.equal(deriveGates(drop, { planApproval: "auto" }, { mode: "unrestricted" }).planApproval, "human", "no mode skips a person for irreversible work");
   assert.equal(deriveGates(authz, { planApproval: "human" }, { standingPlanApproval: true }).planApproval, "human", "repository config may tighten");
 });
 
-test("standing authorization comes only from the user, is scoped, and lets a critical plan be approved automatically", () => {
+test("standing authorization comes only from the user, is scoped, and lets a critical plan be approved automatically in supervised mode", () => withMode("supervised", () => {
   const root = makeRepo();
   try {
     initContract({ outcome: "Rework the login flow", likelyFiles: ["src/auth/login.mjs"] }, root);
@@ -435,7 +437,7 @@ test("standing authorization comes only from the user, is scoped, and lets a cri
   } finally {
     cleanup(root);
   }
-});
+}));
 
 test("reassess upgrades risk from the actual diff and never downgrades it", () => {
   const root = makeRepo();

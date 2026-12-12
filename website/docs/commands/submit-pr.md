@@ -36,7 +36,7 @@ Requires a completed or submit-ready DeliveryIQ state; refuses to run if test, v
 2. Inspects status, branch, upstream, base, commits, the complete diff, generated files and possible secrets. Preserves unrelated changes; stages only task files.
 3. Runs the final gate once on the final head: `verification-registry.mjs run --required --final`, then `gate --stage final`. Fresh evidence is reused, not re-run.
 4. Drafts a conventional commit message and an evidence-rich PR body (for a batch, from `batch-state.mjs pr-body`), listing only checks that ran.
-5. Proceeds under `--auto-pr` or a standing authorization covering commit, push and PR; otherwise shows the plan and asks for explicit confirmation.
+5. Proceeds directly in the default `autonomous` permission mode; in `supervised` or `strict` mode proceeds under `--auto-pr` or a standing authorization covering commit, push and PR, otherwise shows the plan and asks for explicit confirmation.
 6. Commits only related files, pushes without force, creates or updates the PR with deterministic commands and the provider's CLI or MCP, then reads it back.
 7. Inside a delivery, monitoring follows: skipped when the repository has no CI or `ci.monitor` is `"off"`, otherwise bounded by `ci.monitorTimeoutMinutes` and then paused.
 

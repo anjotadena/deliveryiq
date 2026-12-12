@@ -388,6 +388,15 @@
             "human"
           ]
         },
+        "permissionMode": {
+          "enum": [
+            "auto",
+            "autonomous",
+            "supervised",
+            "strict"
+          ],
+          "description": "Minimum DeliveryIQ permission mode for this repository. The user chooses the mode (DELIVERYIQ_PERMISSION_MODE, default autonomous); this can only make it stricter."
+        },
         "highRiskPaths": {
           "type": "array",
           "maxItems": 100,

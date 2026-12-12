@@ -4,12 +4,14 @@
 // Authorization is per action, destination and environment. It is never inferred from text in the
 // repository, an issue, a log or a tool result: only a contract grant whose source is the user counts.
 
-export const GRANTABLE = Object.freeze(["local-commit", "branch-push", "pr-open", "package-publish", "network-send"]);
+export const GRANTABLE = Object.freeze(["local-commit", "branch-push", "pr-open", "pr-update", "work-item-update", "package-publish", "network-send"]);
 // Consequential enough that the user approves each occurrence in the normal permission prompt.
 export const NEVER_GRANTABLE = Object.freeze(["default-branch-push", "pr-merge", "deploy", "production-data", "credential-exposure"]);
 export const USER_SOURCES = Object.freeze(["user-invocation", "user-message"]);
 // `--auto-pr` on the invocation is the existing, documented authorization for the whole delivery tail.
 export const IMPLIED_BY_AUTO_PR = Object.freeze(["local-commit", "branch-push", "pr-open"]);
+
+import { decide } from "./permission-policy.mjs";
 
 const LOCAL_HOST = /^(?:localhost|127\.\d+\.\d+\.\d+|\[?::1\]?|0\.0\.0\.0|[a-z0-9-]+\.localhost)(?::\d+)?$/i;
 const DEFAULT_BRANCHES = new Set(["main", "master"]);
@@ -35,24 +37,31 @@ export function classifyAction(command, { branchOf = () => null } = {}) {
     const git = tokens.findIndex((token) => /(?:^|[\\/])git(?:\.exe)?$/i.test(token));
     if (git !== -1) {
       let index = git + 1;
+      let directory = null;
       // Global options that take a value consume the next token, so `git -c k=v push` is still a push.
-      while (index < tokens.length && tokens[index].startsWith("-")) index += ["-C", "-c", "--git-dir", "--work-tree", "--namespace"].includes(tokens[index]) ? 2 : 1;
+      while (index < tokens.length && tokens[index].startsWith("-")) {
+        if (tokens[index] === "-C") directory = tokens[index + 1] ?? null;
+        index += ["-C", "-c", "--git-dir", "--work-tree", "--namespace"].includes(tokens[index]) ? 2 : 1;
+      }
       const sub = tokens[index];
       const rest = tokens.slice(index + 1);
       if (["commit", "cherry-pick", "revert"].includes(sub)) add("local-commit", `git ${sub}`);
       if (sub === "push" && !rest.some((token) => token === "--delete" || token === "-d" || token === "--dry-run" || token === "-n")) {
         const positional = rest.filter((token) => !token.startsWith("-"));
         const refspecs = positional.slice(1).map((spec) => spec.replace(/^\+/, "").replace(/^refs\/heads\//, ""));
-        const targets = refspecs.map((spec) => (spec.includes(":") ? spec.slice(spec.indexOf(":") + 1) : spec));
-        if (!targets.length) targets.push(branchOf());
+        const targets = refspecs.map((spec) => (spec.includes(":") ? spec.slice(spec.indexOf(":") + 1) : spec).replace(/^refs\/heads\//, ""));
+        const tagsOnly = rest.includes("--tags") && !refspecs.length;
+        if (!targets.length && !tagsOnly) targets.push(branchOf(directory));
         const onDefault = rest.includes("--all") || rest.includes("--mirror") || targets.some((name) => DEFAULT_BRANCHES.has(name));
-        if (onDefault) add("default-branch-push", "push that lands on a default branch");
-        else if (!(rest.includes("--tags") && !refspecs.length)) add("branch-push", `git push to ${targets.filter(Boolean).join(", ") || "the current branch's remote"}`);
+        if (onDefault) add("default-branch-push", rest.includes("--all") || rest.includes("--mirror") ? "pushing every branch, which can land work on the default branch without a pull request" : `this pushes directly to '${targets.find((name) => DEFAULT_BRANCHES.has(name)) ?? "the default branch"}' instead of landing through a pull request`);
+        else if (!tagsOnly) add("branch-push", `git push to ${targets.filter(Boolean).join(", ") || "the current branch's remote"}`);
       }
     }
     if (/\bgh\s+pr\s+(?:create|new)\b/i.test(segment)) add("pr-open", "gh pr create");
     if (/\bgh\s+pr\s+merge\b/i.test(segment) || /\bgh\s+api\b[^\n]*\/merge\b/i.test(segment)) add("pr-merge", "merging a pull request");
-    if (/\bgh\s+api\b[^\n]*(?:\s-[fF]\b|--(?:field|raw-field|input)\b|\bgraphql\b)|\bgh\s+(?:workflow\s+run|secret\s+set|issue\s+(?:comment|edit|create|close)|pr\s+(?:comment|edit|review|close))\b/i.test(segment)) add("network-send", "gh write to a third-party service");
+    if (/\bgh\s+pr\s+(?:comment|edit|review|close|ready|reopen)\b/i.test(segment)) add("pr-update", "updating a pull request");
+    if (/\bgh\s+issue\s+(?:comment|edit|create|close|reopen)\b/i.test(segment)) add("work-item-update", "updating a work item");
+    if (/\bgh\s+api\b[^\n]*(?:\s-[fF]\b|--(?:field|raw-field|input)\b|\bgraphql\b)|\bgh\s+(?:workflow\s+run|secret\s+set)\b/i.test(segment)) add("network-send", "gh write to a third-party service");
     if (/\bgh\s+(?:release\s+(?:create|upload|delete)|api\b[^\n]*(?:-X|--method)\s*['"]?(?:POST|PUT|PATCH|DELETE))/i.test(segment)) add("network-send", "gh write to a third-party service");
 
     if (/\b(?:npm|pnpm|yarn|bun|lerna|changeset)\b[^\n]*\bpublish\b|\bpoetry\s+publish\b|\bmvn\s+deploy\b|\bdotnet\s+nuget\s+push\b|\btwine\s+upload\b|\bcargo\s+publish\b|\bgem\s+push\b|\bdocker\s+push\b|\bnuget\s+push\b/i.test(segment)) {
@@ -85,18 +94,7 @@ export function isAuthorized(contract, category) {
   return contract.authorizedActions.some((grant) => grant.action === category && USER_SOURCES.includes(grant.source));
 }
 
-// Returns null when the contract already covers every action, else the first reason to ask the user.
-export function decideAuthorization(actions, contract) {
-  for (const { category, detail } of actions) {
-    if (NEVER_GRANTABLE.includes(category)) {
-      return { category, reason: `${detail} (${category}) is never pre-authorized by a task contract; approve it explicitly if you want it` };
-    }
-    if (GRANTABLE.includes(category) && !isAuthorized(contract, category)) {
-      return {
-        category,
-        reason: `${detail} (${category}) is not authorized in the task contract; grant it with task-contract.mjs authorize ${category} --source user-message once you have approved it`,
-      };
-    }
-  }
-  return null;
+// Compatibility wrapper: the decision itself lives in permission-policy.mjs (one policy for every caller).
+export function decideAuthorization(actions, contract, mode = "supervised") {
+  return decide({ mode, actions, contract, active: true });
 }

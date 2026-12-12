@@ -13,9 +13,17 @@ All optional, in `.claude/deliveryiq.json` (validated and bounded by `scaffold-r
   "exploration":  { "maxFiles": 40, "maxSearches": 60 },
   "loops":        { "identicalAttemptLimit": 3, "correctionLimit": 3, "driftLimit": 3 },
   "checkpoint":   { "keep": 5, "retainDays": 30 },
-  "autonomy":     { "planApproval": "auto", "highRiskPaths": ["src/billing/**"] }
+  "autonomy":     { "planApproval": "auto", "highRiskPaths": ["src/billing/**"], "permissionMode": "autonomous" }
 }
 ```
+
+`autonomy.permissionMode` only tightens; leaving it out keeps the default, `autonomous` (`auto` is accepted as an alias). The user chooses the mode in their own settings (`~/.claude/settings.json`; `.claude/settings.local.json` for one repository); nothing needs setting for autonomous delivery. To opt into a stricter mode:
+
+```json
+{ "env": { "DELIVERYIQ_PERMISSION_MODE": "supervised" } }
+```
+
+Modes: `autonomous` (routine delivery runs without DeliveryIQ prompts), `supervised` (pushes, PRs and sends need a grant), `strict` (every mutation asks), `unrestricted` (DeliveryIQ never asks; its denials and Claude Code's own rules still apply). The decision matrix is in [task contract](task-contract.md#autonomy-boundaries-permission-modes-and-standing-authorization).
 
 The keys DeliveryIQ uses while delivering (`provider`, `routing`, `qualityGates`, `heavyJobs`, `ci`, `models`) are in the [repository adapter](repository-adapter.md). `batch` and `worktrees` are in [batch delivery](batch-delivery.md#configuration).
 
@@ -33,4 +41,5 @@ See the CLI pipeline and hooks guides in the documentation website.
 - **Plugin users:** update the plugin; `hooks/hooks.json` is the single source and Claude Code loads it, so hooks cannot duplicate. Run `/reload-plugins`. No data migration: every new file is created on first use, `state.json` is unchanged apart from an optional `skipReason`, and a repository without a contract behaves as in 0.6.
 - **Settings-level install** (plugin cannot be enabled): `node scripts/install-hooks.mjs install [--settings <file>]`. It replaces DeliveryIQ-owned entries by script name, preserves every other setting and hook, is a no-op when repeated, and saves `<file>.deliveryiq-backup` once. Do not combine it with the enabled plugin. Re-run after updating to refresh paths.
 - **Roll back:** `install-hooks.mjs remove` (or restore the backup); for the plugin, pin the previous version. Delete `.claude/deliveryiq/contract.json`, `verification/`, `checkpoint*` to forget task state; config keys can simply be removed.
-- **Breaking change:** with an active contract, `approve --auto` and the guard's contract-aware asks apply, and `deliver` no longer waits for a human at plan approval unless the risk tier or `autonomy.planApproval: "human"` requires it. Without a contract the human approval gate is unchanged.
+- **0.10 behavior change:** the default permission mode is `autonomous`: commits, feature-branch pushes, PR and work-item updates no longer ask, and a critical (not irreversible) plan is approved after an independent review instead of by a person. Set `DELIVERYIQ_PERMISSION_MODE=supervised` for the 0.9 behavior. Update the plugin, then restart Claude Code (hooks load at session start).
+- **Breaking change (0.7):** with an active contract, `approve --auto` and the guard's contract-aware asks apply, and `deliver` no longer waits for a human at plan approval unless the risk tier or `autonomy.planApproval: "human"` requires it. Without a contract the human approval gate is unchanged.

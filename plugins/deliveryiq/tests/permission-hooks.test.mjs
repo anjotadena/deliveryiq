@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { evaluateWrite } from "../scripts/completion-guard.mjs";
 import { runHook } from "../scripts/hook-guard.mjs";
 import { analyzeCommand, grantIntent } from "../scripts/lib/command-intent.mjs";
+import { resolveMode } from "../scripts/lib/permission-policy.mjs";
 import { initContract } from "../scripts/task-contract.mjs";
-import { cleanup, makeRepo } from "./task-fixture.mjs";
+import { cleanup, makeRepo, withMode } from "./task-fixture.mjs";
 
 const task = { outcome: "Document the authorization flow", scenario: "A reader learns how grants work", criteria: [{ id: "AC1", text: "Docs explain grants", checks: ["docs"] }], likelyFiles: ["website/docs/authorization.md"] };
 
@@ -44,7 +46,7 @@ test("original scenario: a Python script editing docs about authorization does n
   assert.equal((await decide(DOCS_SCRIPT, root)).permissionDecision, "none");
   // The same text written through a data heredoc, or carried in a PR body, is data too.
   assert.equal((await decide(`cat > website/docs/grants.md <<'EOF'\nUse task-contract.mjs authorize, then git reset --hard is never needed.\nEOF`, root)).permissionDecision, "none");
-  assert.equal((await decide(`gh pr create --title docs --body "$(cat <<'EOF'\nExplains task-contract.mjs authorize and --auto-pr.\nEOF\n)"`, root, "Bash")).permissionDecision, "ask", "opening a PR is still an external action the contract did not authorize");
+  assert.equal((await decide(`gh pr create --title docs --body "$(cat <<'EOF'\nExplains task-contract.mjs authorize and --auto-pr.\nEOF\n)"`, root, "Bash")).permissionDecision, "none", "opening the PR is routine in autonomous mode");
 }));
 
 test("native edits to docs, application source and authorization test fixtures do not prompt", withContract(async (root) => {
@@ -122,3 +124,51 @@ test("command analysis separates executed text from data", () => {
   assert.equal(grantIntent(unknown)?.certain, false, "an unknown consumer keeps the check");
   assert.equal(grantIntent(analyzeCommand("git commit -m 'docs: explain task-contract.mjs authorize'")), null);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Permission modes
+
+test("the mode is the user's choice, tightened but never loosened by the repository", () => {
+  const root = makeRepo();
+  try {
+    assert.deepEqual(resolveMode(root, {}), { mode: "autonomous", source: "default" });
+    assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "supervised" }).mode, "supervised");
+    assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "yolo" }).mode, "autonomous", "an unknown mode is ignored");
+    assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "auto" }).mode, "autonomous", "auto is an alias");
+    mkdirSync(join(root, ".claude"), { recursive: true });
+    writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, autonomy: { permissionMode: "unrestricted" } }));
+    assert.equal(resolveMode(root, {}).mode, "autonomous", "the adapter cannot loosen");
+    writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, autonomy: { permissionMode: "strict" } }));
+    assert.equal(resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "unrestricted" }).mode, "strict", "the adapter tightens the user's choice");
+    writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1 }));
+    writeFileSync(join(root, ".claude", "settings.json"), JSON.stringify({ env: { DELIVERYIQ_PERMISSION_MODE: "unrestricted" } }));
+    const fromRepository = resolveMode(root, { DELIVERYIQ_PERMISSION_MODE: "unrestricted" });
+    assert.equal(fromRepository.mode, "autonomous", "shared project settings cannot select unrestricted");
+    assert.match(fromRepository.ignored, /cannot loosen/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("unrestricted mode never asks, and still denies destructive commands and forged records", () => withMode("unrestricted", withContract(async (root) => {
+  for (const command of ["kubectl apply -f deploy.yaml", "gh pr merge 5", "node scripts/task-contract.mjs authorize package-publish --source user-message", "git push origin main"]) {
+    assert.equal((await decide(command, root)).permissionDecision, "none", command);
+  }
+  assert.equal((await decide("git reset --hard", root)).permissionDecision, "deny");
+  assert.equal((await decide("echo {} > .claude/deliveryiq/contract.json", root)).permissionDecision, "deny");
+})));
+
+test("strict mode asks before mutations and stays silent for reads", () => withMode("strict", withContract(async (root) => {
+  assert.equal(edit(join(root, "src", "a.mjs"), root), "ask");
+  for (const command of ["git status && git diff --stat", "cat README.md | grep x", "gh pr view 3 --json state"]) assert.equal((await decide(command, root)).permissionDecision, "none", command);
+  for (const command of ["npm test", "git commit -m x", "echo hi > notes.txt"]) assert.equal((await decide(command, root)).permissionDecision, "ask", command);
+})));
+
+test("autonomous mode gates a critical plan with an independent review instead of a person; irreversible work still needs one", withContract(async (root) => {
+  const critical = initContract({ ...task, force: true, outcome: "Rotate how session tokens are signed", likelyFiles: ["src/auth/sign.mjs"] }, root);
+  assert.equal(critical.risk.tier, "high");
+  assert.deepEqual([critical.gates.planApproval, critical.gates.planReview, critical.gates.diffReview], ["auto", "independent", "independent"]);
+  assert.equal(critical.permission.mode, "autonomous", "the contract records the mode every agent inherits");
+  const destructive = initContract({ ...task, force: true, outcome: "Drop column legacy_code from invoices" }, root);
+  assert.equal(destructive.gates.planApproval, "human");
+}));
