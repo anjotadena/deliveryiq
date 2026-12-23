@@ -7,8 +7,11 @@
 // stated reason (hotfix, hard rollback, high risk beside unrelated work, deploy target, review size).
 
 import { prefixesOverlap } from "./glob-match.mjs";
+import { WORK_ITEM_REF } from "./issue-tree.mjs";
 
-export const MODES = ["adaptive", "batch", "single", "hotfix"];
+// `parent`: one parent issue and its sub-issues are one delivery unit, so exactly one pull request. What would
+// split the work in another mode is recorded as a concern for the reviewer and the user, never as a split.
+export const MODES = ["adaptive", "batch", "single", "hotfix", "parent"];
 export const EFFORT = { small: 1, medium: 3, large: 8 };
 export const DEFAULT_SETTINGS = Object.freeze({
   mode: "adaptive",
@@ -73,6 +76,10 @@ export function normalizeTasks(input, { classify, estimate = () => null } = {}) 
       constraints: list(raw.constraints, 400).slice(0, 12),
       decisions: list(raw.decisions, 400).slice(0, 12),
       checks: list(raw.checks, 200).slice(0, 12),
+      // Traceability to the work item, e.g. "#171", "owner/repo#171" or "AB#171"; `closes: false` keeps it open after merge.
+      source: WORK_ITEM_REF.test(text(raw.source, 160)) ? text(raw.source, 160) : null,
+      closes: raw.closes !== false,
+      partOf: list(raw.partOf, 160).slice(0, 6),
       risk: risk.tier,
       riskReasons: risk.reasons,
       security: risk.security === true,
@@ -129,6 +136,7 @@ const tierOf = (tasks) => ["high", "medium", "low"].find((tier) => tasks.some((t
 function partition(tasks, settings) {
   if (settings.mode === "single") return tasks.map((task) => ({ tasks: [task], reasons: ["single mode: one task per pull request"] }));
   if (settings.mode === "hotfix") return groupsOf(tasks, (a, b) => depends(a, b)).map((group) => ({ tasks: group, reasons: ["hotfix mode: one urgent fix with what it needs, nothing beside it"], urgent: true }));
+  if (settings.mode === "parent") return [{ tasks, reasons: ["parent mode: the parent issue and its sub-issues are one pull request"], concerns: parentConcerns(tasks) }];
 
   const result = [];
   let rest = tasks;
@@ -174,9 +182,26 @@ function partition(tasks, settings) {
   return result;
 }
 
+// What adaptive mode would have split off. In parent mode these stay in the one pull request and are shown in the
+// plan and to the reviewer, so a scope decision is the user's, not the planner's.
+function parentConcerns(tasks) {
+  const concerns = [];
+  for (const task of tasks) {
+    if (task.urgent) concerns.push(`${task.id} is urgent: it waits for the whole parent unless the user ships it separately`);
+    if (task.isolate) concerns.push(`${task.id} asks to ship alone (${task.isolate})`);
+    if (task.rollback === "hard") concerns.push(`${task.id} is hard to roll back${task.breaking ? " (breaking)" : ""}: reverting the parent reverts it too`);
+  }
+  const targets = [...new Set(tasks.map((task) => task.deployTarget).filter(Boolean))];
+  if (targets.length > 1) concerns.push(`deploys to ${targets.join(", ")} from one pull request`);
+  if (tasks.some((task) => task.risk === "high") && tasks.some((task) => task.risk !== "high")) concerns.push(`high-risk work (${tasks.filter((task) => task.risk === "high").map((task) => task.id).join(", ")}) is reviewed together with lower-risk work`);
+  return concerns;
+}
+
 // Too large to review or to roll back as one change: cut along dependency order, keeping related tasks together.
 function split(batch, settings) {
   if (fits(batch.tasks, settings)) return [batch];
+  // One parent, one pull request: an oversized parent is flagged for a scope decision, never cut silently.
+  if (settings.mode === "parent") return [batch];
   const groups = groupsOf(batch.tasks, (a, b) => depends(a, b) || (a.domain && a.domain === b.domain));
   const rank = new Map(groups.flatMap((group, index) => group.map((task) => [task.id, index])));
   const parts = [];
@@ -255,7 +280,7 @@ export function planBatches(tasks, settings) {
   const ordered = topological(nodes, { rank: (node) => (node.batch.urgent ? 0 : 1) });
   const name = new Map(ordered.map((node, index) => [node.id, `B${index + 1}`]));
   return ordered.map((node, index) => {
-    const { tasks: members, reasons } = node.batch;
+    const { tasks: members, reasons, concerns = [] } = node.batch;
     const dependsOn = node.dependsOn.map((id) => name.get(id));
     // Two open branches editing the same files would conflict, so the later one builds on the earlier one.
     const stacksOn = ordered.slice(0, index).filter((other) => !node.dependsOn.includes(other.id) && overlap(members.flatMap((task) => task.paths), other.batch.tasks.flatMap((task) => task.paths))).map((other) => name.get(other.id));
@@ -268,6 +293,7 @@ export function planBatches(tasks, settings) {
       dependsOn,
       stacksOn,
       reasons,
+      ...(concerns.length ? { concerns } : {}),
       risk: tierOf(members),
       effort: effortOf(members),
       oversized: !fits(members, settings),

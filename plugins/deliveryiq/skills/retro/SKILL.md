@@ -23,4 +23,10 @@ Measure:
 - unnecessary tool calls/context load and avoidable serialization;
 - security denials and human intervention points.
 
-Return `Keep`, `Improve`, `Add`, and `Remove` sections. Every improvement must name its evidence, expected benefit, owner/location, and verification method. Do not automatically modify global skills, repository rules, CI, or policy; propose changes for approval.
+Return `Keep`, `Improve`, `Add`, and `Remove` sections. Every improvement must name:
+- its layer (harness, loop, spec or graph, diagnosed in that order);
+- its evidence and expected benefit;
+- its owner and location;
+- its verification method.
+
+Propose a permanent rule or check only when its evidence shows recurrence or significant risk. Prefer replacing an obsolete rule to adding one. Do not automatically modify global skills, repository rules, CI, or policy; propose changes for approval.

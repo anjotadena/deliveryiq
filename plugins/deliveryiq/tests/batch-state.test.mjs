@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { abortPlan, claim, createPlan, deferTask, finishTask, integrate, loadPlan, markDelivered, markLanded, metrics, nextStep, prBody, release, resolvePartial, retryTask, reviewPlan, startBatch } from "../scripts/batch-state.mjs";
+import { abortPlan, claim, createPlan, deferTask, finishTask, integrate, loadPlan, markDelivered, markLanded, metrics, nextStep, planStatus, prBody, release, resolvePartial, retryTask, reviewPlan, startBatch } from "../scripts/batch-state.mjs";
 import { evaluateWrite } from "../scripts/completion-guard.mjs";
 import { openLedgers } from "../scripts/hook-stop-gate.mjs";
 import { codeRoot, findRoot } from "../scripts/lib/task-store.mjs";
@@ -713,6 +713,108 @@ test("a dependent batch never starts from local commits that were not pushed", (
     const second = startBatch(root, "B2");
     assert.ok(existsSync(join(second.workspace, "src", "A", "x.mjs")));
     assert.equal(existsSync(join(second.workspace, "private.txt")), false);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("parent mode: one integration branch, task branches, traceable closing references, one pull request, landed", (t) => {
+  const root = repo();
+  try {
+    const parent = { ref: "#257", title: "Budgeting", alreadyCompleted: [{ ref: "#171", title: "Dashboard", status: "completed" }] };
+    const tasks = [task("258", { source: "#258", effort: "medium" }), task("259", { source: "#259", effort: "medium" }), task("260", { source: "#260", dependsOn: ["258"] })];
+    assert.throws(() => createPlan(root, { goal: "x", tasks }, { mode: "parent" }), /Parent mode needs "parent"/);
+    assert.throws(() => createPlan(root, { goal: "x", tasks }, { branch: "feature/x" }), /--mode parent only/);
+    const summary = createPlan(root, { goal: "#257 Budgeting", parent, tasks }, { mode: "parent" });
+    assert.equal(summary.pullRequests, 1);
+    assert.deepEqual(summary.stages, { "#258": "ready", "#259": "ready", "#260": "pending" });
+    const { workspace, branch } = startBatch(root, "B1");
+    assert.equal(branch, "feature/issue-257");
+
+    const step = nextStep(root);
+    const parallel = step.assignments.length > 1;
+    t.diagnostic(parallel ? "sub-issues ran in parallel worktrees" : `sequential: ${step.note ?? "one assignment"}`);
+    const units = step.assignments.map((item) => claim(root, item.id));
+    const of = (id) => units.find((unit) => unit.tasks.includes(id));
+    if (parallel) assert.match(git(of("259").workspace, "symbolic-ref", "--short", "HEAD"), /^task\/257-259$/);
+    assert.equal(planStatus(root).stages["#258"], "implementing");
+    commit(of("258").workspace, "src/258/x.mjs");
+    finishTask(root, "258", done());
+    if (of("259")) {
+      commit(of("259").workspace, "src/259/x.mjs");
+      finishTask(root, "259", done());
+    }
+    for (let guard = 0; guard < 6; guard += 1) {
+      const next = nextStep(root);
+      if (next.action === "integrate") next.assignments.forEach((id) => integrate(root, id));
+      else if (next.action === "run") {
+        for (const item of next.assignments) {
+          const unit = claim(root, item.id);
+          for (const id of unit.tasks) {
+            commit(unit.workspace, `src/${id}/x.mjs`);
+            finishTask(root, id, done());
+          }
+        }
+      } else break;
+    }
+    const validate = nextStep(root);
+    assert.equal(validate.action, "validate", JSON.stringify(validate));
+    const state = loadPlan(root);
+    assert.deepEqual(new Set(Object.values(planStatus(root).stages)), new Set(["integrated"]));
+
+    const body = prBody(root, "B1");
+    for (const line of ["Closes #258", "Closes #259", "Closes #260", "Closes #257"]) assert.ok(body.includes(line), line);
+    assert.match(body, /#171 \| Dashboard \| completed before this delivery/);
+    markDelivered(root, "B1", { pr: "https://example.test/o/r/pull/7" });
+    markDelivered(root, "B1", { pr: "#7" }); // the same pull request again after a fix
+    assert.throws(() => markDelivered(root, "B1", { pr: "8" }), /already has pull request/);
+    git(root, "merge", "-q", "--no-ff", "-m", "Merge #7", branch);
+    const landed = markLanded(root, "B1");
+    assert.deepEqual(landed.closeIssues.sort(), ["#257", "#258", "#259", "#260"]);
+    assert.match(landed.how, /never close or resolve one yourself/, "DeliveryIQ reports open issues; it does not close them");
+    assert.deepEqual(new Set(Object.values(planStatus(root).stages)), new Set(["delivered"]));
+    assert.equal(state.parent.branch, "feature/issue-257");
+    assert.ok(workspace);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("parent mode: an unfinished sub-issue keeps the parent open, and capacity is checked before planning", () => {
+  const root = repo();
+  try {
+    const parent = { ref: "o/r#300", title: "Parent" };
+    assert.throws(() => createPlan(root, { parent, tasks: [task("1", { criteria: Array.from({ length: 51 }, (_, index) => `c${index}`) })] }, { mode: "parent" }), /contract holds 50/);
+    const { workspace } = (createPlan(root, { parent, tasks: [task("301", { source: "o/r#301" }), task("302", { source: "o/r#302" })] }, { mode: "parent", branch: "epic/300" }), startBatch(root, "B1"));
+    assert.equal(loadPlan(root).batches[0].branch, "epic/300");
+    claim(root, nextStep(root).assignments[0].id);
+    commit(workspace, "src/301/x.mjs");
+    finishTask(root, "301", done());
+    finishTask(root, "302", { status: "blocked", summary: "needs a product decision", category: "requirements", signature: "r:decision" });
+    const body = prBody(root, "B1");
+    assert.match(body, /Closes o\/r#301/);
+    assert.match(body, /Part of o\/r#300/);
+    assert.doesNotMatch(body, /Closes o\/r#300|Closes o\/r#302/);
+    assert.match(body, /Refs o\/r#302/);
+    assert.doesNotMatch(body, /Fixes/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("parent mode with Azure DevOps work items references AB# and uses the Azure Boards keyword", () => {
+  const root = repo();
+  try {
+    createPlan(root, { parent: { ref: "AB#10", title: "Epic" }, tasks: [task("AB-13", { source: "AB#13" })] }, { mode: "parent" });
+    const { workspace, branch } = startBatch(root, "B1");
+    assert.equal(branch, "feature/issue-10");
+    claim(root, nextStep(root).assignments[0].id);
+    commit(workspace, "src/AB-13/x.mjs");
+    finishTask(root, "AB-13", done());
+    const body = prBody(root, "B1");
+    assert.match(body, /Fixes AB#13/);
+    assert.match(body, /Fixes AB#10/);
+    assert.doesNotMatch(body, /Closes AB#/);
   } finally {
     cleanup(root);
   }

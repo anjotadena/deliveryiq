@@ -13,7 +13,7 @@ Executes the issue-to-PR delivery workflow, for one task or for several planned 
 ## Syntax
 
 ```text
-/deliveryiq:deliver <goal|owner/repo#issue ...> [--mode adaptive|batch|single|hotfix] [--scope <domain>] [--auto-pr]
+/deliveryiq:deliver <goal|owner/repo#issue ...> [--mode adaptive|batch|single|hotfix|parent] [--scope <domain>] [--auto-pr]
 ```
 
 ## Arguments
@@ -24,7 +24,7 @@ Executes the issue-to-PR delivery workflow, for one task or for several planned 
 
 | Flag | Effect |
 | --- | --- |
-| `--mode <mode>` | How several tasks are grouped: `adaptive` (default), `batch`, `single` or `hotfix`. |
+| `--mode <mode>` | How several tasks are grouped: `adaptive` (default), `batch`, `single`, `hotfix`, or `parent` (one parent issue and all its sub-issues in exactly one pull request). An issue with sub-issues selects `parent` by itself. |
 | `--scope <domain>` | Deliver only the tasks of one area; the others are reported as out of scope. |
 | `--auto-pr` | In `supervised` or `strict` [permission mode](/hooks/pre-tool-use#permission-modes), grants local commits, the branch push and PR creation for this task, so they need no confirmation (the default `autonomous` mode needs no grant for them). Every other gate (plan approval where required, tests, verification, review) still applies. A [standing authorization](/concepts/delivery-profiles#standing-authorization) can cover the same operations for a whole repository or batch. |
 
@@ -87,6 +87,12 @@ A completed pull request whose evidence satisfies every node's contract, plus a 
 ```text
 /deliveryiq:deliver #140 #142 #147 --mode batch --scope leave
 ```
+
+```text
+/deliveryiq:deliver owner/repository#257 --mode parent
+```
+
+The parent, its nested sub-issues and their open work become one plan and one pull request. See [Parent issues: one pull request](/usage/batch-delivery#parent-issues-one-pull-request).
 
 ## Common errors
 

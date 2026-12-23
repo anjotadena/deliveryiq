@@ -20,6 +20,7 @@ import { redactDeep } from "./handoff-state.mjs";
 import { authorizes, resolveMode } from "./lib/permission-policy.mjs";
 import { CONTRACT_CAPACITY, DEFAULT_SETTINGS, MODES, asGlobs, canRunBeside, normalizeTasks, planBatches } from "./lib/batch-plan.mjs";
 import { sessionUsage } from "./lib/batch-metrics.mjs";
+import { WORK_ITEM_REF, normalizeTree, parentPlan } from "./lib/issue-tree.mjs";
 import { routeTask } from "./lib/domains.mjs";
 import { matchesAny } from "./lib/glob-match.mjs";
 import { findRoot, loadConfig, loadContract, now, paths, readJson, withLock, writeJsonAtomic } from "./lib/task-store.mjs";
@@ -51,7 +52,7 @@ export function batchSettings(root) {
   const settings = { ...DEFAULT_SETTINGS };
   for (const key of Object.keys(settings)) {
     const value = config[key];
-    if (typeof settings[key] === "number" ? Number.isInteger(value) && value > 0 : key === "mode" ? MODES.includes(value) && value !== "hotfix" : ["worktree", "checkout"].includes(value)) settings[key] = value;
+    if (typeof settings[key] === "number" ? Number.isInteger(value) && value > 0 : key === "mode" ? MODES.includes(value) && !["hotfix", "parent"].includes(value) : ["worktree", "checkout"].includes(value)) settings[key] = value;
   }
   settings.hardContextTokens = Math.max(settings.softContextTokens, settings.hardContextTokens);
   return settings;
@@ -138,12 +139,34 @@ function contextEstimator(root) {
   };
 }
 
-export function createPlan(root, input, { mode, scope = null, base = null, force = false } = {}) {
+const REF = WORK_ITEM_REF;
+const BRANCH = /^(?!-)(?!.*\.\.)(?!.*\/\/)[\w./-]{1,120}(?<![./])$/;
+const refList = (value) => (Array.isArray(value) ? value : []).filter((item) => REF.test(clip(item?.ref, 160))).slice(0, 100).map((item) => ({ ref: clip(item.ref, 160), title: clip(item.title, 160), status: clip(item.status, 40) || null, reason: clip(item.reason, 200) || null }));
+
+// The parent of a parent-mode delivery: its reference, and what the hierarchy holds besides this plan's tasks.
+function parentOf(input, branch) {
+  const parent = input?.parent;
+  const ref = clip(parent?.ref, 160);
+  if (!REF.test(ref)) throw new Error('Parent mode needs "parent": { "ref": "#257", "owner/repo#257" or "AB#257", "title": "..." } in the plan (batch-state.mjs tree prints it).');
+  if (branch && !BRANCH.test(branch)) throw new Error("--branch must be a plain branch name.");
+  return {
+    ref, title: clip(parent.title, 160), url: clip(parent.url, 300) || null, repository: clip(parent.repository, 140) || null,
+    number: Number(ref.split("#")[1]),
+    branch: branch ?? `feature/issue-${ref.split("#")[1]}`,
+    // `tree` prints these beside `parent`; accept them inside it too.
+    alreadyCompleted: refList(input.alreadyCompleted ?? parent.alreadyCompleted),
+    notIncluded: refList(input.notIncluded ?? parent.notIncluded),
+  };
+}
+
+export function createPlan(root, input, { mode, scope = null, base = null, force = false, branch = null } = {}) {
   const settings = batchSettings(root);
   if (mode !== undefined && mode !== null) {
     if (!MODES.includes(mode)) throw new Error(`--mode must be ${MODES.join(", ")}.`);
     settings.mode = mode;
   }
+  const parent = settings.mode === "parent" ? parentOf(input, branch) : null;
+  if (branch && !parent) throw new Error("--branch applies to --mode parent only; other modes name their branches.");
   const existing = loadPlan(root);
   if (existing?.status === "active" && !force) throw new Error(`Delivery plan ${existing.planId} is still active. Continue it with \`next\`, or end it with \`abort --reason\`.`);
   const highRiskPaths = loadConfig(root).autonomy?.highRiskPaths ?? [];
@@ -162,6 +185,11 @@ export function createPlan(root, input, { mode, scope = null, base = null, force
     outOfScope = tasks.filter((task) => !inScope.has(task.id)).map(({ id, title }) => ({ id, title }));
     tasks = tasks.filter((task) => inScope.has(task.id)).map((task) => ({ ...task, relatedTo: task.relatedTo.filter((id) => inScope.has(id)) }));
   }
+  if (parent) {
+    // One contract holds the whole parent; a parent above its capacity would lose criteria silently.
+    const criteria = tasks.reduce((sum, task) => sum + task.criteria.length, 0);
+    if (criteria > CONTRACT_CAPACITY) throw new Error(`Parent ${parent.ref} has ${criteria} acceptance criteria; one pull request's contract holds ${CONTRACT_CAPACITY}. Ask the user to narrow the parent (--scope, or leave sub-issues out with a reason) before planning.`);
+  }
   const baseName = base ?? defaultBase(root) ?? git(root, ["symbolic-ref", "--short", "-q", "HEAD"], { allowFailure: true });
   if (!baseName) throw new Error("Cannot tell which branch to build on; pass --base <branch>.");
   const ref = rankedBaseRefs(root, baseName)[0];
@@ -174,11 +202,12 @@ export function createPlan(root, input, { mode, scope = null, base = null, force
     goal: clip(input?.goal, 600) || null,
     mode: settings.mode,
     scope,
+    ...(parent ? { parent } : {}),
     settings,
     base: baseName.replace(/^origin\//, ""),
     baseSha: git(root, ["rev-parse", ref]),
     tasks: tasks.map((task) => ({ ...task, status: "pending", attempts: 0, commits: [], changedFiles: [], handoff: null, failures: [] })),
-    batches: planBatches(tasks, settings),
+    batches: planBatches(tasks, settings).map((batch) => (parent ? { ...batch, title: clip(`${parent.ref} ${parent.title}`, 160), branch: parent.branch } : batch)),
     outOfScope,
     sessions: process.env.CLAUDE_CODE_SESSION_ID ? [process.env.CLAUDE_CODE_SESSION_ID] : [],
     createdAt: now(),
@@ -199,11 +228,33 @@ export function createPlan(root, input, { mode, scope = null, base = null, force
 function warningsFor(state) {
   const warnings = [];
   for (const batch of state.batches) {
-    if (batch.oversized) warnings.push(`${batch.id} is above the review budget even on its own: split ${batch.taskIds.join(", ")} into smaller tasks if it can be`);
+    if (batch.oversized && state.parent) warnings.push(`${state.parent.ref} is above the review budget (${batch.effort} of ${state.settings.reviewBudget} points) as one pull request: ask the user to accept one large pull request or narrow the parent; do not split it on your own`);
+    else if (batch.oversized) warnings.push(`${batch.id} is above the review budget even on its own: split ${batch.taskIds.join(", ")} into smaller tasks if it can be`);
     for (const unit of batch.units) if (unit.estimatedTokens > state.settings.hardContextTokens) warnings.push(`${unit.id} covers about ${Math.round(unit.estimatedTokens / 1000)}k tokens of source (estimate from file sizes): narrow its paths or split it`);
   }
   for (const task of state.tasks) if (!task.paths.length) warnings.push(`${task.id} lists no paths, so it cannot run beside another task`);
   return warnings;
+}
+
+/**
+ * A task's delivery stage, derived from state other commands already own (nothing extra is stored):
+ * pending → ready → implementing → verified → integrated → delivered, or blocked / deferred.
+ * Verified: its handoff passed `finish` (criteria met, checks recorded). Integrated: its commits are on the batch
+ * branch. Delivered: the batch's pull request merged (`landed`), not merely opened.
+ */
+export function stageOf(state, task) {
+  if (["blocked", "deferred"].includes(task.status)) return task.status;
+  const batch = state.batches.find((item) => item.taskIds.includes(task.id));
+  const unit = batch?.units.find((item) => item.taskIds.includes(task.id));
+  if (task.status === "completed") return batch?.status === "landed" ? "delivered" : unit?.status === "finished" || unit?.status === "conflict" ? "verified" : "integrated";
+  if (unit?.status === "running" && unit.remaining?.includes(task.id)) return "implementing";
+  // A failed attempt with budget left is ready again; one that exhausted it is `blocked` (above).
+  return task.dependsOn.every((id) => taskOf(state, id).status === "completed") ? "ready" : "pending";
+}
+
+export function planStatus(root) {
+  const state = loadPlan(root);
+  return state ? summarize(root, state) : { status: "none" };
 }
 
 function summarize(root, state) {
@@ -211,11 +262,13 @@ function summarize(root, state) {
     planId: state.planId,
     status: state.status,
     mode: state.mode,
+    ...(state.parent ? { parent: { ref: state.parent.ref, title: state.parent.title, branch: state.parent.branch, ...closingRefs(state) } } : {}),
     base: state.base,
+    stages: Object.fromEntries(state.tasks.map((task) => [task.source ?? task.id, stageOf(state, task)])),
     tasks: state.tasks.length,
     pullRequests: state.batches.length,
     batches: state.batches.map((batch) => ({
-      id: batch.id, title: batch.title, status: batch.status, risk: batch.risk, why: batch.reasons, ...(batch.dependsOn.length ? { dependsOn: batch.dependsOn } : {}), ...(batch.stacksOn.length ? { stacksOn: batch.stacksOn } : {}), ...(batch.branch ? { branch: batch.branch } : {}), ...(batch.pr ? { pr: batch.pr } : {}),
+      id: batch.id, title: batch.title, status: batch.status, risk: batch.risk, why: batch.reasons, ...(batch.concerns?.length ? { concerns: batch.concerns } : {}), ...(batch.dependsOn.length ? { dependsOn: batch.dependsOn } : {}), ...(batch.stacksOn.length ? { stacksOn: batch.stacksOn } : {}), ...(batch.branch ? { branch: batch.branch } : {}), ...(batch.pr ? { pr: batch.pr } : {}),
       assignments: batch.units.map((unit) => `${unit.id}: ${unit.taskIds.map((id) => `${id} (${taskOf(state, id).status})`).join(", ")}${unit.dependsOn.length ? ` after ${unit.dependsOn.join(", ")}` : ""}`),
     })),
     ...(state.outOfScope.length ? { outOfScope: state.outOfScope } : {}),
@@ -306,10 +359,15 @@ function contractSeed(state, batch, workspace) {
   };
 }
 
-export function markDelivered(root, batchId, { pr, head }) {
+// "https://github.com/o/r/pull/12", "o/r#12", "#12" and "12" name the same pull request.
+const prNumber = (value) => clip(value, 300).match(/(?:\/pull\/|#|^)(\d+)\/?$/)?.[1] ?? clip(value, 300);
+
+export function markDelivered(root, batchId, { pr, head, replace = false }) {
   if (!clip(pr, 300)) throw new Error("--pr <url or number> is required.");
   const state = requirePlan(root);
   const batch = batchOf(state, batchId);
+  // One delivery unit, one pull request: a resumed run updates the recorded one instead of opening another.
+  if (batch.pr && prNumber(batch.pr) !== prNumber(pr) && !replace) throw new Error(`${batch.id} already has pull request ${batch.pr}. Push to ${batch.branch} to update it. Pass --replace only when that pull request was closed without merging.`);
   // Repeatable: a CI or review fix moves the head after the pull request was opened.
   if (!["active", "delivered"].includes(batch.status)) throw new Error(`${batch.id} is ${batch.status}, not active.`);
   const pending = batch.units.filter((unit) => !["integrated", "blocked"].includes(unit.status));
@@ -364,7 +422,13 @@ export function markLanded(root, batchId, { merged = null, into = null } = {}) {
     writeJsonAtomic(files(root).state, redactState(current));
     event(root, current, { type: "batch.landed", batch: batchId, ...(landedInto ? { into: landedInto } : {}) });
   });
-  return { batch: batchId, status: "landed", ...(landedInto ? { landedInto } : {}), cleanup: sweep(root) };
+  // Closing keywords act only on a merge into the default branch; elsewhere the orchestrator closes them itself.
+  const closing = state.parent ? closingRefs(state).closes : [];
+  // DeliveryIQ never closes or resolves a work item itself (references/github-mcp.md, azure-devops-mcp.md): it reads
+  // them back and reports the ones still open for the user to close.
+  const outside = Boolean(landedInto) || state.base !== defaultBase(root);
+  const reconcile = closing.length ? { closeIssues: closing, how: `Read each back.${outside ? " The merge was not into the default branch, so closing keywords did not act." : ""} Report any still open to the user to close; never close or resolve one yourself. Azure DevOps items (AB#) close through Azure Boards or the user.` } : {};
+  return { batch: batchId, status: "landed", ...(landedInto ? { landedInto } : {}), ...reconcile, cleanup: sweep(root) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -489,7 +553,7 @@ export function nextStep(root) {
     updateWorkspace(root, active.workspace, { status: "blocked" });
     return { action: "batch-blocked", batch: active.id, tasks: open_ };
   }
-  return { action: "validate", batch: active.id, workspace: active.workspace, range: `${active.baseSha.slice(0, 12)}..${git(active.workspace, ["rev-parse", "--short=12", "HEAD"])}`, notDelivered: open_, ...(extra.length ? { commitsWithoutTask: extra } : {}), how: "All assignments are integrated. Continue the graph: test, verify, one consolidated review (`review-plan`), then one pull request (`pr-body`, `delivered`)." };
+  return { action: "validate", batch: active.id, workspace: active.workspace, range: `${active.baseSha.slice(0, 12)}..${git(active.workspace, ["rev-parse", "--short=12", "HEAD"])}`, notDelivered: open_, ...(extra.length ? { commitsWithoutTask: extra } : {}), ...(active.pr ? { pullRequest: active.pr } : {}), how: `All assignments are integrated. Continue the graph: test, verify, one consolidated review (\`review-plan\`), then ${active.pr ? `push to ${active.branch} and update pull request ${active.pr} (never open another)` : "one pull request (`pr-body`, `delivered`)"}.` };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -521,7 +585,9 @@ export function claim(root, unitId) {
       const taken = new Set(batch.units.filter((other) => other.place === "slot" && ["running", "finished", "conflict"].includes(other.status)).map((other) => canonical(other.workspace)));
       const idle = loadWorkspaces(root).find((entry) => entry.role === "parallel" && entry.planId === state.planId && entry.status === "integrated" && !taken.has(canonical(entry.path)) && existsSync(entry.path));
       const name = idle ? idle.path.split(/[\\/]/).at(-1) : `${state.planId}-${batch.id.toLowerCase()}-x${1 + batch.units.filter((other) => other.place === "slot").length}`;
-      branch = `deliveryiq/unit/${state.planId}-${unit.id.toLowerCase()}${unit.attempts ? `-r${unit.attempts}` : ""}`;
+      // Parent mode names task branches after the parent and the first sub-issue: task/257-258.
+      const retried = unit.attempts ? `-r${unit.attempts}` : "";
+      branch = state.parent ? `task/${state.parent.number}-${slug(unit.taskIds[0])}${retried}` : `deliveryiq/unit/${state.planId}-${unit.id.toLowerCase()}${retried}`;
       workspace = openWorkspace(root, { name, branch, baseSha: git(batch.workspace, ["rev-parse", "HEAD"]), base: batch.branch, role: "parallel", batchId: batch.id, planId: state.planId }).path;
     }
   }
@@ -957,6 +1023,36 @@ export function reviewPlan(root, batchId) {
 
 const bullets = (items, empty) => (items.length ? items.map((item) => `- ${item}`).join("\n") : empty);
 
+/**
+ * Which work items this delivery closes. A sub-issue closes only when its task completed; the parent closes only
+ * when nothing of its hierarchy is left open (every task completed, nothing blocked, deferred or outside scope).
+ */
+export function closingRefs(state) {
+  if (!state.parent) return { closes: [], refs: [], parentCloses: false };
+  const closes = state.tasks.filter((task) => task.status === "completed" && task.source && task.closes && task.source !== state.parent.ref).map((task) => task.source);
+  const openWork = state.tasks.some((task) => task.status !== "completed") || state.outOfScope.length > 0 || state.parent.notIncluded.some((item) => item.status === "blocked");
+  const refs = state.tasks.filter((task) => task.status !== "completed" && task.source).map((task) => task.source);
+  return { closes: [...new Set([...closes, ...(openWork ? [] : [state.parent.ref])])], refs: [...new Set(refs)], parentCloses: !openWork };
+}
+
+function issueSection(state, tasks) {
+  if (!state.parent) return [];
+  const { closes, refs, parentCloses } = closingRefs(state);
+  const row = (task) => `| ${task.source ?? task.id} | ${task.title.replace(/\|/g, "\\|")} | ${task.status} | ${task.criteria.map((criterion) => criterion.id).join(", ")} |`;
+  return [
+    "## Issues", "",
+    // Azure Boards links and transitions `AB#` items from "Fixes"; GitHub closes issues from "Closes".
+    ...closes.map((ref) => `${ref.startsWith("AB#") ? "Fixes" : "Closes"} ${ref}`),
+    ...(parentCloses ? [] : [`Part of ${state.parent.ref}`]),
+    ...refs.map((ref) => `Refs ${ref}`), "",
+    "| Issue | Title | Status | Criteria |", "| --- | --- | --- | --- |",
+    ...tasks.map(row),
+    ...state.parent.alreadyCompleted.map((item) => `| ${item.ref} | ${item.title.replace(/\|/g, "\\|")} | completed before this delivery | |`),
+    ...state.parent.notIncluded.map((item) => `| ${item.ref} | ${item.title.replace(/\|/g, "\\|")} | not included: ${item.reason ?? item.status} | |`),
+    "",
+  ];
+}
+
 export function prBody(root, batchId) {
   const state = requirePlan(root);
   const batch = batchOf(state, batchId);
@@ -970,6 +1066,8 @@ export function prBody(root, batchId) {
   const extra = batch.branch ? unattributed(root, state, batch) : [];
   return [
     "## Objective", "", state.goal ?? batch.title, "",
+    ...issueSection(state, tasks),
+    ...(batch.concerns?.length ? ["## Scope concerns", "", bullets(batch.concerns, ""), ""] : []),
     "## Tasks", "",
     "| Task | Change | Commits |", "| --- | --- | --- |",
     ...done.map((task) => `| ${task.id} ${task.title.replace(/\|/g, "\\|")} | ${(task.summary ?? "").replace(/\|/g, "\\|").replace(/\s+/g, " ")} | ${task.commits.map(sha).join(", ") || `none: ${task.noChange}`} |`),
@@ -1048,7 +1146,8 @@ function parse(argv) {
 }
 
 const USAGE = `Usage (all accept --root <checkout that owns the delivery>):
-  plan --file <tasks.json|-> [--mode adaptive|batch|single|hotfix] [--scope <domain>] [--base <branch>] [--force]
+  tree --file <issue-tree.json|->        normalize a parent issue hierarchy into a parent-mode plan skeleton
+  plan --file <tasks.json|-> [--mode adaptive|batch|single|hotfix|parent] [--scope <domain>] [--base <branch>] [--branch <name>] [--force]
   next                                   what to do now
   start <batch>                          branch, workspace and contract file for one batch
   claim <assignment>                     reserve it and write its brief
@@ -1057,7 +1156,7 @@ const USAGE = `Usage (all accept --root <checkout that owns the delivery>):
   integrate <assignment>                 merge an extra worktree into the batch branch
   defer <task> --reason | retry <task> --reason | partial <task> (--reverted | --keep <reason>)
   review-plan <batch> | pr-body <batch>
-  delivered <batch> --pr <url> [--head <sha>] | landed <batch> [--merged <sha>] [--into <branch>]
+  delivered <batch> --pr <url> [--head <sha>] [--replace] | landed <batch> [--merged <sha>] [--into <branch>]
   status | metrics | abort --reason`;
 
 export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
@@ -1069,7 +1168,11 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
     return JSON.parse(readFileSync(flag("file") === "-" ? 0 : resolve(cwd, flag("file")), "utf8"));
   };
   const actions = {
-    plan: () => createPlan(root, file(), { mode: flag("mode"), scope: flag("scope"), base: flag("base"), force: options.force === true }),
+    tree: () => {
+      const tree = normalizeTree(file());
+      return { tree: { ...tree, items: tree.items.map(({ description, ...item }) => item) }, plan: parentPlan(tree) };
+    },
+    plan: () => createPlan(root, file(), { mode: flag("mode"), scope: flag("scope"), base: flag("base"), branch: flag("branch"), force: options.force === true }),
     next: () => nextStep(root),
     start: () => startBatch(root, target),
     claim: () => claim(root, target),
@@ -1081,12 +1184,9 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
     partial: () => resolvePartial(root, target, { keep: flag("keep"), reverted: options.reverted === true }),
     "review-plan": () => reviewPlan(root, target),
     "pr-body": () => prBody(root, target),
-    delivered: () => markDelivered(root, target, { pr: flag("pr"), head: flag("head") }),
+    delivered: () => markDelivered(root, target, { pr: flag("pr"), head: flag("head"), replace: options.replace === true }),
     landed: () => markLanded(root, target, { merged: flag("merged"), into: flag("into") }),
-    status: () => {
-      const state = loadPlan(root);
-      return state ? summarize(root, state) : { status: "none" };
-    },
+    status: () => planStatus(root),
     metrics: () => metrics(root),
     abort: () => abortPlan(root, flag("reason")),
   };

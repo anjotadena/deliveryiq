@@ -23,6 +23,7 @@ description: The scannable, copy-paste version of everything on this page.
 ```text
 /deliveryiq:deliver <id> <id> <id>
 /deliveryiq:deliver <ids> --mode batch --scope <domain>
+/deliveryiq:deliver <parent-issue> --mode parent
 ```
 
 **Finish a half-built repository, module by module**
