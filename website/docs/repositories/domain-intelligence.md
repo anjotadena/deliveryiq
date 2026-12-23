@@ -8,7 +8,7 @@ description: How DeliveryIQ discovers a repository's business domains, reuses or
 
 DeliveryIQ ships no HR, finance, healthcare or retail experts. It works out which business domains a repository has, which experts the repository already has, and which expertise a task actually needs. DeliveryIQ owns that method. The repository owns its domains, experts, terminology, rules and decisions.
 
-You don't run anything by hand before a delivery. `/deliveryiq:deliver` runs domain consultation inside its `challenge` stage, `/deliveryiq:audit` reports coverage, `/deliveryiq:sync` provisions or retires experts within your grant, and `/deliveryiq:status` shows the current state.
+You don't run anything by hand before a delivery. `/deliveryiq:deliver` runs domain consultation inside its `challenge` stage, `/deliveryiq:sync --report` reports coverage, `/deliveryiq:sync` provisions or retires experts within your grant, and `/deliveryiq:status` shows the current state.
 
 ```mermaid
 flowchart LR

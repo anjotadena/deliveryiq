@@ -1,19 +1,21 @@
 ---
 sidebar_position: 10
 title: /deliveryiq:submit-pr
-description: Commit, push, and create or update a pull request after quality gates pass.
+description: Commit, push, and create or update a pull request after quality gates pass, or package it locally with --prepare.
 ---
 
 # `/deliveryiq:submit-pr`
 
 ## Purpose
 
-Prepares, pushes, and creates or updates a pull request **only after DeliveryIQ's quality gates pass**, with safe Git handling, evidence-rich PR content, and explicit confirmation.
+Prepares, pushes, and creates or updates a pull request **only after DeliveryIQ's quality gates pass**, with safe Git handling, evidence-rich PR content, and explicit confirmation. With `--prepare` it packages the contribution locally and publishes nothing.
+
+`/deliveryiq:pr-prepare` was merged into this command as `--prepare` in 0.11.0. The DeliveryIQ CLI's `skill` command still resolves `pr-prepare`, `prepare-pr` and `contribution-package`. Like before, the model never invokes this command on its own: you type it.
 
 ## Syntax
 
 ```text
-/deliveryiq:submit-pr [base-branch] [--draft]
+/deliveryiq:submit-pr [base-branch] [--draft] [--prepare] [issue]
 ```
 
 ## Arguments
@@ -25,6 +27,7 @@ Prepares, pushes, and creates or updates a pull request **only after DeliveryIQ'
 | Flag | Effect |
 | --- | --- |
 | `--draft` | Open the pull request as a draft. |
+| `--prepare` | Package locally: focused diff, PR title and body listing only checks that ran, issue linkage, and commits only if you authorized them. Missing gates are stated, not refused. Never pushes or opens a PR. |
 
 ## Prerequisites
 
@@ -64,6 +67,10 @@ The PR URL, base/head, and head SHA, recorded as `pull-request` evidence.
 
 ```text
 /deliveryiq:submit-pr main --draft
+```
+
+```text
+/deliveryiq:submit-pr --prepare #42
 ```
 
 ## Common errors

@@ -94,7 +94,7 @@ Classification of the significant components after reading their code and tests.
 | `task-contract`, `verification-registry` | RETAIN | Objective completion evidence; freshness-aware since #23 |
 | Hooks (guard, task state, stop gates) | RETAIN | Bounded; fail-closed fixes landed in #23 |
 | 12 agents | RETAIN | Each conditional on profile or trigger (deliver skill "Profiles"); none mandatory for Fast |
-| `implement` vs `feature-implement`; `test` vs `test-verify`; `review` vs `pr-review`; `audit` vs `repo-audit`; `submit-pr` vs `pr-prepare` | CONSOLIDATE candidates, DEFER | The pairs serve different flows (graph node vs standalone/contribution). Their descriptions load at session start for the 17 model-invocable skills (3,453 bytes M). Merging removes user-facing commands, so it needs an owner decision |
+| `implement` vs `feature-implement`; `test` vs `test-verify`; `review` vs `pr-review`; `audit` vs `repo-audit`; `submit-pr` vs `pr-prepare` | CONSOLIDATE (done, owner-approved) | Four were already thin aliases. Merged into `implement`, `test`, `review`, `submit-pr --prepare`; `audit` was `sync`'s read-only report and is now `sync --report` (`repo-audit` audits code, a different job, and stays). Skills 30 → 25; model-invocable 17 → 14; session-start descriptions 3,453 → 3,030 bytes (M). Old names are CLI aliases; the `contribute@1` node ids are unchanged |
 | `complete-project` | DEFER review | Overlaps batch delivery for whole-module work; separate completion-state engine (812 lines). Not touched here |
 | `handoff` + `task-checkpoint` + `resume` | RETAIN | Different lifetimes: cross-session file, in-run snapshot, graph resume |
 | Test runner env inheritance | SIMPLIFY (fixed) | 14 false failures from user env (M) |
@@ -120,6 +120,7 @@ Classification of the significant components after reading their code and tests.
 
    For Azure DevOps items the keyword is `Fixes AB#<id>`, because Azure Boards links those. `landed` returns `closeIssues` with an instruction to read each one back and report the still-open ones to the user. Closing keywords work only on default-branch merges, and the existing GitHub and Azure DevOps rules forbid DeliveryIQ to close or resolve work items itself.
 9. **Branch names.** `feature/issue-<n>` is the default, `--branch` overrides it, and an existing branch is reused. Parallel task branches are `task/<n>-<child>`. No new adapter key: repositories with other conventions pass `--branch`.
+10. **One skill per job.** Each merged pair keeps the documented core command and moves the other's metadata, triggers and unique rules into it. `submit-pr` stays user-invoked only (`disable-model-invocation`), so `--prepare` cannot let the model reach a push on its own in the autonomous permission mode; the cost is that "write the PR description" no longer auto-selects a skill. `implement` becomes model-invocable because building a feature has no remote side effect. In the CLI router, merged names still match bare and resolve to the survivor; core names are explicit only as `/name` or `deliveryiq:name`, so "Implement the fix for the crash" still routes by content to `bug-fix`.
 
 ## 6. Implemented changes
 
@@ -135,6 +136,9 @@ Classification of the significant components after reading their code and tests.
 | `website/docs/commands/deliver.md`, `usage/batch-delivery.md`, `usage/cheat-sheet.md` | usage |
 | `plugins/deliveryiq/tests/issue-tree.test.mjs` (new), `batch-plan.test.mjs`, `batch-state.test.mjs` | 13 new tests |
 | `docs/audits/bench/parent-mode-bench.mjs` (new) | deterministic planner benchmark |
+| `skills/implement`, `test`, `review`, `submit-pr`, `sync` | absorbed `feature-implement`, `test-verify`, `pr-review`, `pr-prepare` (as `--prepare`) and `audit` (as `--report`); those five skill folders and their docs pages removed |
+| `packages/cli/src/runtime/skills.mjs` | routes to the surviving skills; `MERGED_SKILLS` maps old names; prefixed core names are explicit |
+| `tests/skill-metadata.test.mjs`, `packages/cli/tests/contribution-skills.test.mjs` | merged names are gone as commands and resolve as aliases; `submit-pr` stays user-invoked; routing of old and new names |
 
 ## 7. Validation
 
@@ -188,7 +192,7 @@ What this shows:
 - **For compatible children, the existing planner already made one PR.** Parent mode changes the result only where adaptive would split. In the mixed-risk case it removes 2 of 3 PRs, consolidated reviews and CI runs (D). It also removes the risk of a split nobody chose, by surfacing the concerns instead.
 - **For #257, parent intake skips the six already-closed children.** Nothing is re-analyzed or re-delivered for them, so one task is planned instead of seven (D).
 - **Context cost.**
-  - Session-start skill descriptions are unchanged at 3,453 bytes (M).
+  - Parent mode left session-start skill descriptions unchanged at 3,453 bytes (M). The skill consolidation then cut them to 3,030 bytes (−12%, M), over 14 model-invocable skills instead of 17.
   - `deliver/SKILL.md` grew 10,077 → 10,500 bytes (+4%, M) and loads only on invocation.
   - `batch-delivery.md` grew 12,658 → 18,558 bytes (M). It loads only for batch or parent deliveries, and the parent section is the bulk of the growth.
 
@@ -196,7 +200,8 @@ Not measured, so marked **U**: wall-clock delivery duration, tokens per delivery
 
 ## 9. Compatibility and migration
 
-- No breaking change. `adaptive`, `batch`, `single` and `hotfix` are unchanged.
+- Parent mode is not a breaking change: `adaptive`, `batch`, `single` and `hotfix` are unchanged.
+- **Breaking for typed commands:** `/deliveryiq:feature-implement`, `/deliveryiq:test-verify`, `/deliveryiq:pr-review`, `/deliveryiq:pr-prepare` and `/deliveryiq:audit` no longer exist in Claude Code (it has no alias mechanism for skills). Use `/deliveryiq:implement`, `/deliveryiq:test`, `/deliveryiq:review`, `/deliveryiq:submit-pr --prepare` and `/deliveryiq:sync --report`. The CLI (`deliveryiq skill show|route`) still resolves the old names, and recorded `contribute@1` runs resume unchanged. Adapter routes name the repository's own skills, not DeliveryIQ's, so no adapter change is needed; a personal or project instruction that tells Claude to type an old command needs updating by hand.
 - Plans without `parent` behave exactly as before. New task fields are optional, and `stages` is an added field in `status`.
 - `parent` cannot be set as the configured default (`batch.mode`), for the same reason as `hotfix`: it describes one delivery's input.
 - `delivered` now refuses a second, different PR number for the same batch. Before, it silently overwrote the record. If a PR was closed unmerged, use `--replace`.
@@ -217,10 +222,9 @@ Not measured, so marked **U**: wall-clock delivery duration, tokens per delivery
 
 ## 11. Outstanding items and recommendations (not implemented)
 
-1. **Owner decision:** consolidate the five overlapping skill pairs (section 4). This would save session-start description bytes and reduce routing ambiguity, but it removes commands.
-2. Run one comparable live parent delivery before and after, with `delivery-metrics.mjs report`, to replace the **U** rows in section 8.
-3. Dependencies between Azure DevOps items are read from description text only; `Dependency` links are not part of the recursive hierarchy query. Add them if teams record dependencies that way.
-4. A default of 3 parallel workers (`batch.maxParallel`) is unmeasured on the ERP machine. Memory kills were the earlier audit's F3, so keep 2 until measured.
+1. Run one comparable live parent delivery before and after, with `delivery-metrics.mjs report`, to replace the **U** rows in section 8.
+2. Dependencies between Azure DevOps items are read from description text only; `Dependency` links are not part of the recursive hierarchy query. Add them if teams record dependencies that way.
+3. A default of 3 parallel workers (`batch.maxParallel`) is unmeasured on the ERP machine. Memory kills were the earlier audit's F3, so keep 2 until measured.
 
 ## 12. Usage
 

@@ -8,7 +8,9 @@ description: Independent staff-engineering and security review of the complete d
 
 ## Purpose
 
-Runs independent staff-engineering **and** security reviews over the complete diff and affected consumers, then classifies findings and fixes only the blocking ones. This is the only review command ([`/deliveryiq:pr-review`](/commands/pr-review) is an alias); security review is a second, independent pass inside it when the diff is security-relevant.
+Runs independent staff-engineering **and** security reviews over the complete diff and affected consumers, then classifies findings and fixes only the blocking ones. This is the only review command; security review is a second, independent pass inside it when the diff is security-relevant.
+
+`/deliveryiq:pr-review` was merged into this command in 0.11.0. The DeliveryIQ CLI's `skill` command still resolves `pr-review` and `review-pr`; in Claude Code, type `/deliveryiq:review`. Posting review comments on a remote PR needs authorization for that PR; otherwise the review is returned locally.
 
 ## Syntax
 
@@ -18,7 +20,7 @@ Runs independent staff-engineering **and** security reviews over the complete di
 
 ## Arguments
 
-`[base-branch|scope]` — optional; defaults to reviewing the current change against its base branch.
+`[base-branch|scope|pr-url|pr-number]` — optional; defaults to reviewing the current change against its base branch.
 
 ## Options
 

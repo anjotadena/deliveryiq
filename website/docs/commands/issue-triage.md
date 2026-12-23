@@ -40,6 +40,6 @@ duplicate check, reproduction status, scope, dependencies, acceptance criteria, 
 
 - Verified when: the decision names the evidence it rests on.
 - Stops when: decision recorded, or tracker access missing (state it).
-- Follow-up skills: bug-fix, feature-implement, repo-audit.
+- Follow-up skills: bug-fix, implement, repo-audit.
 
 See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

@@ -13,7 +13,7 @@ outputs: reproduction record, root cause, focused fix, regression test, verifica
 capabilities: read, search, edit, run-tests, git-local
 verification: regression check fails before the fix and passes after it; repository-required checks run; unexecuted checks are not reported as passed
 stop-when: reproduction impossible and no other evidence, profile budget reached (adaptive-delivery budgets), fix needs an unapproved dependency, migration or public API change
-follow-ups: test-verify, pr-review, pr-prepare
+follow-ups: test, review, submit-pr
 ---
 
 # Bug fix

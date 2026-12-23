@@ -80,7 +80,7 @@ claude "/deliveryiq:handoff resume --task <slug>"
 **See how DeliveryIQ fits this repository's existing `.claude` setup (read-only)**
 
 ```text
-/deliveryiq:audit
+/deliveryiq:sync --report
 /deliveryiq:status
 ```
 

@@ -12,7 +12,7 @@ outputs: duplicate check, reproduction status, scope, dependencies, acceptance c
 capabilities: read, search, tracker-read
 verification: the decision names the evidence it rests on
 stop-when: decision recorded, or tracker access missing (state it)
-follow-ups: bug-fix, feature-implement, repo-audit
+follow-ups: bug-fix, implement, repo-audit
 ---
 
 # Issue triage

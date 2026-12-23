@@ -182,6 +182,6 @@ test("run start --workflow auto: an unroutable goal or an in-session skill is a 
   assert.equal(none.code, 2);
   const session = await autoRun(["start", "Review this PR", "--workflow", "auto", "--run-id", "x2"]);
   assert.equal(session.code, 2);
-  assert.match(session.error.message, /pr-review/);
+  assert.match(session.error.message, /selects the review skill/);
   assert.equal(existsSync(none.dir("x1")), false);
 });
