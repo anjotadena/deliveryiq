@@ -19,6 +19,10 @@ const UNCONFIGURED =
   "Azure DevOps is not configured for DeliveryIQ, so this server exposes no tools. Set the plugin's ado_organization and ado_pat_base64 options and restart Claude Code to enable it.";
 
 // Unset plugin options may arrive empty or as the unexpanded `${user_config.*}` placeholder.
+// An exact version: `npx -y` of an unpinned name runs whatever the registry serves that day, with the PAT in
+// its environment. Raise it deliberately, after reading the release.
+export const ADO_MCP_PACKAGE = "@azure-devops/mcp@2.11.1";
+
 export function resolveOrganization(value) {
   const organization = typeof value === "string" ? value.trim() : "";
   if (!organization || organization.startsWith("${")) return { configured: false };
@@ -65,7 +69,7 @@ function serveUnconfigured() {
 function runOfficial(organization) {
   // On Windows npx is a .cmd shim that needs a shell; the organization is validated above, so it
   // cannot inject shell syntax.
-  const child = spawn("npx", ["-y", "@azure-devops/mcp", organization, "--authentication", "pat"], {
+  const child = spawn("npx", ["-y", ADO_MCP_PACKAGE, organization, "--authentication", "pat"], {
     stdio: "inherit",
     shell: process.platform === "win32",
     env: process.env,

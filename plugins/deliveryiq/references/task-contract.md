@@ -81,7 +81,7 @@ The seven stages map onto the graph nodes; nothing is renamed.
 
 Destructive or irreversible operations (drop a table or column, production deploy, security-policy change) set `risk.irreversible`: they always need a human, whatever any standing authorization says. Nothing skips tests, evidence, the guard or security review of a security-relevant diff. `autonomy.planApproval: "human"` makes every plan human-approved. What each profile runs and its budgets are in [adaptive delivery](adaptive-delivery.md#profiles-and-budgets).
 
-**Plan review** (the one definition; skills point here). Review the plan automatically within the authorized scope: for medium and high risk delegate to a fresh-context reviewer (`deliveryiq:requirements-challenger`, or a second `deliveryiq:architect` pass given only the contract and plan); for low risk a clearly labeled local review. Record it with `task-contract.mjs review --scope plan --kind independent|self --verdict pass|fail`, add `plan-review` evidence to the `plan` node, then `graph-state.mjs approve --auto --reviewer independent|local-fallback --summary "..."`. The script refuses when the tier needs a person, the review is missing, or a self-review is labeled independent. Automatic approval records a review result; it is never authorization for anything below.
+**Plan review** (the one definition; skills point here). Review the plan automatically within the authorized scope: for medium and high risk delegate to a fresh-context reviewer (`deliveryiq:requirements-challenger`, or a second `deliveryiq:architect` pass given only the contract and plan); for low risk a clearly labeled local review. Record it with `task-contract.mjs review --scope plan --kind independent|self --verdict pass|fail`, add `plan-review` evidence to the `plan` node, then `graph-state.mjs approve --auto --reviewer independent|local-fallback --summary "..."`. The script refuses when the tier needs a person, the review is missing, a self-review is labeled independent, or the plan is high risk while `DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1` switches the guard off. Automatic approval records a review result; it is never authorization for anything below.
 
 **Diff review.** `task-contract.mjs review --scope diff --kind independent|self --verdict pass|fail [--blocking <n>] [--non-blocking <n>]`. After a failed independent review, a passing self re-review satisfies the independent requirement when the fix since that review touches no high-risk path or sensitive symbol; the script records it as `localizedFix`. Otherwise an independent re-review is required.
 
@@ -106,7 +106,7 @@ Consequential actions are classified by what the command runs, its destination a
 | recording a grant | an actual `task-contract.mjs authorize`/`standing grant`/`init --auto-pr`, `claude-config.mjs grant` | asks | asks | asks |
 | file writes, commands that are not read-only | Edit/Write, anything but known reads | runs | runs | **asks** |
 
-`unrestricted` (explicit user opt-in) never asks. In every mode, including `unrestricted`, the guard still **denies** destructive commands (hard reset, forced clean or worktree removal, force push, broad recursive deletes, dropping a database, global prunes, namespace or infrastructure destruction), direct writes to approval records, and changes to Claude Code permission settings during a delivery. "Runs" means DeliveryIQ stays silent: Claude Code's own permission configuration, managed policies and deny rules still decide.
+`unrestricted` (explicit user opt-in) never asks. In every mode, including `unrestricted`, the guard still **denies** destructive commands (hard reset, forced clean or worktree removal, force push, broad recursive deletes, deleting a `.git` directory, dropping a database, global prunes, namespace or infrastructure destruction), sending a credentials file to a non-local host, file and Git changes by an agent defined without Edit and Write, direct writes to approval records, and changes to Claude Code permission settings during a delivery. "Runs" means DeliveryIQ stays silent: Claude Code's own permission configuration, managed policies and deny rules still decide.
 
 **Standing authorization** lets routine work proceed without waiting:
 
@@ -127,7 +127,7 @@ Rules that do not bend:
 - Batch agents commit their own tasks; in strict mode `batch-state.mjs claim` and `integrate` need `local-commit` from a grant or a standing authorization. A delivery plan or repository setting never supplies it.
 - `.claude/deliveryiq.json` can tighten (`autonomy.permissionMode`, `planApproval`, `highRiskPaths`) and set limits. It cannot grant an action or loosen the mode; the validator rejects it.
 - The guard only adds `ask`/`deny`. It never returns `allow`, so it cannot widen the user's own permission rules. Destructive commands stay denied.
-- Hooks, permissions and bypass flags are never relaxed to make a gate pass. Without an active contract DeliveryIQ is not delivering: it only asks about default-branch pushes and grants (and, in strict mode, mutations).
+- Hooks, permissions and bypass flags are never relaxed to make a gate pass. Without an active contract DeliveryIQ is not delivering: besides reading credentials, which asks in every session, it only asks about default-branch pushes and grants (and, in strict mode, mutations).
 
 ## Verification registry and gate
 

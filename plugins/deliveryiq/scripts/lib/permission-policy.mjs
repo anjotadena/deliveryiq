@@ -104,14 +104,15 @@ export function authorizes(mode, contract, category) {
 
 /**
  * Decide external actions. Returns null (stay silent) or the first reason to ask.
- * Without an active contract DeliveryIQ is not delivering: only a default-branch push (and, in strict mode,
- * anything) is its concern; everything else is left to Claude Code.
+ * Without an active contract DeliveryIQ is not delivering: only a default-branch push, reading credentials
+ * (and, in strict mode, anything) is its concern; everything else is left to Claude Code.
  * @param {{ mode: string, actions: {category: string, detail: string}[], contract?: object|null, active: boolean }} input
  */
 export function decide({ mode, actions, contract = null, active }) {
   if (mode === "unrestricted") return null;
   for (const { category, detail } of actions) {
-    const relevant = active || mode === "strict" || category === "default-branch-push";
+    // Pushing to the default branch and reading credentials matter in every session, delivering or not.
+    const relevant = active || mode === "strict" || category === "default-branch-push" || category === "credential-exposure";
     if (!relevant || authorizes(mode, contract, category)) continue;
     if (category === "default-branch-push") {
       return { category, reason: `${detail}. DeliveryIQ lands work through /deliveryiq:submit-pr and CI; approve only if you asked for a direct push` };

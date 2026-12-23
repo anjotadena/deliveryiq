@@ -74,7 +74,7 @@ export function classifyAction(command, { branchOf = () => null } = {}) {
     if (/\b(?:migrate|db:|ef\s+database\s+update|prisma\s+migrate\s+deploy|flyway|liquibase|seed)\b/i.test(segment) && (PROD.test(segment) || /NODE_ENV=production|ASPNETCORE_ENVIRONMENT=Production/i.test(segment))) {
       add("production-data", "schema or data change against production");
     }
-    if (/\b(?:cat|type|less|more|head|tail|Get-Content|gc)\s+[^\n]*(?:\.env(?:\.\w+)?\b|id_(?:rsa|ed25519|ecdsa)\b|\.aws[\\/]credentials|\.npmrc|\.netrc|\.pem\b)/i.test(segment)
+    if (/\b(?:cat|type|less|more|head|tail|bat|nl|sed|awk|grep|rg|strings|xxd|od|base64|Get-Content|gc|Select-String)\s+[^\n]*(?:\.env(?!\.(?:example|sample|template|dist|defaults?)\b)(?:\.\w+)?\b|id_(?:rsa|ed25519|ecdsa)\b|\.aws[\\/]credentials|\.npmrc|\.netrc|\.pem\b)/i.test(segment)
       || /\bprintenv\b|\bGet-ChildItem\s+Env:|\becho\s+["']?\$\{?\w*(?:TOKEN|SECRET|PASSWORD|API_?KEY)\w*/i.test(segment)) {
       add("credential-exposure", "reads or prints credentials");
     }

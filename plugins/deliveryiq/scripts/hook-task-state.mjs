@@ -3,7 +3,8 @@
 // Launcher for the task-state hook events. It does nothing, and loads nothing heavy, when no task
 // contract exists, so PostToolUse costs almost nothing in repositories that do not use one:
 //   PreCompact         write a checkpoint first, and add a line to the compaction instructions.
-//   SessionStart       (startup|resume|compact) offer a short, revalidated resume brief as context.
+//   SessionStart       (startup|resume|compact) offer a short, revalidated resume brief as context, and warn,
+//                      in any repository, when the environment switches a DeliveryIQ guard off.
 //   PostToolUse        (Read|Grep|Glob|Edit|Write|NotebookEdit) bound exploration, detect scope drift.
 //   PostToolUseFailure (Bash|PowerShell) detect the same command failing again and again.
 //
@@ -15,6 +16,7 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { guardWarning } from "./lib/guard-state.mjs";
 import { stateDir } from "./lib/paths.mjs";
 import { readMarker } from "./lib/workspace-marker.mjs";
 
@@ -68,6 +70,22 @@ export function worthHandling(payload, root) {
   return exploring;
 }
 
+// A guard switched off by the environment is shown to the person (systemMessage) and told to the model, in
+// every repository, with or without a task contract.
+export function withGuardWarning(output, source = process.env) {
+  const warning = guardWarning(source);
+  if (!warning) return output;
+  const json = output?.json ?? {};
+  const context = json.hookSpecificOutput?.additionalContext;
+  return {
+    json: {
+      ...json,
+      systemMessage: warning,
+      hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context ? `${warning}\n\n${context}` : warning },
+    },
+  };
+}
+
 function recordTiming(root, payload) {
   if (process.env.DELIVERYIQ_HOOK_TIMING !== "1" || !root) return;
   try {
@@ -87,14 +105,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   }
   try {
     root = contractRoot(payload?.cwd || process.cwd());
+    let output = null;
     if (root && worthHandling(payload, root)) {
       const { handleEvent } = await import("./lib/task-hook.mjs");
-      const output = handleEvent(payload);
-      if (output?.stdout) process.stdout.write(`${output.stdout}
-`);
-      else if (output?.json) process.stdout.write(`${JSON.stringify(output.json)}
-`);
+      output = handleEvent(payload);
     }
+    if (payload?.hook_event_name === "SessionStart") output = withGuardWarning(output);
+    if (output?.stdout) process.stdout.write(`${output.stdout}
+`);
+    else if (output?.json) process.stdout.write(`${JSON.stringify(output.json)}
+`);
   } catch (error) {
     // Non-blocking and visible: exit 1 shows stderr without stopping the session or the tool.
     process.stderr.write(`DeliveryIQ task-state hook failed (${error.message}). Task state may be stale; run task-checkpoint.mjs write manually.

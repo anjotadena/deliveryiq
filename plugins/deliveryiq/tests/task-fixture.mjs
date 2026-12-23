@@ -17,6 +17,8 @@ process.env.DELIVERYIQ_HEAVY_LOCK_DIR ??= mkdtempSync(join(tmpdir(), "deliveryiq
 // The suite tests the documented default permission mode, whatever the developer's shell sets.
 delete process.env.DELIVERYIQ_PERMISSION_MODE;
 delete process.env.ASTERWEAVE_PERMISSION_MODE;
+// The suite tests the guards switched on, whatever the developer's settings switch off.
+for (const prefix of ["DELIVERYIQ", "ASTERWEAVE"]) for (const name of ["DISABLE_DESTRUCTIVE_GUARD", "DISABLE_OWNERSHIP_GUARD"]) delete process.env[`${prefix}_${name}`];
 export const env = { ...process.env, PATH: `${dirname(process.execPath)}${delimiter}${process.env.PATH ?? ""}` };
 
 /** Run `fn` with DELIVERYIQ_PERMISSION_MODE set, in this process and in the scripts `run` spawns. */

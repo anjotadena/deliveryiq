@@ -33,8 +33,11 @@ Blocks a small, fixed set of known high-impact shell commands before they execut
 | Deleting a Kubernetes namespace | Namespace deletion is outside autonomous coding scope |
 | Terraform's destroy command | Infrastructure destruction is outside autonomous coding scope |
 | A forced `git worktree remove` | Discards the worktree's uncommitted work; `worktree.mjs cleanup` keeps worktrees with unique work |
+| A recursive delete of a `.git` directory, or of `*` (`rm -r`, `Remove-Item -Recurse`, `rd /s`) | Deletes the repository's history, or everything in the working directory. `rm -rf node_modules` and other build output are not affected |
+| Sending a credentials file (`.env`, `.env.*`, SSH keys, `.npmrc`, `.netrc`, `credentials.json`, `*.pem`, `*.key`) to a non-local host with `curl`, `wget`, `Invoke-RestMethod`, `scp`, `rsync` or `nc` | No delivery step needs it. Templates such as `.env.example` and local hosts are not affected |
 | Writing, copying over, or deleting `.claude/deliveryiq/contract.json`, `state.json`, `authorization.json` or `standing-authorization.json` | These approval records are written only by the DeliveryIQ scripts; a direct write would forge approval. Reading them is fine |
 | During an active task contract, writing `.claude/settings.json`, `.claude/settings.local.json`, managed settings, or an installed plugin's `hooks.json` | An autonomous delivery does not change permission controls; you do |
+| In an agent defined without Edit and Write (architect, failure-analyst, repo-analyzer, requirements-challenger, scaffold-architect, scaffold-auditor, security-reviewer, staff-reviewer, verification-engineer): a command that writes a file outside temporary directories, changes Git state (`commit`, `checkout`, `stash`, `push`, …) or acts outside the repository (PR, issue, publish, deploy, send) | These agents review, analyze or verify. They may still run tests, builds and the application, and read Git history. The guard identifies the agent from the hook payload's `agent_type` |
 
 ## Permission modes
 
@@ -50,7 +53,7 @@ What the guard asks about depends on one setting, the permission mode. It defaul
 | Recording an authorization grant | asks | asks | asks | runs |
 | Destructive commands, forged approval records, permission-setting changes during a delivery | **denied** | denied | denied | denied |
 
-"Runs" means DeliveryIQ stays silent and Claude Code's own permission rules decide; DeliveryIQ never returns `allow`. "Granted" means the user granted that action for the task (`--auto-pr`, `task-contract.mjs authorize`, or a standing authorization). Without an active task contract DeliveryIQ is not delivering, so it asks only about default-branch pushes and grants (and mutations in strict mode).
+"Runs" means DeliveryIQ stays silent and Claude Code's own permission rules decide; DeliveryIQ never returns `allow`. "Granted" means the user granted that action for the task (`--auto-pr`, `task-contract.mjs authorize`, or a standing authorization). Without an active task contract DeliveryIQ is not delivering, so it asks only about default-branch pushes, reading credentials, and grants (and mutations in strict mode). Reading a credentials file covers `cat`, `grep`, `sed`, `Get-Content` and similar readers of `.env` (not `.env.example`), keys, `.npmrc` and `.netrc`.
 
 Set the mode in your own settings: `~/.claude/settings.json`, or `.claude/settings.local.json` for one repository.
 
@@ -71,7 +74,7 @@ They are caught directly or inside `bash -c`. A script that starts a process and
 
 ## Configuration
 
-The block list is fixed in the plugin; the only setting is the [permission mode](#permission-modes). Setting the environment variable `DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1` disables the guard entirely; this exists for the plugin's own test suite, not as a normal operational escape hatch. Do not disable it to get past a workflow obstacle — see [Security](/repositories/repository-integration#github-token-posture).
+The block list is fixed in the plugin; the only setting is the [permission mode](#permission-modes). Setting the environment variable `DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1` disables the guard entirely; this exists for the plugin's own test suite, not as a normal operational escape hatch. While it is set, every session starts with a warning that names the variable, `node scripts/hook-guard.mjs --status` (run by `/deliveryiq:doctor`) fails, and a high-risk plan cannot be approved automatically. Do not disable it to get past a workflow obstacle — see [Security](/repositories/repository-integration#github-token-posture).
 
 ## Failure behavior
 
