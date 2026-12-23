@@ -42,6 +42,6 @@ findings using the finding record, sample size and coverage statement, unavailab
 
 - Verified when: every finding has evidence references and a status; scanner output stays suspected until assessed.
 - Stops when: findings reviewed, sample bound reached, a required source is unavailable.
-- Follow-up skills: issue-triage, bug-fix, feature-implement.
+- Follow-up skills: issue-triage, bug-fix, implement.
 
 See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

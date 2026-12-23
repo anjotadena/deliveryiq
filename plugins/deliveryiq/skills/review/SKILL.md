@@ -4,11 +4,21 @@ description: Run independent staff-engineering and security reviews over the com
 argument-hint: "[base-branch|scope|pr-url|pr-number]"
 model: opus
 effort: high
+deliveryiq-skill: 1
+aliases: pr-review, review-pr
+triggers: review this PR, review the diff, review my changes, look over the pull request
+inputs: PR reference or branch (optional, default current diff)
+prerequisites: diff readable
+outputs: findings by class and severity with file:line, evidence, impact, suggested resolution; verdict
+capabilities: read, search, tracker-read
+verification: each finding was checked against the code and is introduced or exposed by the change
+stop-when: verdict given
+follow-ups: bug-fix, implement, submit-pr
 ---
 
 # Review independently
 
-Review `$ARGUMENTS` after implementation and verification: a delivery diff, a branch, or a pull request. Start from the [context manifest](../../references/context-manifest.md) when present; resolve the `review` route through the [repository adapter](../../references/repository-adapter.md) and delegate the staff pass to its project agent, or `deliveryiq:staff-reviewer` when no route exists.
+Review `$ARGUMENTS` after implementation and verification: a delivery diff, a branch, a pull request, or the current diff when none is given (`pr-review` was merged into this skill). Start from the [context manifest](../../references/context-manifest.md) when present; resolve the `review` route through the [repository adapter](../../references/repository-adapter.md) and delegate the staff pass to its project agent, or `deliveryiq:staff-reviewer` when no route exists.
 
 1. **Range and brief.** Brief every reviewer as the [handoff contract](../../references/handoff-brief.md#reviewer-brief) says: the exact `<base sha>..<head sha>`, the criteria, the other passes on the same range, and the [reviewer findings](../../references/handoff-brief.md#reviewer-findings) rules. Never pass expected findings or the builder's self-assessment. For a delivery batch, `batch-state.mjs review-plan <batch>` gives the range and passes (one pass normally; per area plus an integration pass when large). Never review per task.
 2. **Security pass** (the one trigger list). Delegate a separate pass to `deliveryiq:security-reviewer` when the diff touches authentication, authorization or permissions, tenant or object isolation, money or financial calculation, secrets or cryptography, sensitive personal data, untrusted input parsing, dependencies, or a path or symbol `task-contract.mjs reassess` flagged. Otherwise the staff pass covers security; record `security-review` evidence that says so and why.

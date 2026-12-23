@@ -23,6 +23,7 @@ description: The scannable, copy-paste version of everything on this page.
 ```text
 /deliveryiq:deliver <id> <id> <id>
 /deliveryiq:deliver <ids> --mode batch --scope <domain>
+/deliveryiq:deliver <parent-issue> --mode parent
 ```
 
 **Finish a half-built repository, module by module**
@@ -79,7 +80,7 @@ claude "/deliveryiq:handoff resume --task <slug>"
 **See how DeliveryIQ fits this repository's existing `.claude` setup (read-only)**
 
 ```text
-/deliveryiq:audit
+/deliveryiq:sync --report
 /deliveryiq:status
 ```
 

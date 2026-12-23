@@ -14,11 +14,11 @@ Every DeliveryIQ command is a Claude Code skill under the `/deliveryiq:` namespa
 | [`/deliveryiq:analyze`](/commands/analyze) | Read-only repository and impact analysis | sonnet / high |
 | [`/deliveryiq:challenge`](/commands/challenge) | Requirements/design challenge (the "grill" step; there is no separate `grill` command) | opus / high |
 | [`/deliveryiq:plan`](/commands/plan) | Approval-ready implementation DAG | opus / high |
-| [`/deliveryiq:implement`](/commands/implement) | Execute an approved plan | sonnet / high |
-| [`/deliveryiq:test`](/commands/test) | Add and run unit and integration/contract tests | sonnet / high |
+| [`/deliveryiq:implement`](/commands/implement) | Build a feature or execute an approved plan | sonnet / high |
+| [`/deliveryiq:test`](/commands/test) | Validate a change: add and run tests, attribute failures | sonnet / high |
 | [`/deliveryiq:verify`](/commands/verify) | Verify real observable behavior | sonnet / high |
 | [`/deliveryiq:review`](/commands/review) | Independent staff and security review | opus / high |
-| [`/deliveryiq:submit-pr`](/commands/submit-pr) | Commit, push, and create/update a PR after gates pass | sonnet / high |
+| [`/deliveryiq:submit-pr`](/commands/submit-pr) | Commit, push, and create/update a PR after gates pass; `--prepare` packages locally | sonnet / high |
 | [`/deliveryiq:deliver`](/commands/deliver) | Run the full intake → PR graph | opus / high |
 | [`/deliveryiq:complete-project`](/commands/complete-project) | Audit an existing repository and drive its remaining modules to completion with parallel workstreams | opus / high |
 | [`/deliveryiq:daily`](/commands/daily) | Triage and pick up assigned work | sonnet / medium |
@@ -28,8 +28,7 @@ Every DeliveryIQ command is a Claude Code skill under the `/deliveryiq:` namespa
 | [`/deliveryiq:handoff`](/commands/handoff) | `create`, `resume`, `status` an evidence-labeled session handoff | sonnet / high |
 | [`/deliveryiq:retro`](/commands/retro) | Improve the workflow from its event ledger | sonnet / high |
 | [`/deliveryiq:doctor`](/commands/doctor) | Diagnose plugin, state, hooks, stack, MCP, configuration conflicts and legacy layout | haiku / medium |
-| [`/deliveryiq:audit`](/commands/audit) | Audit the repository's existing Claude Code configuration (read-only) | sonnet / medium |
-| [`/deliveryiq:sync`](/commands/sync) | Refresh the profile, detect drift, apply only authorized improvements, migrate from Asterweave | sonnet / medium |
+| [`/deliveryiq:sync`](/commands/sync) | Refresh the profile, detect drift, apply only authorized improvements, migrate from Asterweave; `--report` audits configuration read-only | sonnet / medium |
 | [`/deliveryiq:status`](/commands/status) | One-screen delivery state (read-only) | haiku / low |
 | [`/deliveryiq:doc-coauthoring`](/commands/doc-coauthoring) | Create, audit or update documentation from repository evidence, review scaled to risk | session / medium |
 

@@ -37,8 +37,28 @@ One task is delivered as before: no plan, no extra agents, no worktree.
 | `batch` | One pull request wherever possible. |
 | `single` | One pull request per task. |
 | `hotfix` | One pull request per urgent fix, together only with what it depends on. |
+| `parent` | One parent issue and all its sub-issues: exactly one pull request. See below. |
 
 There is no fixed limit on tasks or files. `--scope <domain>` takes only the tasks of one area; the rest are listed as out of scope, never dropped silently.
+
+## Parent issues: one pull request
+
+```text
+/deliveryiq:deliver owner/repository#257
+/deliveryiq:deliver owner/repository#257 --mode parent
+```
+
+An issue with sub-issues is delivered as one unit:
+
+- **Discovery.** The hierarchy is read once, nested sub-issues included. If it cannot be read, the delivery stops and reports why. Children that are already closed as completed are listed, not redone. Duplicate, not-planned, blocked and informational issues are left out with the reason. Cycles and duplicate references are reported.
+- **Questions first.** Unchecked task-list items become candidate acceptance criteria. Items that ask for a decision are put to you before planning.
+- **Branches.** One integration branch, `feature/issue-<n>` by default (`--branch` changes it). An existing branch is reused. Independent children with separate files run in parallel worktrees on `task/<n>-<child>` branches and are merged into the integration branch as each one is verified. A child that depends on another starts after its prerequisite is merged.
+- **Never split.** Anything that would normally get its own pull request (urgent, hard to roll back, several deployment targets, high risk beside low risk) is listed as a scope concern in the plan and the pull request. A parent too large to review as one change is flagged, and you decide whether to accept it or narrow it.
+- **One pull request.** Its body has `Closes` for each completed child, `Closes` for the parent only when nothing of it is left open (otherwise `Part of`), and a traceability table of issues, status and criteria. A resumed run updates the same pull request and never opens a second one.
+- **After the merge**, DeliveryIQ reads each issue back and tells you which are still open, for example after a merge outside the default branch, where closing keywords do not act. It never closes an issue itself.
+- **Azure DevOps** parent work items work the same way: the hierarchy comes from one recursive query, and the pull request references `AB#<id>`.
+
+`/deliveryiq:status` shows each child's stage: `pending`, `ready`, `implementing`, `verified`, `integrated`, then `delivered` once the pull request has merged.
 
 ## Fresh contexts, shared worktree
 

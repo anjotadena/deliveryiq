@@ -16,8 +16,12 @@ if (testFiles.length === 0) {
   console.error(`No test files found in ${testsDirectory}`);
   process.exitCode = 1;
 } else {
+  // The user's own DeliveryIQ settings (permission mode, a disabled guard, a moved worktree root) must not leak
+  // into tests that assert the defaults; they did, and the guard tests then failed for reasons unrelated to code.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:DELIVERYIQ|ASTERWEAVE)_/i.test(name)));
   const result = spawnSync(process.execPath, ["--test", ...testFiles], {
     stdio: "inherit",
+    env,
   });
 
   if (result.error) {

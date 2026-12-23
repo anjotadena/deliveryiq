@@ -9,6 +9,7 @@ How several tasks become few pull requests, with a fresh bounded context per ass
 - Model
 - Plan
 - Deliver one batch
+- Parent delivery
 - Assignments and handoffs
 - Workspaces and disk
 - Failure and recovery
@@ -50,6 +51,7 @@ Analyze the tasks together once (shared architecture, files, contracts, tests), 
 | `batch` | One pull request wherever possible; still splits off urgent work and what cannot be reviewed or rolled back together. |
 | `single` | One pull request per task. |
 | `hotfix` | Every task is urgent: one pull request per fix, together only with what it depends on. |
+| `parent` | One parent issue and its sub-issues: exactly one pull request, never split. What would split in `adaptive` is listed as a `concern` (see [parent delivery](#parent-delivery)). |
 
 There is no fixed number of tasks or files. Show the batches and their reasons in the plan that `approve` reviews. When later evidence contradicts the grouping, end the plan with `B abort --reason` and plan the remaining tasks again.
 
@@ -78,6 +80,55 @@ Ask `B next` whenever you are unsure what to do; it answers with one action.
 6. After the pull request exists: `B delivered <batch> --pr <url> --head <sha>`. Run it again after every later fix. Once the graph is done, run `task-contract.mjs complete`. After the merge and a `git fetch`: `B landed <batch> [--merged <sha>] [--into <branch>]` (`--into` when the PR merged into a branch other than the plan base). Landing is checked against Git. The workspace is then removed, unless its contract is still open: checks need the code, so complete the contract, then `W sweep`.
 
 A failure found in `test`, `verify`, `review` or CI goes back to `implement` as one bounded fix on the batch branch, not a new batch.
+
+## Parent delivery
+
+One parent issue and every open sub-issue, at any depth, become one delivery: one plan, one batch, one integration branch, one contract, one review, one gate and **one pull request**. Sub-issues are implementation checkpoints, not releases: no child pull requests, and no per-child graph run.
+
+1. **Fetch the hierarchy once**, read-only, with one GraphQL call (bodies, labels and states, three levels; the deepest level asks only for `totalCount`):
+
+   ```
+   F='number title state stateReason url body labels(first:10){nodes{name}}'
+   gh api graphql -F owner=<owner> -F name=<repo> -F number=<n> -f query="query(\$owner:String!,\$name:String!,\$number:Int!){repository(owner:\$owner,name:\$name){issue(number:\$number){$F repository{nameWithOwner} subIssues(first:50){totalCount nodes{$F subIssues(first:20){totalCount nodes{$F subIssues{totalCount}}}}}}}}"
+   ```
+
+   Pipe the output straight into the next step (`... | B tree --file -`); do not write it into `.claude/deliveryiq/` yourself. A GraphQL error, or a repository or issue that cannot be read, makes `tree` fail with a blocker to report; never reconstruct issues from memory. The GitHub MCP or another provider may supply the same tree; any shape with `number`, `title`, `state`, `body` and `subIssues` or `children` works.
+
+   **Azure DevOps** (`provider.workItems: azure-devops`): run `wit_query` `wiql` with a recursive tree query, `SELECT [System.Id] FROM WorkItemLinks WHERE [Source].[System.Id] = <id> AND [System.Links.LinkType] = 'System.LinkTypes.Hierarchy-Forward' MODE (Recursive)`. Then run `wit_work_item` `get_batch` for the ids it returns. Pass `{ "workItemRelations": <the query result>, "workItems": <the batch result> }` to `tree`. It rebuilds the nesting and maps states (Done, Closed, Resolved and Completed are completed; Removed is not planned), tags and the Acceptance Criteria field. Work items become `AB#<id>` references, and the pull request uses `Fixes AB#<id>`, which Azure Boards links.
+2. **`B tree --file -`** normalizes it deterministically:
+   - closed-completed children become `alreadyCompleted` and are not redone;
+   - not-planned, duplicate, blocked and informational issues go to `notIncluded` with the reason;
+   - an issue reached twice is kept once, and a reference back to an ancestor is recorded as a cycle and not followed;
+   - unchecked task-list items become candidate criteria, and "depends on / blocked by #n" inside the tree becomes `dependsOn`;
+   - `needs` lists what you must settle before planning: missing paths, missing criteria, outside dependencies, blocked children, and items that ask for a decision. A decision goes to the user (`needs-human`); never settle it yourself.
+
+   A warning that a level was not fully fetched means page through it (`after:` cursor) or fetch that child's tree, then run `tree` again.
+3. **Complete the skeleton** it prints: add `paths` from the code, confirm or write the criteria, and add `hints`, `decisions` and `checks` from one shared analysis. Keep `source` on every task; it drives traceability and the closing references. Do not open GitHub issues for internal tasks.
+4. **`B plan --file <plan.json> --mode parent [--branch <name>]`**. The branch defaults to `feature/issue-<n>`; an existing branch of that name is reused, not recreated. `concerns` lists what `adaptive` would have split off: urgent, isolated or hard-to-roll-back children, several deploy targets, and high-risk beside low-risk work. They go to the reviewer and into the plan that `approve` shows. A parent above the review budget is **flagged, never split**: ask the user to accept one large pull request or narrow the parent (`--scope`, or leave children out with a reason). A parent with more criteria than one contract holds (50) is refused for the same reason.
+5. Deliver it as one batch (above). Independent children run in parallel worktrees on `task/<n>-<child>` branches when their paths are disjoint, then `integrate` into the parent branch. Only `integrate` writes the parent branch. A dependent child starts only after what it needs has been integrated. Small children run in turn in the parent workspace.
+6. Verification has two levels. Each task's agent runs targeted checks and `finish` refuses an unmet criterion. Once integrated, the batch runs `run --required` on the parent branch once, one consolidated review (`review-plan`) and the final gate on the final head. Required remote CI runs once, on the parent pull request.
+7. **The pull request.** `B pr-body` writes:
+   - `Closes` for each completed child;
+   - `Closes` for the parent only when nothing of it is left open, otherwise `Part of`;
+   - `Refs` for children that were not finished;
+   - a traceability table of issues, status and criteria, including the children completed earlier.
+
+   Before opening a pull request, look for one on the branch (`gh pr list --head <branch> --state all`) and reuse it. `B delivered` refuses a second pull request number for the same batch; pass `--replace` only when the recorded one was closed without merging.
+8. **After the merge**, `B landed` lists `closeIssues`. Closing keywords act only on a merge into the default branch. Read each one back and report any still open to the user to close; DeliveryIQ never closes or resolves a work item itself ([GitHub](github-mcp.md), [Azure DevOps](azure-devops-mcp.md)). Never list an issue whose task is not `completed`.
+
+`B status` shows each task's stage, derived from recorded state:
+
+| Stage | Meaning |
+| --- | --- |
+| `pending` | Waits for a task it depends on. |
+| `ready` | Can be claimed. A failed attempt with budget left is `ready` again. |
+| `implementing` | An assignment is working on it. Task-level checks run inside the assignment. |
+| `verified` | `finish` accepted it (criteria met, checks recorded), in a worktree not yet merged. |
+| `integrated` | Its commits are on the parent branch. |
+| `delivered` | The parent pull request merged (`landed`), not merely opened. |
+| `blocked` / `deferred` | Exhausted, needs requirements, authorization or a dependency, or was left out with a reason. |
+
+Resuming is `/deliveryiq:resume`: the plan, the branch, the recorded pull request and each task's commits are on disk, so completed children are not redone and no second branch or pull request is created.
 
 ## Assignments and handoffs
 

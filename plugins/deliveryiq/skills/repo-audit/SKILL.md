@@ -12,7 +12,7 @@ outputs: findings using the finding record, sample size and coverage statement, 
 capabilities: read, search, browse-read, run-tests
 verification: every finding has evidence references and a status; scanner output stays suspected until assessed
 stop-when: findings reviewed, sample bound reached, a required source is unavailable
-follow-ups: issue-triage, bug-fix, feature-implement
+follow-ups: issue-triage, bug-fix, implement
 ---
 
 # Repository audit

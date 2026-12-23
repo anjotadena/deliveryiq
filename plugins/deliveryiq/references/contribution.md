@@ -1,6 +1,6 @@
 # Contribution skills reference
 
-Loaded only when one of `contribute`, `repo-audit`, `issue-triage`, `bug-fix`, `feature-implement`, `test-verify`, `pr-review` or `pr-prepare` is selected. Skill metadata schema: `deliveryiq-skill: 1` (checked by `scripts/validate-plugin.mjs`).
+Loaded only when one of `contribute`, `repo-audit`, `issue-triage`, `bug-fix`, `implement`, `test`, `review` or `submit-pr --prepare` is selected for a contribution. Skill metadata schema: `deliveryiq-skill: 1` (checked by `scripts/validate-plugin.mjs`).
 
 ## Authorization scope
 

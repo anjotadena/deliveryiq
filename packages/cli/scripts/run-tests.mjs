@@ -26,8 +26,12 @@ if (!nodeCheck.ok) {
     console.error(`No test files found in ${testsDirectory}`);
     process.exitCode = 1;
   } else {
+    // Tests assert defaults; the user's own DELIVERYIQ_/ASTERWEAVE_ settings (a disabled guard, a permission
+    // mode) must not leak into them.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:DELIVERYIQ|ASTERWEAVE)_/i.test(name)));
     const result = spawnSync(process.execPath, ["--test", ...testFiles], {
       stdio: "inherit",
+      env,
     });
 
     if (result.error) {

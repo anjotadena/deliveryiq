@@ -157,8 +157,7 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 | `/deliveryiq:handoff [create|resume|status]` | Hand a long session's task to a fresh session with an evidence-labeled handoff |
 | `/deliveryiq:daily` | Triage assigned work, read-only |
 | `/deliveryiq:doctor` | Diagnose plugin/repository health, configuration conflicts and legacy layout |
-| `/deliveryiq:audit` | Audit the repository's existing `.claude/` configuration: reuse, conflicts, capability and domain coverage (read-only) |
-| `/deliveryiq:sync` | Refresh the incremental repository profile, detect drift, apply only improvements you authorized, migrate from Asterweave |
+| `/deliveryiq:sync` | Refresh the incremental repository profile, detect drift, apply only improvements you authorized, migrate from Asterweave; `--report` audits the existing `.claude/` configuration read-only |
 | `/deliveryiq:status` | One-screen delivery state (read-only) |
 | `deliveryiq` (CLI, preview) | Standalone terminal CLI: GitHub sign-in, repository connect, `doctor`, `config`, `trust` — run from `packages/cli`; no agent loop yet |
 | `deliveryiq skill list|show|route` (CLI, preview) | Discover, inspect and route the contribution skills; `run start --workflow auto|contribute|audit` |
@@ -175,8 +174,8 @@ Run `/deliveryiq:init` when adopting a repository or when its architecture/tooli
 
 ## What's included
 
-- **26 workflow skills** (including `contribute`, `repo-audit`, `issue-triage`, `bug-fix`, `feature-implement`, `test-verify`, `pr-review`, `pr-prepare`; see [docs/contribution-skills.md](docs/contribution-skills.md)) under the `/deliveryiq:` namespace.
-- **13 specialist agents**, least-privilege by design — read-only analyzers/reviewers, write-capable implementers/testers.
+- **25 workflow skills** (including `contribute`, `repo-audit`, `issue-triage`, `bug-fix`; see [docs/contribution-skills.md](docs/contribution-skills.md)) under the `/deliveryiq:` namespace. In 0.11.0 `feature-implement`, `test-verify`, `pr-review`, `pr-prepare` and `audit` merged into `implement`, `test`, `review`, `submit-pr --prepare` and `sync --report`.
+- **12 specialist agents**, least-privilege by design — read-only analyzers/reviewers, write-capable implementers/testers.
 - **GitHub MCP** for issues, PRs, CI checks, and review comments, with an **optional Azure DevOps MCP** for organizations tracking work in Azure Boards instead.
 - **Deterministic hooks**: a destructive-command guard that also asks before pushes to `main`/`master` and, under a task contract, before any external action you have not granted; an auto-continue stop gate for active runs; a bounded completion gate that blocks a "done" claim over failing, stale or missing checks; checkpoint/resume hooks for long sessions; a per-workstream ownership guard for parallel completion runs; and an opt-in context-budget handoff reminder.
 - **Batch delivery**: several tasks share one plan, one branch, one review, one gate and one pull request where that is safe; each assignment runs in a fresh agent context that ends after its handoff, in one reusable worktree that is removed once its work has landed. See [Delivering several tasks at once](https://anjotadena.github.io/deliveryiq/usage/batch-delivery).

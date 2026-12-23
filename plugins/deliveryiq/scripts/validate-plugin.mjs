@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 function walk(root) {
   const result = [];
@@ -161,8 +162,9 @@ export function validatePlugin(rootInput) {
   return { valid: errors.length === 0, errors, warnings, counts: { skills: skillNames.size, agents: agentNames.size } };
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
-  const root = process.argv[2] || resolve(dirname(new URL(import.meta.url).pathname), "..");
+// fileURLToPath, not URL.pathname: on Windows the pathname is `/C:/...`, which resolve() turns into `C:\C:\...`.
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const root = process.argv[2] || resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const result = validatePlugin(root);
   console.log(JSON.stringify(result, null, 2));
   if (!result.valid) process.exitCode = 1;

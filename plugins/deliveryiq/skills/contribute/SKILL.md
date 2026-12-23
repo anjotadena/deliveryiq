@@ -10,9 +10,9 @@ inputs: objective (required), repository path or URL (optional), authorization s
 prerequisites: git, repository readable
 outputs: repository assessment, ranked opportunities, selected task with acceptance criteria, verified patch or blocker, contribution package
 capabilities: read, search, git-local, run-tests
-verification: test-verify then pr-review passed for the selected task
+verification: test then review passed for the selected task
 stop-when: scope is discovery and findings are reviewed, a blocker needs the user, profile budget reached (adaptive-delivery budgets)
-follow-ups: repo-audit, issue-triage, bug-fix, feature-implement, test-verify, pr-review, pr-prepare
+follow-ups: repo-audit, issue-triage, bug-fix, implement, test, review, submit-pr
 ---
 
 # Contribute
@@ -25,8 +25,8 @@ Objective and scope: `$ARGUMENTS`. Read the [contribution reference](../../refer
 4. **Audit**: invoke `repo-audit` for the relevant area. Keep observed defects, suspected problems and ideas apart.
 5. **Triage**: invoke `issue-triage` on the candidates. Rank by impact, evidence, suitability, effort, dependencies and maintainer guidance. No invented scores or percentages.
 6. **Select** one bounded task inside the request. Write acceptance criteria and reproduction steps before editing.
-7. **Implement** with `bug-fix` or `feature-implement`, in a branch or worktree. Sequential execution is the default; parallel audit or review needs authorization, a concurrency cap and one write owner per file set.
-8. **Verify** with `test-verify`, then `pr-review`. Return to step 7 only for actionable failures or findings, within the profile budgets in [adaptive delivery](../../references/adaptive-delivery.md#profiles-and-budgets).
-9. **Package** with `pr-prepare`. Report blockers and the exact checks performed.
+7. **Implement** with `bug-fix` or `implement`, in a branch or worktree. Sequential execution is the default; parallel audit or review needs authorization, a concurrency cap and one write owner per file set.
+8. **Verify** with `test`, then `review`. Return to step 7 only for actionable failures or findings, within the profile budgets in [adaptive delivery](../../references/adaptive-delivery.md#profiles-and-budgets).
+9. **Package** with `submit-pr --prepare` (local only; publishing needs authorization naming the action and target). Report blockers and the exact checks performed.
 
 A `discovery` scope ends after step 5 with reviewed findings and proposed work. Remote actions need authorization naming the action and target.

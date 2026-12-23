@@ -33,7 +33,7 @@ repository checked out; issue-triage first when the input is an issue reference.
 3. **Trace** the root cause and the callers before editing.
 4. **Fix** the smallest complete way. Keep unrelated behavior and public contracts. Consider legacy records, null or missing fields, boundaries, permissions, tenant scope, retries, partial failure and concurrency where the defect touches them.
 5. **Regression test** that fails without the fix and does not mirror the implementation. Never weaken an existing test.
-6. **Verify** with the focused check, then the repository-required checks (`test-verify`). Record pre-existing failures separately.
+6. **Verify** with the focused check, then the repository-required checks (`test`). Record pre-existing failures separately.
 7. **Inspect the diff** for accidental changes, secrets, generated noise and weakened validation.
 
 ## Outputs
@@ -44,6 +44,6 @@ reproduction record, root cause, focused fix, regression test, verification evid
 
 - Verified when: regression check fails before the fix and passes after it; repository-required checks run; unexecuted checks are not reported as passed.
 - Stops when: reproduction impossible and no other evidence, attempt or cost limit reached, fix needs an unapproved dependency, migration or public API change.
-- Follow-up skills: test-verify, pr-review, pr-prepare.
+- Follow-up skills: test, review, submit-pr.
 
 See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

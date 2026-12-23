@@ -118,4 +118,4 @@ Classification and impact detection are keyword and path heuristics. They are a 
 
 ## Related commands
 
-[`/deliveryiq:deliver`](/commands/deliver) calls this skill when a change needs documentation. [`/deliveryiq:review`](/commands/review) reviews code diffs. [`/deliveryiq:audit`](/commands/audit) audits Claude Code configuration, not documentation.
+[`/deliveryiq:deliver`](/commands/deliver) calls this skill when a change needs documentation. [`/deliveryiq:review`](/commands/review) reviews code diffs. [`/deliveryiq:sync --report`](/commands/sync) audits Claude Code configuration, not documentation.

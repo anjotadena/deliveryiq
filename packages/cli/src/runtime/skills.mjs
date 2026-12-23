@@ -187,12 +187,15 @@ const PR_REF = /\b(?:pr|pull request)\b/i;
 const STACK_TRACE = /(?:^|\n)\s*at\s+\S+.*:\d+(?::\d+)?\)?|Traceback \(most recent call last\)|\b\w+(?:Error|Exception):/;
 const SYMPTOM = /\b(fix|bug|crash(?:es|ed)?|regression|broken|breaks?|wrong|incorrect|resets?|reset|fails?|failing|not working|doesn'?t work|does not work|stack ?trace|exception|error|freez(?:e|es)|loses?|lost|duplicat(?:e|es)ed?)\b/i;
 
+/** Skills merged into another in 0.11.0 (plugin): the old name stays an alias of the skill that absorbed it. */
+export const MERGED_SKILLS = Object.freeze({ "feature-implement": "implement", "test-verify": "test", "pr-review": "review", "pr-prepare": "submit-pr" });
+
 /** Workflow for a routed skill and scope (null: the skill runs inside the current session, no graph). */
 export function workflowFor(skillId, scope) {
   if (skillId === "contribute") return scope === "discovery" ? "audit" : "contribute";
   if (skillId === "repo-audit") return "audit";
   if (skillId === "bug-fix") return "bugfix";
-  if (skillId === "feature-implement") return "delivery";
+  if (skillId === "implement" || skillId === "feature-implement") return "delivery";
   return null;
 }
 
@@ -206,21 +209,26 @@ export function routeIntent(text, evidence = {}) {
   const signals = [];
   const result = (skill, scope, rule, reason, preSteps = []) => ({ skill, scope, preSteps, workflow: skill === null ? null : workflowFor(skill, scope), rule, signals, reason });
 
-  const explicit = input.match(/^\s*\/?(?:(?:deliveryiq|asterweave):)?(contribute|repo-audit|issue-triage|bug-fix|feature-implement|test-verify|pr-review|pr-prepare)\b/i);
+  // Contribution names match bare (they are not English words); the core names only as `/name` or `deliveryiq:name`, so
+  // "Implement the fix for the crash" still routes by its content. Merged names resolve to the skill that absorbed them.
+  const explicit = input.match(/^\s*\/?(?:(?:deliveryiq|asterweave):)?(contribute|repo-audit|issue-triage|bug-fix|feature-implement|test-verify|pr-review|pr-prepare)\b/i)
+    ?? input.match(/^\s*(?:\/|\/?(?:deliveryiq|asterweave):)(implement|test|review|submit-pr)(?![\w-])/i);
   if (explicit) {
     signals.push("explicit skill name");
-    const id = explicit[1].toLowerCase();
-    return result(id, id === "repo-audit" || id === "issue-triage" || id === "pr-review" ? "discovery" : "implement", "explicit", "named by the user");
+    const named = explicit[1].toLowerCase();
+    const id = MERGED_SKILLS[named] ?? named;
+    if (id !== named) signals.push(`${named} is now ${id}${named === "pr-prepare" ? " --prepare" : ""}`);
+    return result(id, id === "repo-audit" || id === "issue-triage" || id === "review" ? "discovery" : "implement", "explicit", "named by the user");
   }
   const wantsImplement = IMPLEMENT_VERBS.test(input);
 
   if (/\breview\b/i.test(input) && (PR_REF.test(input) || /\b(diff|my changes|these changes)\b/i.test(input))) {
     signals.push("review + pull request or diff");
-    return result("pr-review", "discovery", "review", "a review request over a diff or pull request");
+    return result("review", "discovery", "review", "a review request over a diff or pull request");
   }
   if (/\b(prepare|package|write|draft)\b/i.test(input) && (PR_REF.test(input) || /\bcontribution\b/i.test(input))) {
     signals.push("prepare + pull request or contribution");
-    return result("pr-prepare", "implement", "prepare", "prepare a contribution for review");
+    return result("submit-pr", "implement", "prepare", "prepare a contribution for review locally (submit-pr --prepare: nothing is pushed)");
   }
   if (/\b(triage|duplicates?|fixable)\b/i.test(input)) {
     signals.push("triage vocabulary");
@@ -242,7 +250,7 @@ export function routeIntent(text, evidence = {}) {
   }
   if (/\b(run (?:the )?tests?|verify|why is .{0,40}(?:failing|red)|check (?:the )?(?:change|build))\b/i.test(input) && !/\bfix\b/i.test(input)) {
     signals.push("verification vocabulary");
-    return result("test-verify", "implement", "verify", "validate a change or investigate a check");
+    return result("test", "implement", "verify", "validate a change or investigate a check");
   }
   const issueRef = ISSUE_REF.test(input);
   if (SYMPTOM.test(input) || STACK_TRACE.test(input) || evidence.failingTest === true) {
@@ -258,7 +266,7 @@ export function routeIntent(text, evidence = {}) {
   }
   if (/\b(add|build|implement|create|support|introduce|enable)\b/i.test(input)) {
     signals.push("feature vocabulary");
-    return result("feature-implement", "implement", "feature", "a request to add behavior");
+    return result("implement", "implement", "feature", "a request to add behavior");
   }
   return result(null, null, "none", "no skill matches this request");
 }

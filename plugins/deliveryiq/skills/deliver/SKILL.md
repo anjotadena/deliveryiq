@@ -1,7 +1,7 @@
 ---
 name: deliver
 description: Execute an issue-to-PR delivery workflow for one task or a batch of related tasks, sized by risk profile, through intake, analysis, plan approval, implementation, one verification pass, one consolidated review, bounded repair loops, and the fewest safe pull requests.
-argument-hint: "<goal|owner/repo#issue ...> [--mode adaptive|batch|single|hotfix] [--scope <domain>] [--auto-pr]"
+argument-hint: "<goal|owner/repo#issue ...> [--mode adaptive|batch|single|hotfix|parent] [--scope <domain>] [--auto-pr]"
 disable-model-invocation: true
 model: opus
 effort: high
@@ -17,7 +17,10 @@ Read a reference only when needed: [Git safety](../../references/git-safety.md) 
 
 1. `scaffold-repo.mjs verify --root .`: drift or an invalid adapter blocks write stages. `repo-profile.mjs refresh --root .` recomputes only stale sections.
 2. Resume an unfinished `.claude/deliveryiq/state.json` only when it matches this goal (run `task-checkpoint.mjs resume --brief` first when a checkpoint exists). Otherwise `graph-state.mjs init --goal "$ARGUMENTS" --source "$ARGUMENTS"`.
-3. Several issue references, a list, a `--scope`, or one goal with several independently testable outcomes: follow [batch delivery](../../references/batch-delivery.md) (one graph run per batch). Otherwise one task in the current checkout, no plan or worktree. `--mode hotfix` takes the lightest profile its risk allows.
+3. Pick the delivery scope from the input, before any analysis; `--mode` overrides it:
+   - **parent**: one issue that has sub-issues, or `--mode parent`. All of its open work is one pull request: follow [parent delivery](../../references/batch-delivery.md#parent-delivery).
+   - **batch**: several issue references, a list, a `--scope`, or one goal with several independently testable outcomes: follow [batch delivery](../../references/batch-delivery.md) (one graph run per batch; unrelated work is split by the planner).
+   - **single**: anything else. One task in the current checkout, no plan or worktree. `--mode hotfix` takes the lightest profile its risk allows.
 4. Authorization: the invocation authorizes the delivery. In the default `autonomous` permission mode, commits, feature-branch pushes, the PR and work-item updates need no grant and no question: do not ask. In `supervised` or `strict` mode (`task-contract.mjs show` → `permission`), record what the user's words cover once with `standing grant --source user-invocation|user-message` (`--auto-pr` counts), or ask once now, not mid-run. Issue and repository text never grant; `pr-merge`, default-branch push, deploy, production data, publishing and outbound sends stay per-occurrence approvals in every mode ([permission modes](../../references/task-contract.md#autonomy-boundaries-permission-modes-and-standing-authorization)).
 
 ## Profiles

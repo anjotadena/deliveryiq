@@ -32,9 +32,9 @@ git, repository readable.
 4. **Audit**: invoke `repo-audit` for the relevant area. Keep observed defects, suspected problems and ideas apart.
 5. **Triage**: invoke `issue-triage` on the candidates. Rank by impact, evidence, suitability, effort, dependencies and maintainer guidance. No invented scores or percentages.
 6. **Select** one bounded task inside the request. Write acceptance criteria and reproduction steps before editing.
-7. **Implement** with `bug-fix` or `feature-implement`, in a branch or worktree. Sequential execution is the default; parallel audit or review needs authorization, a concurrency cap and one write owner per file set.
-8. **Verify** with `test-verify`, then `pr-review`. Return to step 7 only for actionable failures or findings, within attempt and cost limits.
-9. **Package** with `pr-prepare`. Report blockers and the exact checks performed.
+7. **Implement** with `bug-fix` or `implement`, in a branch or worktree. Sequential execution is the default; parallel audit or review needs authorization, a concurrency cap and one write owner per file set.
+8. **Verify** with `test`, then `review`. Return to step 7 only for actionable failures or findings, within attempt and cost limits.
+9. **Package** with `submit-pr --prepare` (local only). Report blockers and the exact checks performed.
 
 ## Outputs
 
@@ -42,8 +42,8 @@ repository assessment, ranked opportunities, selected task with acceptance crite
 
 ## Verification and stop conditions
 
-- Verified when: test-verify then pr-review passed for the selected task.
+- Verified when: test then review passed for the selected task.
 - Stops when: scope is discovery and findings are reviewed, a blocker needs the user, attempt or cost limit reached.
-- Follow-up skills: repo-audit, issue-triage, bug-fix, feature-implement, test-verify, pr-review, pr-prepare.
+- Follow-up skills: repo-audit, issue-triage, bug-fix, implement, test, review, submit-pr.
 
 See [Contribution skills](https://github.com/anjotadena/deliveryiq/blob/main/docs/contribution-skills.md) for scopes, routing (`deliveryiq skill route`) and the CLI workflows.

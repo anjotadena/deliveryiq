@@ -8,10 +8,12 @@ Eight skills for contributing to an existing repository, owned or open source. T
 | `repo-audit` | Find defects and gaps with evidence | `audit@1` |
 | `issue-triage` | Decide whether an issue or finding is fixable now | in session |
 | `bug-fix` (aliases `fix-bug`, `bugfix`, `fix-issue`) | Reproduce, fix, regression-test, verify | `bugfix@1` |
-| `feature-implement` | Build to acceptance criteria | `delivery@1` |
-| `test-verify` | Run checks, attribute failures | in session |
-| `pr-review` | Review a diff or PR | in session |
-| `pr-prepare` | Local contribution package (no push) | in session |
+| `implement` (alias `feature-implement`) | Build to acceptance criteria | `delivery@1` |
+| `test` (alias `test-verify`) | Run checks, attribute failures | in session |
+| `review` (alias `pr-review`) | Review a diff or PR | in session |
+| `submit-pr --prepare` (alias `pr-prepare`) | Local contribution package (no push) | in session |
+
+In plugin 0.11.0 the four core skills absorbed `feature-implement`, `test-verify`, `pr-review` and `pr-prepare`. The old names are aliases: the CLI resolves them and `skill route` accepts them, but Claude Code no longer has those commands. The `contribute@1` graph keeps its node ids (`test-verify`, `pr-review`, `pr-prepare`), so recorded runs resume unchanged.
 
 Shared detail (authorization scopes, finding record, status mapping, civic-data checklist) is in `plugins/deliveryiq/references/contribution.md` and loads only when a skill is selected.
 
@@ -35,7 +37,7 @@ npm run demo:contribute        # fixture demo, no model, no network
 
 - Skills use the existing `SKILL.md` format. Versioned metadata is the single-line `deliveryiq-skill: 1` plus `triggers`, `inputs`, `outputs`, `capabilities`, `verification`, `stop-when`, `follow-ups` (and optional `aliases`, `prerequisites`). Skills without it are legacy and still load. The existing validator checks the new fields (`npm run validate`).
 - Precedence for a bare id: user (`~/.claude/skills`) > repository (`.claude/skills`, only when the repository is trusted) > bundled. `deliveryiq:<id>` always selects the bundled definition. `skill list` and `skill show` print the winning source and what it shadows. Note the repository trust hash does not cover `.claude/skills`.
-- `contribute@1` and `audit@1` are graphs on the existing engine. `test-verify` and `pr-review` failures re-enter `implement` within the node attempt budgets; a `blocked` outcome leaves the run blocked.
+- `contribute@1` and `audit@1` are graphs on the existing engine. `test-verify` and `pr-review` node failures re-enter `implement` within the node attempt budgets; a `blocked` outcome leaves the run blocked.
 - Per-run state (`contribution.json` in the run directory): recorded scope, task, structured findings, remote-write journal. Scope is recorded once from the command and never widened on resume. Remote writes need a `publish` scope with an exact operation and target grant; a recorded remote id makes a retry a no-op and an uncertain write must be reconciled first. Library only: no shipped graph performs a remote write, and there is no CLI flag that grants `publish`.
 
 ## BetterBukidnon discovery example (read-only, 2026-11-11)
