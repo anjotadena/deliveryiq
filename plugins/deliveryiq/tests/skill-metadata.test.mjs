@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 import { validatePlugin } from "../scripts/validate-plugin.mjs";
 
 const pluginRoot = resolve(import.meta.dirname, "..");
@@ -50,5 +51,15 @@ test("the validator rejects bad extended metadata and leaves legacy skills alone
     assert.ok(validatePlugin(root).errors.some((e) => /missing outputs/.test(e)));
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the validator run directly, with no root argument, finds its own plugin from any working directory", () => {
+  // Regression: the default root came from URL.pathname, which is `/C:/...` on Windows and resolved to `C:\\C:\\...`.
+  const script = join(pluginRoot, "scripts", "validate-plugin.mjs");
+  for (const [cwd, arg] of [[tmpdir(), script], [pluginRoot, relative(pluginRoot, script)]]) {
+    const out = JSON.parse(execFileSync(process.execPath, [arg], { cwd, encoding: "utf8" }));
+    assert.equal(out.valid, true, `${cwd} ${arg}`);
+    assert.ok(out.counts.skills > 0);
   }
 });
