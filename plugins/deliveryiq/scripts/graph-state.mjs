@@ -17,6 +17,7 @@ import { findRoot, loadConfig, loadContract } from "./lib/task-store.mjs";
 import { ownerRoot } from "./lib/workspace-marker.mjs";
 import { codeFingerprint, evaluateGate } from "./verification-registry.mjs";
 import { stateDir } from "./lib/paths.mjs";
+import { destructiveGuardDisabled } from "./lib/guard-state.mjs";
 
 // Nodes whose `pass` is a claim that the code works: with an active task contract they need a passing,
 // fresh verification gate, so a failed or stale required check cannot be waved through. They only READ the
@@ -440,6 +441,10 @@ function assertAutoApprovalAllowed(state, reviewer, cwd) {
   if (!contract || contract.status !== "active") throw new Error("Automatic plan approval needs an active task contract (task-contract.mjs init).");
   if (contract.gates?.planApproval !== "auto") {
     throw new Error(`Automatic plan approval is not allowed for this task (risk ${contract.risk?.tier}; ${contract.risk?.reasons?.join("; ") || "configured for human approval"}). Ask the user to approve.`);
+  }
+  // With the destructive guard off nothing blocks a destructive command, so a high-risk plan needs a person.
+  if (contract.risk?.tier === "high" && destructiveGuardDisabled()) {
+    throw new Error("The destructive-command guard is switched off (DELIVERYIQ_DISABLE_DESTRUCTIVE_GUARD=1), so a high-risk plan cannot be approved automatically. Ask the user to approve it, or to turn the guard back on.");
   }
   if (!["independent", "local-fallback"].includes(reviewer)) throw new Error("--reviewer must be independent (a fresh reviewer context) or local-fallback (the main session reviewing its own plan).");
   const required = contract.gates.planReview;

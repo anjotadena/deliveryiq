@@ -43,7 +43,9 @@ test("Azure DevOps MCP is optional and never embeds a raw secret", () => {
   assert.equal(ado.command, "node");
   assert.deepEqual(ado.args, ["${CLAUDE_PLUGIN_ROOT}/scripts/ado-mcp.mjs", "${user_config.ado_organization}"]);
   assert.equal(ado.env.PERSONAL_ACCESS_TOKEN, "${user_config.ado_pat_base64}");
-  assert.match(readFileSync(resolve(pluginRoot, "scripts", "ado-mcp.mjs"), "utf8"), /"@azure-devops\/mcp", organization, "--authentication", "pat"/);
+  const launcher = readFileSync(resolve(pluginRoot, "scripts", "ado-mcp.mjs"), "utf8");
+  assert.match(launcher, /ADO_MCP_PACKAGE = "@azure-devops\/mcp@\d+\.\d+\.\d+"/, "an exact version, never whatever the registry serves");
+  assert.match(launcher, /\["-y", ADO_MCP_PACKAGE, organization, "--authentication", "pat"\]/);
 
   const plugin = JSON.parse(readFileSync(resolve(pluginRoot, ".claude-plugin", "plugin.json"), "utf8"));
   assert.equal(plugin.userConfig.ado_organization.required, false);
