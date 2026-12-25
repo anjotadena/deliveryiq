@@ -58,8 +58,13 @@ export function codeFingerprint(stateRoot) {
   const head = git(root, ["rev-parse", "--verify", "--quiet", "HEAD"]);
   const branch = git(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
   const exclude = [":(exclude).claude/deliveryiq", ":(exclude).claude/asterweave"];
-  const clean = git(root, ["status", "--porcelain", "--untracked-files=all", "--", ".", ...exclude]) === "";
+  const status = spawnSync("git", ["status", "--porcelain", "-z", "--untracked-files=all", "--", ".", ...exclude], { cwd: root, encoding: "utf8", timeout: 20_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+  const porcelain = status.status === 0 ? status.stdout : null;
+  const clean = porcelain === "";
   const indexPath = git(root, ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
+  const key = porcelain === null ? null : fingerprintKey(root, head, indexPath, porcelain);
+  const cached = key && FINGERPRINTS.get(root);
+  if (cached?.key === key) return { git: true, head, branch, clean, fingerprint: `tree:${cached.tree}`, tree: cached.tree };
   const temporary = join(tmpdir(), `deliveryiq-index-${process.pid}-${Date.now()}`);
   let tree = null;
   try {
@@ -74,7 +79,38 @@ export function codeFingerprint(stateRoot) {
     rmSync(temporary, { force: true });
   }
   if (!tree) throw new Error("could not compute a working-tree fingerprint (git add/write-tree failed)");
+  if (key) FINGERPRINTS.set(root, { key, tree });
   return { git: true, head, branch, clean, fingerprint: `tree:${tree}`, tree };
+}
+
+// One full fingerprint per code state in a process: the tree is reused while HEAD, the index file and every
+// changed or untracked path (name, size, mtime, ctime) are unchanged. Any doubt (a path that cannot be stat'ed,
+// or one modified in the last two seconds) means no key, and the full computation runs.
+const FINGERPRINTS = new Map();
+
+function fingerprintKey(root, head, indexPath, porcelain) {
+  try {
+    const recent = Date.now() - 2000;
+    const stamp = (path) => {
+      const stat = statSync(path, { bigint: true });
+      // Racily clean (as git defines it): a file written in the last moments may change again within the same
+      // timestamp tick, so its stamp proves nothing.
+      if (Number(stat.mtimeMs) >= recent) throw new Error("recently modified");
+      return `${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.ino}`;
+    };
+    const entries = porcelain.split("\0").filter(Boolean);
+    const stamps = [];
+    for (let index = 0; index < entries.length; index += 1) {
+      const entry = entries[index];
+      const path = entry.slice(3);
+      if (/^[RC]/.test(entry)) index += 1; // the next entry is the rename or copy source
+      const full = join(root, path);
+      stamps.push(existsSync(full) ? `${path}=${stamp(full)}` : `${path}=gone`);
+    }
+    return sha([head ?? "", indexPath && existsSync(indexPath) ? stamp(indexPath) : "no-index", porcelain, ...stamps].join("\n"));
+  } catch {
+    return null;
+  }
 }
 
 // Dependencies, toolchain pins and configuration that change what a check means, whatever inputs a check
@@ -95,7 +131,8 @@ export const ALWAYS_INPUTS = [
 // variables a check declares it depends on (values are hashed, never stored).
 export function checkIdentity(definition, env = process.env) {
   const names = Array.isArray(definition?.env) ? [...definition.env].sort() : [];
-  return sha([definition?.command ?? "", ...names.map((name) => `${name}=${env[name] ?? ""}`)].join("\n")).slice(0, 16);
+  const stages = Array.isArray(definition?.stages) ? definition.stages.map((stage) => `stage ${stage.id}: ${stage.command}`) : [];
+  return sha([definition?.command ?? "", ...stages, ...names.map((name) => `${name}=${env[name] ?? ""}`)].join("\n")).slice(0, 16);
 }
 
 // `ls-tree -r` of a large repository is the expensive part of a scoped fingerprint: list each tree once per process.
@@ -262,6 +299,10 @@ export function adapterGates(root) {
     env: Array.isArray(gate.env) && gate.env.every((name) => typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) ? gate.env : undefined,
     // The repository's broad merge gate: required once on the final head, not on every intermediate head.
     final: gate.final === true,
+    // Ordered parts of one gate: all must pass; the part that failed last runs first next time.
+    stages: Array.isArray(gate.stages) && gate.stages.length && gate.stages.every((stage) => stage && typeof stage.id === "string" && typeof stage.command === "string")
+      ? gate.stages.map((stage) => ({ id: stage.id, command: stage.command.trim(), ...(stage.timeoutSeconds ? { timeoutSeconds: stage.timeoutSeconds } : {}) }))
+      : undefined,
     required: true,
   }));
 }
@@ -378,8 +419,43 @@ function sandboxCheck(command) {
   return null;
 }
 
+/** The order a staged gate runs in: the stage that failed last first, then the others as declared. */
+export function stageOrder(root, id, definition) {
+  const failed = (loadRegistry(root).results[id] ?? []).at(-1)?.failedStage;
+  const first = definition.stages.find((stage) => stage.id === failed);
+  return first ? [first, ...definition.stages.filter((stage) => stage !== first)] : definition.stages;
+}
+
+// A staged gate is one check: each stage runs through the same sandbox, lock and timeout as any check, it stops at
+// the first failing stage, and it passes only when every stage passed on this run.
+function runStaged(root, id, definition, options) {
+  const startedAt = now();
+  const started = Date.now();
+  const stages = [];
+  let last = null;
+  let firstRevision = null;
+  for (const stage of stageOrder(root, id, definition)) {
+    const single = { ...definition, command: stage.command, stages: undefined, timeoutSeconds: stage.timeoutSeconds ?? definition.timeoutSeconds };
+    last = runCheck(root, id, { ...options, defs: new Map([[id, single]]) });
+    firstRevision ??= last.revision;
+    stages.push({ id: stage.id, status: last.status, durationMs: last.durationMs, ...(last.logRef ? { logRef: last.logRef } : {}) });
+    if (last.status !== "passed") break;
+  }
+  const failed = last.status !== "passed" ? stages.at(-1).id : null;
+  return {
+    ...last,
+    command: redactText(definition.command).text,
+    startedAt,
+    durationMs: Date.now() - started,
+    revision: { ...last.revision, identity: checkIdentity(definition, options.env ?? process.env), modifiedTree: last.revision.fingerprint !== firstRevision.fingerprint || Boolean(last.revision.modifiedTree) },
+    stages,
+    ...(failed ? { failedStage: failed, summary: `stage ${failed}: ${last.summary}`, signature: last.signature ? `${id}/${failed}:${last.signature.split(":").pop()}` : null } : {}),
+  };
+}
+
 export function runCheck(root, id, { phase = "verify", env = process.env, defs = checkDefinitions(root) } = {}) {
   const definition = defs.get(id);
+  if (Array.isArray(definition?.stages) && definition.stages.length) return runStaged(root, id, definition, { phase, env, defs });
   const limits = limitsFor(root, env);
   const startedAt = now();
   const started = Date.now();
@@ -413,12 +489,15 @@ export function runCheck(root, id, { phase = "verify", env = process.env, defs =
   }
   const timeoutSeconds = definition.timeoutSeconds ?? limits.checkTimeoutSeconds;
   // One machine-wide heavy-job slot per check: parallel sessions and worktrees take turns instead of running
-  // out of memory together. A busy lock is reported, never waited on forever and never counted as a pass.
+  // out of memory together. A busy lock is waited on for the lock wait or the check's own timeout, whichever is
+  // longer (a queued check is not a failed one, and no repository wrapper should have to retry it), never forever,
+  // and never counted as a pass.
   const settings = heavySettings(loadConfig(root), env);
-  const lease = acquireHeavySlot({ label: `${id} (${definition.command})`, root: codeRoot(root), settings, env, leaseSeconds: timeoutSeconds + 300 });
+  const waitSeconds = Math.max(settings.waitSeconds, timeoutSeconds);
+  const lease = acquireHeavySlot({ label: `${id} (${definition.command})`, root: codeRoot(root), settings, env, waitSeconds, leaseSeconds: timeoutSeconds + 300 });
   if (!lease.acquired) {
     const holders = lease.holders.map((holder) => `${holder.label} pid ${holder.pid}`).join("; ");
-    return finish("blocked", { reason: `heavy-job lock stayed busy for ${settings.waitSeconds}s (${holders || "holder unknown"}); nothing was run` });
+    return finish("blocked", { reason: `heavy-job lock stayed busy for ${waitSeconds}s (${holders || "holder unknown"}); nothing was run` });
   }
   let spawned;
   try {

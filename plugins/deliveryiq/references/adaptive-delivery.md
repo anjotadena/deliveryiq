@@ -21,7 +21,7 @@ The contract's `risk.profile` (`fast`, `standard`, `critical`; see [task contrac
 | Budget (default) | Fast | Standard | Critical |
 | --- | --- | --- | --- |
 | Build/test fix loops | 1 | 2 | 3 |
-| Review cycles after the first review | 0 | 1 | 2 |
+| Review cycles after the first review (`review` node attempts − 1, script-enforced) | 1 | 1 | 2 |
 | Builder `PARTIAL` continuations | 2 | 2 | 2 |
 | Elapsed time | 45 min | 3 h | 8 h |
 | Escalation | budget exceeded | budget exceeded | budget exceeded, or the second identical failure signature |

@@ -1,7 +1,7 @@
 ---
 name: doc-coauthoring
 description: Create, audit, update or consolidate documentation from repository evidence (product docs, PRDs, architecture, API, onboarding, runbooks, SOPs, release notes) for a named audience, with review depth scaled to documentation risk and domain experts chosen from the repository. Use when a request is mainly about writing or correcting documentation, or when a delivered change needs its documentation updated.
-argument-hint: "[audit|update|product|architecture|onboarding] <what to document, for whom>"
+argument-hint: "[audit|update|product|architecture|onboarding] <what to document, for whom> [--in-delivery]"
 effort: medium
 ---
 
@@ -25,7 +25,9 @@ Write from evidence and label every capability claim as [evidence and review](re
 
 ## 4. Challenge, refine, validate (by risk)
 
-Follow the budget `classify` returned; do not add cycles to chase polish:
+With `--in-delivery` (a `deliver` run updating docs for its own diff): write, run the `doc-intel.mjs` checks, and stop; no reviewer runs here, because the delivery's review covers the whole diff, docs included.
+
+Otherwise follow the budget `classify` returned; do not add cycles to chase polish:
 
 - **low**: no reviewer. Self-check and publish.
 - **medium**: one targeted reviewer, one cycle.

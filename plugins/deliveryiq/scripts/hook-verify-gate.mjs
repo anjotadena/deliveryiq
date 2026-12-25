@@ -33,6 +33,7 @@ import { join } from "node:path";
 import { heavyJobRunning } from "./lib/heavy-lock.mjs";
 import { codeRoot, findRoot, limitsFor, loadConfig, loadContract, paths, readJson, updateContract } from "./lib/task-store.mjs";
 import { emptyLoopState } from "./task-contract.mjs";
+import { NODE_ORDER } from "./graph-state.mjs";
 import { writeCheckpoint } from "./task-checkpoint.mjs";
 import { activeRun, codeFingerprint, evaluateGate } from "./verification-registry.mjs";
 
@@ -83,6 +84,14 @@ export function claimsCompletion(text) {
 
 const script = (name) => `node "${resolve(scriptsDirectory, name)}"`;
 
+// The gate stage a completion claim is judged at: the graph's own. Before submit-pr a claim is about the current
+// head (per-head); the broad final gate is owed only from submit-pr on. Without a graph the contract's final gate applies.
+export function gateStage(graph) {
+  if (!graph || graph.status !== "active") return "final";
+  const index = NODE_ORDER.indexOf(graph.currentNode);
+  return index >= 0 && index < NODE_ORDER.indexOf("submit-pr") ? "per-head" : "final";
+}
+
 export function evaluateVerifyStop(payload, cwd = process.cwd(), { env = process.env } = {}) {
   const root = findRoot(resolve(payload?.cwd || cwd));
   if (!existsSync(paths(root).contract)) return null;
@@ -119,7 +128,8 @@ export function evaluateVerifyStop(payload, cwd = process.cwd(), { env = process
   }
   if (contract.baselineFingerprint && current?.fingerprint === contract.baselineFingerprint) return null;
 
-  const gate = evaluateGate(root, { env, stage: "final", ...(current ? { current } : {}) });
+  const stage = gateStage(graph);
+  const gate = evaluateGate(root, { env, stage, ...(current ? { current } : {}) });
   if (gate.verdict === "error") {
     return {
       systemMessage: `DeliveryIQ: the verification gate could not run (${gate.error}). Completion is NOT verified. Fix the gate (see ${script("verification-registry.mjs")} gate) before reporting this task as done.`,
@@ -176,7 +186,7 @@ export function evaluateVerifyStop(payload, cwd = process.cwd(), { env = process
     reason: [
       `DeliveryIQ completion gate (${outcome.blocks}/${limits.maxRepairAttempts}): the task contract is not verified, so it is not done.`,
       ...gate.reasons.slice(0, 8).map((reason) => `- ${reason}`),
-      `Run what is missing or stale (fresh passing results are reused, not re-run): ${script("verification-registry.mjs")} run --required --final`,
+      `Run what is missing or stale (fresh passing results are reused, not re-run): ${script("verification-registry.mjs")} run --required${stage === "final" ? " --final" : ""}`,
       "Fix root causes; do not skip, weaken or suppress a check. If something genuinely cannot be verified, say so plainly and record it with task-contract.mjs block --reason, or accept a degraded result with task-contract.mjs accept-degraded --reason.",
     ].join("\n"),
     systemMessage: `DeliveryIQ: completion claim blocked: required verification is not passing (${outcome.blocks}/${limits.maxRepairAttempts}).`,

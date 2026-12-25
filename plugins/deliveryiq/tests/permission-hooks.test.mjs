@@ -172,3 +172,15 @@ test("autonomous mode gates a critical plan with an independent review instead o
   const destructive = initContract({ ...task, force: true, outcome: "Drop column legacy_code from invoices" }, root);
   assert.equal(destructive.gates.planApproval, "human");
 }));
+
+test("copying a record out of the state directory is a read; a copy over it or a move of it is still a write", withContract(async (root) => {
+  const state = ".claude/deliveryiq/state.json";
+  for (const command of [`cp ${state} /tmp/state-backup.json`, `cp -p ${state} backup/`, `Copy-Item -Path .claude\\deliveryiq\\contract.json -Destination C:\\tmp\\c.json`, `rsync -t ${state} backup/`]) {
+    const tool = command.startsWith("Copy-Item") ? "PowerShell" : "Bash";
+    assert.notEqual((await decide(command, root, tool)).permissionDecision, "deny", command);
+  }
+  for (const command of [`cp backup.json ${state}`, `cp -t .claude/deliveryiq/ forged/state.json`, `cp forged/contract.json .claude/deliveryiq`, `mv ${state} /tmp/s.json`, `install -m 644 forged.json ${state}`]) {
+    assert.equal((await decide(command, root)).permissionDecision, "deny", command);
+  }
+  assert.equal((await decide(`Copy-Item forged.json -Destination .claude\\deliveryiq\\contract.json`, root, "PowerShell")).permissionDecision, "deny");
+}));

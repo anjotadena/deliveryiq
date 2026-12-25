@@ -537,8 +537,9 @@ test("fail-retryable from test, verify, review, monitor-pipeline and resolve-rev
       const expected = range.includes(name) ? "pending" : FLOW.indexOf(name) < FLOW.indexOf("implement") ? "passed" : "pending";
       assert.equal(s.node(name).status, expected, `${id}: ${name}`);
     }
-    assert.equal(s.node(id).attempts, 1, "attempts are kept across invalidation");
-    assert.equal(s.node("implement").attempts, 1);
+    assert.equal(s.node(id).attempts, 1, "the failing node keeps its count across invalidation");
+    assert.equal(s.node("implement").attempts, 0, "a node that had passed starts its next loop with a fresh budget");
+    assert.equal(s.node("implement").lifetimeAttempts, 1, "its lifetime count is kept");
     assert.deepEqual(s.node(id).failureSignatures, [`sig-${id}`]);
     assert.ok(s.node(id).attemptLog[0].endedAt, "history is kept");
   }
@@ -713,33 +714,43 @@ test("resume is only valid for blocked, paused and waiting runs and keeps a mid-
   rejects(() => session().send({ type: "pause", status: "blocked" }), "BAD_EVENT");
 });
 
-test("after a routed budget exhaustion the run is positioned at the node that must re-run", () => {
+test("budgets are per loop: a test fix, a verify fix and a review fix do not exhaust implement", () => {
   const s = session();
   s.advanceTo("test");
   s.enter();
-  s.complete("fail-retryable", "t1"); // implement attempt 2 next
-  s.pass(); // implement 2
+  s.complete("fail-retryable", "t1");
+  s.pass();
   s.advanceTo("verify");
   s.enter();
-  s.complete("fail-retryable", "v1"); // implement attempt 3 next
-  s.pass(); // implement 3
+  s.complete("fail-retryable", "v1");
+  s.pass();
   s.advanceTo("review");
   s.enter();
-  assert.equal(s.node("implement").attempts, 3);
-  s.complete("fail-retryable", "r1"); // implement is out of attempts
-  assert.equal(s.run.status, "blocked");
-  assert.equal(s.run.currentNode, "implement", "not at review: review must not run on the old change");
-  assert.equal(s.node("review").status, "pending");
-  assert.equal(s.node("review").attempts, 1);
-  assert.deepEqual(s.effects.slice(-2).map((effect) => [effect.type, effect.scope, effect.node]), [["node.completed", undefined, "review"], ["budget.exhausted", "node", "implement"]]);
-  s.send({ type: "resume" });
+  s.complete("fail-retryable", "r1");
   assert.equal(s.run.status, "active");
-  s.enter();
-  assert.equal(s.run.status, "blocked", "resume does not top the budget up; implement blocks again, honestly");
-  assert.equal(s.effects.at(-1).type, "budget.exhausted");
-  assert.equal(s.node("implement").attempts, 3);
+  assert.equal(s.run.currentNode, "implement");
+  assert.equal(s.node("implement").attempts, 0);
+  assert.equal(s.node("implement").lifetimeAttempts, 3);
+  assert.equal(s.node("review").attempts, 1, "the failing node keeps its count");
 });
 
+test("loops that never converge hit implement's lifetime limit, positioned at implement", () => {
+  const s = session();
+  const failing = ["test", "verify", "test", "review", "test", "verify", "monitor-pipeline", "test", "resolve-review-comments"]; // each edge stays within its 4 traversals
+  failing.forEach((id, index) => {
+    if (index > 0) s.pass(); // implement, re-entered with a fresh per-loop budget
+    s.advanceTo(id);
+    s.enter();
+    s.complete("fail-retryable", `${id}-${index}`);
+    assert.equal(s.run.status, "active", `loop ${index}: no single node ran out of its own budget`);
+  });
+  assert.equal(s.run.currentNode, "implement");
+  assert.equal(s.node("implement").lifetimeAttempts, 9);
+  s.enter();
+  assert.equal(s.run.status, "blocked", "the tenth implement entry exceeds 3 × its 3 attempts");
+  assert.deepEqual([s.effects.at(-1).type, s.effects.at(-1).scope, s.effects.at(-1).node], ["budget.exhausted", "lifetime", "implement"]);
+  assert.equal(s.node("review").status, "pending", "review never runs on the old change");
+});
 test("abort ends the run from a running node or from any non-terminal state", () => {
   const s = session();
   s.enter();

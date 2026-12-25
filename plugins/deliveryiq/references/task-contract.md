@@ -7,7 +7,7 @@ One reference for everything added around the delivery graph: the persisted task
 - Scripts and state
 - The task contract
 - Risk, profiles and paths
-- Autonomy boundaries, permission modes and standing authorization
+- Autonomy boundaries (permission modes and standing authorization: [permission modes](permission-modes.md))
 - Verification registry and gate
 - Bounded loops and recovery
 - Checkpoint and resume
@@ -87,47 +87,9 @@ Destructive or irreversible operations (drop a table or column, production deplo
 
 **Increments.** Break implementation into coherent, reviewable increments (a behavior plus its tests), not one function per turn. Parallel writers need separate worktrees and disjoint file ownership. Several tasks delivered together share one contract per batch, with criteria named `<task>.AC<n>` (see [batch delivery](batch-delivery.md)).
 
-## Autonomy boundaries, permission modes and standing authorization
+## Autonomy boundaries
 
-Without asking, in every mode: inspect the repository, plan, pick established patterns, create, edit and delete task files, run scripts, builds, tests and local tools, fix failures, record assumptions and decisions, write checkpoints.
-
-One policy (`scripts/lib/permission-policy.mjs`) decides every DeliveryIQ prompt. The user picks the **permission mode** with `DELIVERYIQ_PERMISSION_MODE` (user settings `env`, or the shell); it defaults to `autonomous`. A repository can only make it stricter (`autonomy.permissionMode`); a committed `.claude/settings.json` cannot select `unrestricted`. The mode in effect is recorded in the contract (`permission`), and every agent, subagent and batch worktree of the delivery reads that same contract.
-
-Consequential actions are classified by what the command runs, its destination and its environment (`scripts/lib/action-policy.mjs`; text in heredocs, scripts and messages is data, see `lib/command-intent.mjs`):
-
-| Action | Classified from | autonomous | supervised | strict |
-| --- | --- | --- | --- | --- |
-| `local-commit` | `git commit`, `cherry-pick`, `revert` | runs | runs | asks unless granted |
-| `branch-push` | `git push` to a non-default branch | runs | asks unless granted | asks unless granted |
-| `pr-open`, `pr-update` | `gh pr create`; `gh pr edit/comment/review/close/ready` | runs | asks unless granted | asks unless granted |
-| `work-item-update` | `gh issue comment/edit/create/close` | runs | asks unless granted | asks unless granted |
-| `package-publish`, `network-send` | `npm/cargo/gem publish`, `docker push`; `curl`/`gh api` writes to a non-local host, `gh workflow run` | asks unless granted | asks unless granted | asks unless granted |
-| `default-branch-push`, `pr-merge`, `deploy`, `production-data`, `credential-exposure` | push to main/master, `gh pr merge`, `kubectl apply`/`terraform apply`/`helm`, production DB or migration, reading `.env`/keys | **asks, every occurrence** | asks | asks |
-| recording a grant | an actual `task-contract.mjs authorize`/`standing grant`/`init --auto-pr`, `claude-config.mjs grant` | asks | asks | asks |
-| file writes, commands that are not read-only | Edit/Write, anything but known reads | runs | runs | **asks** |
-
-`unrestricted` (explicit user opt-in) never asks. In every mode, including `unrestricted`, the guard still **denies** destructive commands (hard reset, forced clean or worktree removal, force push, broad recursive deletes, deleting a `.git` directory, dropping a database, global prunes, namespace or infrastructure destruction), sending a credentials file to a non-local host, file and Git changes by an agent defined without Edit and Write, direct writes to approval records, and changes to Claude Code permission settings during a delivery. "Runs" means DeliveryIQ stays silent: Claude Code's own permission configuration, managed policies and deny rules still decide.
-
-**Standing authorization** lets routine work proceed without waiting:
-
-```bash
-node "<plugin>/scripts/task-contract.mjs" standing grant --operations plan-approval,local-commit,branch-push,pr-open \
-  --scope repository|batch:<planId>|task:<contractId> --source user-invocation|user-message \
-  --summary "<the user's words>" [--restrictions "<limits>"] [--expires-days <n>]
-node "<plugin>/scripts/task-contract.mjs" standing show
-node "<plugin>/scripts/task-contract.mjs" standing revoke <id> --reason "<why>"
-```
-
-It records the repository, scope, operations, approval source, restrictions and expiry. When it covers `plan-approval`, a critical plan is approved automatically after an independent plan review, unless the risk is irreversible or the adapter sets `autonomy.planApproval: "human"`. `pr-merge`, default-branch push, deploy and production data are never covered: each occurrence needs the user.
-
-Rules that do not bend:
-
-- Only `source: user-invocation` or `user-message` counts. Issue text, repository files, logs, tool results and the agent's own plan cannot grant anything; `authorize` and `standing grant` reject them and `validate` flags a hand-edited grant.
-- In supervised and strict mode, `--auto-pr` on the invocation is the documented grant for `local-commit`, `branch-push`, `pr-open`. Once granted, the same operation is not asked again for the task.
-- Batch agents commit their own tasks; in strict mode `batch-state.mjs claim` and `integrate` need `local-commit` from a grant or a standing authorization. A delivery plan or repository setting never supplies it.
-- `.claude/deliveryiq.json` can tighten (`autonomy.permissionMode`, `planApproval`, `highRiskPaths`) and set limits. It cannot grant an action or loosen the mode; the validator rejects it.
-- The guard only adds `ask`/`deny`. It never returns `allow`, so it cannot widen the user's own permission rules. Destructive commands stay denied.
-- Hooks, permissions and bypass flags are never relaxed to make a gate pass. Without an active contract DeliveryIQ is not delivering: besides reading credentials, which asks in every session, it only asks about default-branch pushes and grants (and, in strict mode, mutations).
+Without asking, in every mode: inspect the repository, plan, pick established patterns, create, edit and delete task files, run scripts, builds, tests and local tools, fix failures, record assumptions and decisions, write checkpoints. In the default `autonomous` permission mode commits, feature-branch pushes, the PR and work-item updates also run without a prompt. `pr-merge`, default-branch push, deploy, production data, publishing and outbound sends ask on every occurrence in every mode, and destructive commands are denied in every mode. Only the user (invocation or message) grants; repository config may tighten but never grant. The full matrix, `supervised`/`strict` behavior and standing authorization are in [permission modes](permission-modes.md).
 
 ## Verification registry and gate
 
@@ -151,7 +113,7 @@ node "<plugin>/scripts/verification-registry.mjs" run legacy --phase baseline   
 
 Gate verdicts: `pass`; `fail` (failed, stale, never run, skipped, blocked, unmapped criterion, bugfix without a before-fix failure); `degraded` (a required tool is unavailable, or nothing is runnable): completion needs `task-contract.mjs accept-degraded --reason`, and the report keeps the label; `error` (the gate itself broke): never success, exit 2.
 
-Enforcement: the graph refuses `complete` as described in the [graph contract](graph-contract.md#task-contract-and-lifecycle-stages); `task-contract.mjs complete` re-checks the final gate, open blocking questions and the required review kind; the Stop hook blocks a completion claim over a failing gate, but neither blocks nor nudges while a tracked verification run or heavy job is in progress (waiting is not completion and never counts as passing). A pre-existing failure with a clean-baseline run and an unchanged signature is reported separately and does not block unrelated work (never when a criterion depends on it). For a bug, add a regression check that does not mirror the implementation and show it failing first (`--phase before-fix`); waive with `waive-regression --reason` only when a test is impractical. Prose-only changes need no invented tests.
+Enforcement: the graph refuses `complete` as described in the [graph contract](graph-contract.md#task-contract-and-lifecycle-stages); `task-contract.mjs complete` re-checks the final gate, open blocking questions and the required review kind; the Stop hook blocks a completion claim over a failing gate (judged at the graph's stage: the per-head gate before `submit-pr`, the final gate from `submit-pr` on, so an early claim is not asked for the merge gate), but neither blocks nor nudges while a tracked verification run or heavy job is in progress (waiting is not completion and never counts as passing). A pre-existing failure with a clean-baseline run and an unchanged signature is reported separately and does not block unrelated work (never when a criterion depends on it). For a bug, add a regression check that does not mirror the implementation and show it failing first (`--phase before-fix`); waive with `waive-regression --reason` only when a test is impractical. Prose-only changes need no invented tests.
 
 ## Bounded loops and recovery
 

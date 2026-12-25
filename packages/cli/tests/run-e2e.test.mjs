@@ -281,7 +281,7 @@ test("e2e 6: test fails -> implement again -> test passes on fresh evidence; the
   assert.equal(done.code, 0, done.err + done.out);
   const run = show(box, "r1");
   assert.equal(run.status, "completed");
-  assert.deepEqual([run.nodes.find((n) => n.id === "implement").attempts, run.nodes.find((n) => n.id === "test").attempts], [2, 2]);
+  assert.deepEqual([run.nodes.find((n) => n.id === "implement").attempts, run.nodes.find((n) => n.id === "test").attempts], [1, 2], "implement's second loop has a fresh budget; test, the failing node, keeps its count");
 
   const stuck = box.scriptFile(script(graph, { implement: [attempt(graph, "implement"), attempt(graph, "implement")], test: [red(), red()] }));
   assert.equal(start(box, "r2", stuck).code, 6);

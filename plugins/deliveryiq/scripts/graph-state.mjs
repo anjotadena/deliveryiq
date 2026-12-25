@@ -31,6 +31,11 @@ const BOUND_NODES = new Set(["test", "verify", "review", "submit-pr"]);
 const LIGHTWEIGHT_SKIPPABLE = new Set(["challenge"]);
 // A node that exhausted its attempts may get a fresh budget this many times, each with a recorded reason.
 export const MAX_ATTEMPT_RESETS = 2;
+// A back-edge gives the nodes it re-opens a fresh per-loop budget, so the lifetime total is bounded separately:
+// a node may be entered at most this many times its budget over the run (times the resets it was given).
+export const LIFETIME_FACTOR = 3;
+// Review attempts follow the risk profile: the first review plus the review cycles the profile allows after it.
+export const REVIEW_ATTEMPTS_BY_PROFILE = Object.freeze({ fast: 2, standard: 2, critical: 3 });
 
 const CI_FILES = [".gitlab-ci.yml", "azure-pipelines.yml", "azure-pipelines.yaml", "bitbucket-pipelines.yml", "Jenkinsfile", ".travis.yml", ".drone.yml", "cloudbuild.yaml", "buildspec.yml", ".circleci/config.yml"];
 const CI_DIRECTORIES = [".github/workflows", ".azure-pipelines", ".buildkite", ".woodpecker", ".gitea/workflows", ".forgejo/workflows"];
@@ -126,6 +131,8 @@ function blankNode(name) {
   };
 }
 
+const REPEATED = new Set(["evidence"]);
+
 function parseOptions(argv) {
   const positional = [];
   const options = {};
@@ -140,7 +147,7 @@ function parseOptions(argv) {
     if (!value || value.startsWith("--")) {
       options[key] = true;
     } else {
-      options[key] = value;
+      options[key] = REPEATED.has(key) ? [...(options[key] ?? []), value] : value;
       index += 1;
     }
   }
@@ -235,10 +242,27 @@ function assertCanEnter(state, node) {
   }
 }
 
+// The attempt budget of a node: its contract's, except review, whose budget is the profile's.
+export function nodeBudget(node, cwd = process.cwd()) {
+  if (node !== "review") return NODE_CONTRACTS[node].maxAttempts;
+  try {
+    return REVIEW_ATTEMPTS_BY_PROFILE[loadContract(findRoot(cwd))?.risk?.profile] ?? NODE_CONTRACTS.review.maxAttempts;
+  } catch {
+    return NODE_CONTRACTS.review.maxAttempts;
+  }
+}
+
 export function enterNode(node, cwd = process.cwd()) {
   const state = loadState(cwd);
   assertCanEnter(state, node);
   const record = state.nodes[node];
+  record.maxAttempts = nodeBudget(node, cwd);
+  const lifetimeLimit = record.maxAttempts * LIFETIME_FACTOR * (1 + (record.attemptResets?.length ?? 0));
+  if ((record.lifetimeAttempts ?? record.attempts) >= lifetimeLimit) {
+    state.status = "blocked";
+    saveState(state, { type: "node.lifetime-exhausted", node, lifetimeAttempts: record.lifetimeAttempts }, cwd);
+    throw new Error(`${node} was entered ${record.lifetimeAttempts} times in this run (limit ${lifetimeLimit}): the loops through it are not converging. Replan or request human direction.`);
+  }
   if (record.attempts >= record.maxAttempts) {
     state.status = "blocked";
     saveState(state, { type: "node.budget-exhausted", node }, cwd);
@@ -304,15 +328,22 @@ function routeFailure(node, outcome) {
   return node;
 }
 
-// A back-edge sends the workflow to an earlier node because the code will change: every node from there on is
-// pending again, and its evidence is kept for the record but marked invalidated so it can never satisfy the
-// node after the fix. Required checks are re-proven by the registry, which re-runs only what the change made stale.
+// A back-edge sends the workflow to an earlier node because the code will change: every node from the destination
+// through the failing node is pending again, and its evidence is kept for the record but marked invalidated so it
+// can never satisfy the node after the fix. Required checks are re-proven by the registry, which re-runs only what
+// the change made stale. Nodes in the range that had passed start a fresh per-loop attempt budget (their earlier
+// attempts were not failures); the failing node keeps its count, so each loop stays bounded by its own budget, and
+// lifetime counts bound the total.
 function invalidateRange(state, fromNode, throughNode, cause) {
   const start = NODE_ORDER.indexOf(fromNode);
   const end = NODE_ORDER.indexOf(throughNode);
   if (start < 0 || end < start) return;
   const at = now();
   for (const name of NODE_ORDER.slice(start, end + 1)) {
+    if (["passed", "skipped"].includes(state.nodes[name].status)) {
+      state.nodes[name].lifetimeAttempts = state.nodes[name].lifetimeAttempts ?? state.nodes[name].attempts;
+      state.nodes[name].attempts = 0;
+    }
     state.nodes[name].status = "pending";
     state.nodes[name].startedAt = null;
     state.nodes[name].completedAt = null;
@@ -530,6 +561,31 @@ export function validateState(state) {
   return errors;
 }
 
+// What a mutation changed, not the whole run: the state file holds the rest (`status` prints it).
+export function receipt(state, node = null, command = null) {
+  const record = node ? state.nodes[node] : null;
+  return {
+    workflowId: state.workflowId,
+    status: state.status,
+    currentNode: state.currentNode,
+    ...(record ? { node, record: { status: record.status, attempts: record.attempts, maxAttempts: record.maxAttempts, evidence: record.evidence.length, ...(record.failureSignatures?.length ? { lastFailure: record.failureSignatures.at(-1) } : {}) } } : {}),
+    ...(command === "approve" ? { approvals: state.approvals } : {}),
+  };
+}
+
+/** Enter a node (unless it is already running), record its evidence and complete it: one call per node. */
+export function stepNode(node, { evidence = [], outcome = "pass", signature = null } = {}, cwd = process.cwd()) {
+  if (!evidence.length) throw new Error("step needs at least one --evidence <kind>=<summary>");
+  if (loadState(cwd).nodes[node]?.status !== "running") enterNode(node, cwd);
+  const result = outcome === "pass" ? "pass" : "fail";
+  for (const entry of evidence) {
+    const split = entry.indexOf("=");
+    if (split < 1) throw new Error(`--evidence takes <kind>=<summary>, got "${entry}"`);
+    addEvidence(node, { kind: entry.slice(0, split), summary: entry.slice(split + 1), result }, cwd);
+  }
+  return completeNode(node, outcome, { signature }, cwd);
+}
+
 function printState(state, compact = false) {
   if (compact) {
     const nodes = Object.fromEntries(
@@ -547,6 +603,8 @@ function usage() {
   graph-state.mjs enter <node>
   graph-state.mjs evidence <node> --kind <kind> --summary <text> --result <pass|fail|info> [--path <path>] [--command <command>]
   graph-state.mjs complete <node> <outcome> [--signature <stable-failure-id>]
+  graph-state.mjs step <node> --evidence <kind>=<summary> [--evidence ...] [--outcome <outcome>] [--signature <id>]
+                                                (enter + evidence + complete in one call)
   graph-state.mjs approve --by <identity> --summary <text>
   graph-state.mjs approve --auto --reviewer <independent|local-fallback> --summary <text>
   graph-state.mjs skip <node> --reason <text>   (challenge on a lightweight path; verify without runtime criteria
@@ -554,7 +612,8 @@ function usage() {
   graph-state.mjs pause [--reason <text>]
   graph-state.mjs resume [--reset-attempts <node> --reason <text>]   (at most ${MAX_ATTEMPT_RESETS} resets per node)
   graph-state.mjs status [--compact]
-  graph-state.mjs validate`);
+  graph-state.mjs validate
+A change prints a receipt (status, current node, the changed node); add --full for the whole state.`);
 }
 
 export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
@@ -579,6 +638,9 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
       break;
     case "complete":
       state = completeNode(positional[0], positional[1], { signature: options.signature }, cwd);
+      break;
+    case "step":
+      state = stepNode(positional[0], { evidence: options.evidence ?? [], outcome: typeof options.outcome === "string" ? options.outcome : "pass", signature: options.signature }, cwd);
       break;
     case "approve":
       state = approve({ by: options.by, summary: options.summary, auto: Boolean(options.auto), reviewer: typeof options.reviewer === "string" ? options.reviewer : null }, cwd);
@@ -605,7 +667,8 @@ export function runCli(argv = process.argv.slice(2), cwd = process.cwd()) {
       usage();
       return 2;
   }
-  printState(state, Boolean(options.compact));
+  if (command === "status" || command === "validate" || options.full) printState(state, Boolean(options.compact));
+  else console.log(JSON.stringify(receipt(state, ["init", "approve", "pause", "resume"].includes(command) ? (typeof options["reset-attempts"] === "string" ? options["reset-attempts"] : null) : positional[0], command)));
   return 0;
 }
 

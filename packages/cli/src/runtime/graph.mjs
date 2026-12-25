@@ -464,12 +464,18 @@ function enterCurrent(ctx, event) {
   if (rec.status === "passed") fail("ALREADY_PASSED", `${id} is already passed.`);
   if (rec.status === "blocked") fail("NODE_BLOCKED", `${id} is blocked; resume the run first.`);
   if (def.kind === "fork" || def.kind === "join") fail("UNSUPPORTED_NODE_KIND", `${def.kind} nodes cannot be executed yet.`);
+  if ((rec.lifetimeAttempts ?? rec.attempts) >= rec.maxAttempts * LIFETIME_FACTOR) {
+    blockRun(ctx);
+    ctx.effects.push({ type: "budget.exhausted", scope: "lifetime", node: id, attempts: rec.lifetimeAttempts, maxAttempts: rec.maxAttempts * LIFETIME_FACTOR });
+    return false;
+  }
   if (rec.attempts >= rec.maxAttempts) {
     blockRun(ctx);
     ctx.effects.push({ type: "budget.exhausted", scope: "node", node: id, attempts: rec.attempts, maxAttempts: rec.maxAttempts });
     return false;
   }
   rec.status = "running";
+  rec.lifetimeAttempts = (rec.lifetimeAttempts ?? rec.attempts) + 1;
   rec.attempts += 1;
   rec.outcome = null;
   const n = rec.attemptLog.length + 1;
@@ -521,6 +527,19 @@ function reset(rec) {
   rec.outcome = null;
 }
 
+// Mirrors the plugin's per-loop budgets: a node in a back-edge's range that had passed starts its next loop with a
+// fresh attempt budget (its earlier attempts were not failures); the failing node keeps its count, and the
+// lifetime count (LIFETIME_FACTOR × maxAttempts) bounds every loop together.
+export const LIFETIME_FACTOR = 3;
+
+function resetForLoop(rec) {
+  if (rec.status === "passed" || rec.status === "skipped") {
+    rec.lifetimeAttempts = rec.lifetimeAttempts ?? rec.attempts;
+    rec.attempts = 0;
+  }
+  reset(rec);
+}
+
 function moveTo(ctx, edge, fromId) {
   const { run, graph } = ctx;
   const fromRec = run.nodes[fromId];
@@ -537,7 +556,7 @@ function moveTo(ctx, edge, fromId) {
   } else if (edge.invalidate === "range" && edge.to !== fromId) {
     const start = order.indexOf(edge.to);
     const end = order.indexOf(fromId);
-    if (start >= 0 && end >= start) for (const id of order.slice(start, end + 1)) reset(run.nodes[id]);
+    if (start >= 0 && end >= start) for (const id of order.slice(start, end + 1)) resetForLoop(run.nodes[id]);
   }
   run.currentNode = edge.to;
   if (run.nodes[edge.to].status === "passed") reset(run.nodes[edge.to]);
@@ -643,6 +662,7 @@ function completeNode(ctx, event) {
     rec.status = "blocked";
     rec.outcome = event.outcome;
     rec.attempts = Math.max(0, rec.attempts - 1);
+    if (rec.lifetimeAttempts) rec.lifetimeAttempts -= 1;
     closeAttempt(ctx, rec, event.outcome, true);
     blockRun(ctx);
     ctx.effects.push({ type: "node.completed", node: id, outcome: event.outcome, refunded: true, next: id }, { type: "run.paused", reason: event.outcome, node: id });

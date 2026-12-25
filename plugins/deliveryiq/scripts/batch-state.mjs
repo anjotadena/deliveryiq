@@ -998,6 +998,9 @@ export function reviewPlan(root, batchId) {
   const state = requirePlan(root);
   const batch = batchOf(state, batchId);
   if (!batch.workspace) throw new Error(`${batch.id} has not started.`);
+  // One review over the integrated batch: a review before the last integrate reviews a head that will change.
+  const pending = batch.units.filter((unit) => !["integrated", "blocked"].includes(unit.status));
+  if (pending.length) throw new Error(`${batch.id} still has assignments to integrate (${pending.map((unit) => unit.id).join(", ")}); review once after the last integrate.`);
   const head = git(batch.workspace, ["rev-parse", "HEAD"]);
   const stats = lines(git(batch.workspace, ["diff", "--numstat", "--no-renames", batch.baseSha, head])).map((line) => line.split("\t")).map(([added, removed, path]) => ({ path, changed: (Number(added) || 0) + (Number(removed) || 0), generated: GENERATED.test(path) }));
   const tasks = tasksOf(state, batch).filter((task) => task.commits.length);

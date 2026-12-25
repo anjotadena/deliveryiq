@@ -305,6 +305,38 @@ export const PERMISSION_CONTROL = { path: new RegExp(String.raw`(?:^|[\\/])${CON
 const WRITERS = new Set(["tee", "cp", "mv", "install", "ln", "rm", "del", "erase", "truncate", "dd", "rsync", "set-content", "add-content", "out-file", "copy-item", "move-item", "remove-item", "new-item", "clear-content", "rename-item"]);
 const clean = (word) => word.replace(/^['"]|['"]$/g, "").replace(/^(?:of=|-(?:Path|LiteralPath|Destination|FilePath)[:=]?)/i, "");
 
+// Copies read their sources and write only the destination; a move (mv, move-item) also removes its source.
+const COPIERS = new Set(["cp", "install", "rsync", "ln", "copy-item"]);
+// rsync's -t preserves times; it names no target.
+const TARGET_FLAG = { cp: /^(?:-t|--target-directory)(?:=(.+))?$/, install: /^(?:-t|--target-directory)(?:=(.+))?$/, ln: /^(?:-t|--target-directory)(?:=(.+))?$/, "copy-item": /^-Destination(?::(.+))?$/i };
+const VALUE_FLAG = /^-(?:Filter|Include|Exclude|Credential)$/i;
+
+/** The paths a copy writes: its destination, and each source's name inside it when the destination is a directory. */
+function copyDestinations(program, args) {
+  const operands = [];
+  let destination = null;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    const target = (TARGET_FLAG[program] ?? /^$/).exec(arg);
+    const value = program === "copy-item" && /^-(?:Literal)?Path(?::(.+))?$/i.exec(arg);
+    if (target) {
+      destination = target[1] ?? args[++index];
+    } else if (value) {
+      operands.push(value[1] ?? args[++index]);
+    } else if (program === "copy-item" && VALUE_FLAG.test(arg)) {
+      index += 1;
+    } else if (!arg.startsWith("-")) {
+      operands.push(arg);
+    }
+  }
+  if (destination == null) {
+    if (operands.length < 2) return [];
+    destination = operands.pop();
+  }
+  const base = clean(destination).replace(/[\\/]+$/, "");
+  return [destination, ...operands.filter(Boolean).map((source) => `${base}/${clean(source).split(/[\\/]/).pop()}`)];
+}
+
 const BODY_WRITES = /\b(?:write\w*|dump|rename\w*|replace|unlink\w*|remove|rmSync|copyFile\w*|Set-Content|Out-File)\b|\bopen\s*\([^)]*['"][wax+]/;
 
 /** Paths matching `target` that a command writes, renames or deletes. Reads are not writes. */
@@ -313,7 +345,8 @@ export function writtenPaths(analysis, target) {
   for (const command of analysis.commands) {
     const program = command.program;
     const inPlace = (program === "sed" || program === "perl") && command.args.some((arg) => /^-[a-z]*i/i.test(arg) || arg === "--in-place");
-    if (WRITERS.has(program) || inPlace) for (const arg of command.args) if (target.path.test(clean(arg))) hits.add(clean(arg));
+    const written = COPIERS.has(program) ? copyDestinations(program, command.args) : WRITERS.has(program) || inPlace ? command.args : [];
+    for (const arg of written) if (target.path.test(clean(arg))) hits.add(clean(arg));
     for (const match of command.text.matchAll(/(?:^|[^<\d&])\d?>>?\|?\s*(['"]?)([^\s'";|&<>]+)\1/g)) if (target.path.test(match[2])) hits.add(match[2]);
   }
   // An interpreter body that names the file as a whole string literal and writes files edits it directly.
