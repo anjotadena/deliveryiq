@@ -1,0 +1,3459 @@
+{
+  "meta": {
+    "title": "DeliveryIQ deliver workflow: execution-level audit",
+    "auditDate": "2026-12-25",
+    "revision": "main 029f928 (plugin 0.12.0, merge of PR #27); the plugin tree is unchanged at 062b00a, which only added the software factory audit docs",
+    "installedPlugin": "deliveryiq@at-digital-labs 0.12.0 (0.10.0 and 0.11.0 caches still on disk)",
+    "claudeCode": "2.1.346",
+    "node": "v22.23.4",
+    "os": "Windows 11 Pro 10.0.26300",
+    "entryPoint": "plugins/deliveryiq/skills/deliver/SKILL.md (disable-model-invocation: true, model opus, effort high)",
+    "scope": "Audit only. No implementation, configuration, issue, pull request, worktree or branch was changed. Validation ran in throwaway git repositories under the session scratchpad. GitHub was read only (issue #257 hierarchy, one GraphQL query). Historical evidence was read from ledgers and transcripts on this machine.",
+    "book": "Advanced Claude Code - Professional Edition (Javier Rayon) is used for the principles named in the brief: the rule of two corrections, the handful rule, proportional graphs and diagnosing by layer (harness, loop, spec, graph). The book was not re-read for this audit; the sections were taken as cited in the 2026-12-23 software factory audit.",
+    "independence": "This Claude session did not write PR #27. The 2026-12-23 software factory audit was written by a session that also wrote PR #26 (parent mode). This audit re-verifies every claim it reuses and does not inherit that audit's scores.",
+    "relatedAudits": "docs/audits/delivery-performance-audit.md (2026-12-12, before remediation); docs/audits/software-factory-audit.md (2026-12-23, whole factory). This audit covers only the deliver execution chain at 0.12.0."
+  },
+  "evidenceLevels": {
+    "R": "Runtime: observed in this audit's sandbox, measured from ledgers and transcripts of real deliveries on this machine, or read live from GitHub",
+    "T": "Deterministic tests: the plugin's node --test suites cover the behaviour (proves script behaviour, not model behaviour)",
+    "S": "Source inspection only: no points in the conservative score",
+    "U": "No evidence"
+  },
+  "measurementLabels": {
+    "M": "measured (ledger, transcript, registry or sandbox timing)",
+    "D": "derived by arithmetic from measured values",
+    "E": "estimate, method stated",
+    "S": "static count from source (what the code and instructions make happen)"
+  },
+  "method": [
+    "Traced deliver/SKILL.md step by step into every script, reference, agent, nested skill and hook it names, and read the scripts' code rather than their documentation (graph-state, task-contract, verification-registry, hook-verify-gate, hook-stop-gate, hook-task-state, lib/task-hook, hook-guard, batch-state, review, doc-coauthoring).",
+    "Reproduced suspected defects in throwaway repositories in the scratchpad by driving the real scripts: an attempt-budget cascade, the Stop gate's stage, graph-state output growth, a stale localized-fix credit, a guard false positive, and code-fingerprint cost.",
+    "Measured six post-remediation ERP module deliveries (plugin 0.10.0 and 0.11.0, 2026-12-21 to 2026-12-25) from transcripts, ledgers and registries: wall, active and busy time, phases, agents, gate runs, review rounds, tokens.",
+    "Read the parent issue kairos-erp#257 hierarchy live and normalized it with batch-state.mjs tree.",
+    "Checked native capabilities against the installed claude 2.1.346 help and this session's tool list."
+  ],
+  "sample": {
+    "runs": [
+      {
+        "session": "b8e2d985",
+        "module": "M30",
+        "date": "2026-12-21",
+        "version": "0.10.0",
+        "outcome": "merged PR #351",
+        "wall": 403,
+        "active": 148,
+        "busy": 368,
+        "agents": "11 builders, 2 staff, 1 security, 4 plan-side (+architect)",
+        "gateRuns": 1,
+        "gateMinutes": 38,
+        "reviewRounds": null,
+        "outputTokensM": 2.27,
+        "cacheReadTokensM": 534
+      },
+      {
+        "session": "63e4163a",
+        "module": "M24",
+        "date": "2026-12-23",
+        "version": "0.11.0",
+        "outcome": "merged PR #355",
+        "wall": 712,
+        "active": 177,
+        "busy": 339,
+        "agents": "10 / 3 / 1 / 4",
+        "gateRuns": 1,
+        "gateMinutes": 37.1,
+        "reviewRounds": 4,
+        "outputTokensM": 1.82,
+        "cacheReadTokensM": 496
+      },
+      {
+        "session": "3ace7745",
+        "module": "M31",
+        "date": "2026-12-23",
+        "version": "0.11.0",
+        "outcome": "merged PR #353",
+        "wall": 583,
+        "active": 190,
+        "busy": 403,
+        "agents": "12 / 3 (+1) / 1 / 4",
+        "gateRuns": 4,
+        "gateMinutes": 130.3,
+        "reviewRounds": 4,
+        "outputTokensM": 2.61,
+        "cacheReadTokensM": 569
+      },
+      {
+        "session": "f7d15cc5",
+        "module": "M33",
+        "date": "2026-12-24",
+        "version": "0.11.0",
+        "outcome": "merged PR #356",
+        "wall": 397,
+        "active": 139,
+        "busy": 313,
+        "agents": "9 / 4 / 1 / 3",
+        "gateRuns": 2,
+        "gateMinutes": 61.2,
+        "reviewRounds": 3,
+        "outputTokensM": 1.53,
+        "cacheReadTokensM": 387
+      },
+      {
+        "session": "516a76c3",
+        "module": "M32",
+        "date": "2026-12-24",
+        "version": "0.11.0",
+        "outcome": "merged PR #357",
+        "wall": 692,
+        "active": 191,
+        "busy": 323,
+        "agents": "10 / 3 / 1 / 3 (+migration-safety)",
+        "gateRuns": 3,
+        "gateMinutes": 67.6,
+        "reviewRounds": 2,
+        "outputTokensM": 2.08,
+        "cacheReadTokensM": 474
+      },
+      {
+        "session": "3f24cdc4",
+        "module": "M34",
+        "date": "2026-12-24/25",
+        "version": "0.11.0",
+        "outcome": "in progress (gate failed on 1 of 5,537 API tests; re-run running)",
+        "wall": 637,
+        "active": 174,
+        "busy": 340,
+        "agents": "10 / 3 / 1 / 3 (+2 general-purpose)",
+        "gateRuns": 2,
+        "gateMinutes": null,
+        "reviewRounds": null,
+        "outputTokensM": 2.07,
+        "cacheReadTokensM": 474
+      }
+    ],
+    "aggregates": [
+      {
+        "metric": "Plan start to merge, per module",
+        "value": "median 391 min (368, 399, 577, 391, 383); ledger elapsed agrees (371.7, 580.2, 386.4, 393.8)",
+        "label": "D",
+        "n": 5
+      },
+      {
+        "metric": "Busy time (union of main session and subagents)",
+        "value": "median 339 min",
+        "label": "D",
+        "n": 5
+      },
+      {
+        "metric": "Plan and plan review",
+        "value": "median 25 min",
+        "label": "D",
+        "n": 5
+      },
+      {
+        "metric": "Build (L0 lane alone 58-91 min, then 5-7 lanes in parallel)",
+        "value": "median 189 min",
+        "label": "D",
+        "n": 5
+      },
+      {
+        "metric": "Review and fix rounds",
+        "value": "median 147 min",
+        "label": "D",
+        "n": 5
+      },
+      {
+        "metric": "Final gate to merge",
+        "value": "median 73 min (range 38-180, driven by gate failures)",
+        "label": "D",
+        "n": 5
+      },
+      {
+        "metric": "Final gate runs per module",
+        "value": "1, 1, 4, 2, 3 (median 2); 37-130 check-minutes",
+        "label": "M",
+        "n": 5
+      },
+      {
+        "metric": "Review rounds per module (ledger)",
+        "value": "4, 4, 3, 2 (median 3.5)",
+        "label": "M",
+        "n": 4
+      },
+      {
+        "metric": "Agents per module",
+        "value": "about 19 (9-12 builders, 2-4 staff, 1 security, 3-4 plan-side)",
+        "label": "M",
+        "n": 6
+      },
+      {
+        "metric": "Output tokens per module",
+        "value": "median 2.08 M; builders about 85%, plan side 4-8%",
+        "label": "M",
+        "n": 5
+      },
+      {
+        "metric": "Cache-read tokens per module",
+        "value": "median 496 M; builders about 87%",
+        "label": "M",
+        "n": 5
+      },
+      {
+        "metric": "Human wait",
+        "value": "0 min in every 0.11.0 run (December baseline: 340 min in one stream)",
+        "label": "M",
+        "n": 5
+      },
+      {
+        "metric": "Stop hook",
+        "value": "29-33 runs per session, about 0.5 s each, 22-32 s per session, never blocked",
+        "label": "M",
+        "n": 5
+      },
+      {
+        "metric": "Main-session Bash calls",
+        "value": "92-140 per session",
+        "label": "M",
+        "n": 6
+      }
+    ],
+    "limits": [
+      "No run used plugin 0.12.0, and no measured run used the plugin's own parent or batch mode: the ERP repository drives module deliveries through its own MODULE-RUN.md, set-status.mjs and final-checks.sh, and batch-state.mjs was never called.",
+      "PreToolUse and PostToolUse hook durations were not recorded (DELIVERYIQ_HOOK_TIMING was unset). The 2026-12-23 audit measured them in a sandbox at 49-81 ms P50.",
+      "Per-subagent wall time is unreliable (subagent transcripts end after the agent), so phases come from the coordinator's timeline.",
+      "No CI wait or PR-comment loop could be measured: every PR was squash-merged minutes after opening.",
+      "Graph node timings in the ledgers are unreliable because nodes are entered after the work is done (finding DW-07).",
+      "Tokens are output and cache-read only; no money conversion. n = 5 completed runs is too small for a tail percentile."
+    ]
+  },
+  "maturityLevels": [
+    {
+      "min": 0,
+      "name": "NOT READY"
+    },
+    {
+      "min": 40,
+      "name": "FUNCTIONAL BUT INEFFICIENT"
+    },
+    {
+      "min": 60,
+      "name": "READY FOR CONTROLLED INTERNAL USE"
+    },
+    {
+      "min": 75,
+      "name": "PRODUCTION READY"
+    },
+    {
+      "min": 90,
+      "name": "OPTIMIZED AND PRODUCTION READY"
+    }
+  ],
+  "scoringRules": "Criterion rating 0-5 (0 missing or unsafe, 1 highly inefficient, 2 partial with substantial limits, 3 functional with improvements due, 4 mature and efficient, 5 optimized and operationally verified). Category score = weight x average rating / 5, criteria equal inside a category. Conservative score: criteria with source-only (S) or no (U) evidence earn 0. Assessed score: every criterion at its rating. Evidence coverage: weight share of R and T criteria. Normalized: conservative / covered weight. Every defect is deducted in one criterion only.",
+  "categories": [
+    {
+      "id": "exec",
+      "name": "Execution efficiency",
+      "weight": 20,
+      "criteria": [
+        {
+          "id": "E1",
+          "name": "Sequential stages are proportional to risk",
+          "rating": 3,
+          "target": 4,
+          "evidence": "T",
+          "confidence": "high",
+          "basis": "One 13-node graph for every run; Fast skips challenge, verify (no runtime criterion) and monitor-pipeline (no CI). Plan and approval are cheap in measured runs (median 25 min).",
+          "deduction": "Every run, even a one-line fix, walks 13 nodes with enter/evidence/complete bookkeeping.",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:31",
+            "plugins/deliveryiq/skills/deliver/SKILL.md:41-58"
+          ]
+        },
+        {
+          "id": "E2",
+          "name": "Bookkeeping cost per node",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Sandbox: 22 graph-state calls to reach review; each is a separate model turn and Bash tool call (guarded). Real runs record nodes after the fact.",
+          "deduction": "Three to four script calls per node, each a turn; see DW-06 for the output size, DW-07 for the timing.",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:533-608"
+          ]
+        },
+        {
+          "id": "E3",
+          "name": "Waiting is event-driven, not polled",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "medium",
+          "basis": "delivery-events.mjs wait exists, but builders sit in sleep-grep loops 8-12 times per pattern (516a76c3) and CI monitoring is model polling by instruction.",
+          "deduction": "Polling turns on logs and locks; no deterministic CI watcher.",
+          "refs": [
+            "plugins/deliveryiq/skills/deliver/SKILL.md:56",
+            "plugins/deliveryiq/scripts/delivery-events.mjs:128"
+          ]
+        },
+        {
+          "id": "E4",
+          "name": "Measured end-to-end latency",
+          "rating": 3,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "medium",
+          "basis": "Median 391 min per ERP module with 0 human wait, against 1,347 min for one stream in December. Review and fix rounds (147 min) and gate to merge (73 min) are the avoidable share.",
+          "deduction": "About 56% of elapsed time is review, fix and gate after the build.",
+          "refs": [
+            "docs/audits/delivery-performance-audit.md section 4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dup",
+      "name": "Duplication prevention",
+      "weight": 15,
+      "criteria": [
+        {
+          "id": "D1",
+          "name": "Verification results are reused while fresh",
+          "rating": 4,
+          "target": 5,
+          "evidence": "T",
+          "confidence": "high",
+          "basis": "run --required re-runs only missing, stale or failed checks; scoped inputs and criteria-inherited globs keep unrelated edits from staling a check.",
+          "deduction": "Only registry checks benefit; most real test runs happen outside the registry (D2).",
+          "refs": [
+            "plugins/deliveryiq/scripts/verification-registry.mjs:686-702",
+            "plugins/deliveryiq/tests/evidence-scope.test.mjs"
+          ]
+        },
+        {
+          "id": "D2",
+          "name": "One actor runs each check once per head",
+          "rating": 1,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "M34: the same projects' tests ran three times on one branch (lane runs, pre-gate, full gate) and the per-head gate still reported both registry checks as never run. Sandbox: the Stop gate demands the final merge gate before review.",
+          "deduction": "DW-03 and DW-04.",
+          "refs": [
+            "C:/w/erp-m34/.claude/deliveryiq/tmp/",
+            "plugins/deliveryiq/scripts/hook-verify-gate.mjs:122"
+          ]
+        },
+        {
+          "id": "D3",
+          "name": "Analysis and context are gathered once",
+          "rating": 3,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "medium",
+          "basis": "Context manifest and repo profile exist; shared lane briefs are read once per agent (8-10 lanes), which is a size-times-agents cost, not a repeat inside an agent.",
+          "deduction": "Builders re-read instructions and analogous code by design; the builder brief does not name the manifest.",
+          "refs": [
+            "plugins/deliveryiq/references/context-manifest.md",
+            "plugins/deliveryiq/references/handoff-brief.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "Agent and skill efficiency",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "A1",
+          "name": "Agent count matches the profile's targets",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "medium",
+          "basis": "About 19 agents per module against a Critical target of 4-6. Builders are per lane and justified; the review side (2-4 staff, 1 security, re-reviews) and plan side (challenger plus 2-3 experts) are fixed fan-outs.",
+          "deduction": "DW-05 and DW-10.",
+          "refs": [
+            "plugins/deliveryiq/skills/deliver/SKILL.md:30"
+          ]
+        },
+        {
+          "id": "A2",
+          "name": "Every agent on the path has a unique, consumed responsibility",
+          "rating": 3,
+          "target": 4,
+          "evidence": "S",
+          "confidence": "medium",
+          "basis": "pr-engineer is never invoked by deliver (step 11 is inline); requirements-challenger serves both challenge and plan review in Critical.",
+          "deduction": "One unused agent on the path, one used twice for overlapping work.",
+          "refs": [
+            "plugins/deliveryiq/agents/pr-engineer.md",
+            "plugins/deliveryiq/references/task-contract.md:84"
+          ]
+        },
+        {
+          "id": "A3",
+          "name": "Nested skills add no loops of their own",
+          "rating": 3,
+          "target": 4,
+          "evidence": "S",
+          "confidence": "medium",
+          "basis": "deliver calls review (by reference) and doc-coauthoring (as a skill). doc-coauthoring keeps its own review stage (medium: one reviewer, high: up to two cycles), which the diff review then covers again.",
+          "deduction": "DW-11.",
+          "refs": [
+            "plugins/deliveryiq/skills/doc-coauthoring/SKILL.md:30-35",
+            "plugins/deliveryiq/references/adaptive-delivery.md (Documentation)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loops",
+      "name": "Loop and recovery efficiency",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "L1",
+          "name": "Every loop has a finite bound",
+          "rating": 4,
+          "target": 5,
+          "evidence": "T",
+          "confidence": "high",
+          "basis": "Node attempts, 2 resets per node, stable-signature block, Stop-gate repair limits, nudge cap, batch retries, PARTIAL continuations.",
+          "deduction": "Bounds are finite but multiply (worst case in the loops table).",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:76-90",
+            "plugins/deliveryiq/references/task-contract.md:156-172"
+          ]
+        },
+        {
+          "id": "L2",
+          "name": "Budgets are consistent and reachable",
+          "rating": 1,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Sandbox: one review fix plus one CI fix exhausts verify (2) and review (2) and blocks the run. The Critical profile documents 2 review cycles after the first (3 reviews); the script allows 2.",
+          "deduction": "DW-02.",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:242-247",
+            "plugins/deliveryiq/references/adaptive-delivery.md:23-24"
+          ]
+        },
+        {
+          "id": "L3",
+          "name": "Repeated failures change the approach",
+          "rating": 3,
+          "target": 4,
+          "evidence": "S",
+          "confidence": "medium",
+          "basis": "failure-analyst on a repeated signature; attempt start refuses a failed hypothesis. Three detectors with thresholds 2, 3 and 3.",
+          "deduction": "DW-14; gate failures are fixed and the whole gate re-run, not reordered (DW-04).",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:416",
+            "plugins/deliveryiq/scripts/hook-verify-gate.mjs:136-150"
+          ]
+        },
+        {
+          "id": "L4",
+          "name": "Resume keeps completed work and fresh evidence",
+          "rating": 4,
+          "target": 4,
+          "evidence": "T",
+          "confidence": "high",
+          "basis": "Checkpoints, revalidated resume brief, batch release and parked refs; lifetime attempts kept.",
+          "deduction": "None significant.",
+          "refs": [
+            "plugins/deliveryiq/scripts/task-checkpoint.mjs",
+            "plugins/deliveryiq/tests/task-checkpoint.test.mjs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "name": "Context and token efficiency",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "C1",
+          "name": "Instructions load progressively",
+          "rating": 3,
+          "target": 4,
+          "evidence": "S",
+          "confidence": "medium",
+          "basis": "About 57 KB of skill and reference text on a single-task path (task-contract.md alone 21 KB), plus 19 KB for batch or parent.",
+          "deduction": "DW-15.",
+          "refs": [
+            "plugins/deliveryiq/references/task-contract.md"
+          ]
+        },
+        {
+          "id": "C2",
+          "name": "Tool output is compact",
+          "rating": 1,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Sandbox: every graph-state call prints the whole state; output grew from 3.2 KB to 6.6 KB per call over 22 calls (107 KB total) with no back-edge.",
+          "deduction": "DW-06.",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:533-608"
+          ]
+        },
+        {
+          "id": "C3",
+          "name": "Handoffs are compact and structured",
+          "rating": 3,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "medium",
+          "basis": "Builder and reviewer briefs pass paths, not content; tokens are dominated by builders (85-87%), which is productive work.",
+          "deduction": "Shared briefs re-read by each of 8-10 lanes; acceptable.",
+          "refs": [
+            "plugins/deliveryiq/references/handoff-brief.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "name": "Testing and review efficiency",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "T1",
+          "name": "Failures surface before the broad gate",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "M32: the gate failed after 9.2 min on 5 Application tests (a 50 s stage) and after 22.6 min on web tests, then passed at 35.4 min. M31: 4 gate runs, 130 check-minutes.",
+          "deduction": "DW-04 (fail-late ordering, part of the same root cause as D2).",
+          "refs": [
+            "unexaro/.claude/deliveryiq/erp-delivery/m32-archive/verification/registry.json"
+          ]
+        },
+        {
+          "id": "T2",
+          "name": "Review depth and re-review are proportional",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Every module: 3 parallel reviewers, 2 fix lanes, at least one re-review, 2-4 rounds; reviewers start before the integration lane finishes, forcing a re-review of it.",
+          "deduction": "DW-05.",
+          "refs": [
+            "plugins/deliveryiq/skills/review/SKILL.md:20-29"
+          ]
+        },
+        {
+          "id": "T3",
+          "name": "Deterministic checks run before model review",
+          "rating": 3,
+          "target": 4,
+          "evidence": "S",
+          "confidence": "medium",
+          "basis": "Graph order puts test before review, and reviewers are told not to rerun checks.",
+          "deduction": "Lint and type findings still reach reviewers when the registry has only a final gate.",
+          "refs": [
+            "plugins/deliveryiq/references/testing.md:36-44"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "name": "Graph and parallel execution",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "G1",
+          "name": "Graph state reflects what actually ran",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "M34: approval completed 21:04Z, implement entered 02:40:55Z, 14 s after its evidence; metrics show implement 0 min and test 177.7 min (M31).",
+          "deduction": "DW-07.",
+          "refs": [
+            "C:/w/erp-m34/.claude/deliveryiq/events.jsonl"
+          ]
+        },
+        {
+          "id": "G2",
+          "name": "Independent work runs in parallel safely",
+          "rating": 4,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "5-7 builder lanes in parallel after the L0 lane; disjoint ownership enforced by completion-guard; reviews parallel.",
+          "deduction": "L0 runs alone 58-91 min; inherent to the dependency.",
+          "refs": [
+            "plugins/deliveryiq/scripts/completion-guard.mjs",
+            "plugins/deliveryiq/scripts/lib/batch-plan.mjs"
+          ]
+        },
+        {
+          "id": "G3",
+          "name": "Back-edges invalidate only affected work",
+          "rating": 3,
+          "target": 4,
+          "evidence": "T",
+          "confidence": "medium",
+          "basis": "A back-edge resets destination..failing node and marks evidence invalidated; the registry then re-runs only stale checks; review re-review can be a localized self-review.",
+          "deduction": "Review evidence is re-required even for a CI lint fix; attempts are charged (DW-02).",
+          "refs": [
+            "plugins/deliveryiq/scripts/graph-state.mjs:300-322"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delivery",
+      "name": "Delivery and PR management",
+      "weight": 5,
+      "criteria": [
+        {
+          "id": "P1",
+          "name": "One PR per batch or parent; reuse on resume",
+          "rating": 4,
+          "target": 5,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Each measured module delivered one merged PR; #257 normalizes live to one open task with 6 completed children skipped; batch-state refuses a second PR number.",
+          "deduction": "Plugin parent mode itself not exercised live.",
+          "refs": [
+            "plugins/deliveryiq/references/batch-delivery.md (Parent delivery)",
+            "plugins/deliveryiq/scripts/batch-state.mjs"
+          ]
+        },
+        {
+          "id": "P2",
+          "name": "CI monitoring is deterministic and bounded",
+          "rating": 2,
+          "target": 4,
+          "evidence": "S",
+          "confidence": "medium",
+          "basis": "30-minute bound, then pause; polling is done by model turns; no CI was waited on in the sample.",
+          "deduction": "DW-09.",
+          "refs": [
+            "plugins/deliveryiq/skills/deliver/SKILL.md:56"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Security and reliability",
+      "weight": 5,
+      "criteria": [
+        {
+          "id": "S1",
+          "name": "Destructive guard is active, fails closed, few false positives",
+          "rating": 4,
+          "target": 5,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Blocked forced worktree removal and DROP/TRUNCATE in real runs, and a direct state edit in this audit. False positive: a read-only cp of state.json is blocked (sandbox and two real runs).",
+          "deduction": "DW-12.",
+          "refs": [
+            "plugins/deliveryiq/scripts/hook-guard.mjs:120-126"
+          ]
+        },
+        {
+          "id": "S2",
+          "name": "A mandatory independent review cannot be met by older evidence",
+          "rating": 1,
+          "target": 5,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Sandbox: after a localized self re-review, a later change that adds [AllowAnonymous] and IgnoreQueryFilters() passes completion with only a self-review.",
+          "deduction": "DW-01.",
+          "refs": [
+            "plugins/deliveryiq/scripts/task-contract.mjs:779-795"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "maint",
+      "name": "Maintainability and simplicity",
+      "weight": 5,
+      "criteria": [
+        {
+          "id": "M1",
+          "name": "Each rule is stated once and matches the code",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Review budget in three places that disagree; graph contract says a back-edge invalidates every later node and clears evidence (code: destination..failing node, evidence kept and marked); Stop gate and graph use different stages.",
+          "deduction": "DW-14.",
+          "refs": [
+            "plugins/deliveryiq/references/graph-contract.md:239",
+            "plugins/deliveryiq/references/adaptive-delivery.md:24"
+          ]
+        },
+        {
+          "id": "M2",
+          "name": "Repositories use the plugin path without wrappers",
+          "rating": 2,
+          "target": 4,
+          "evidence": "R",
+          "confidence": "high",
+          "basis": "Every 0.11.0 run copied final-checks.sh and sed-patched the plugin version into it; module runs follow a repo-local MODULE-RUN.md instead of batch-state.",
+          "deduction": "DW-08.",
+          "refs": [
+            "unexaro/.claude/deliveryiq/erp-delivery/final-checks.sh"
+          ]
+        }
+      ]
+    }
+  ],
+  "inventory": [
+    {
+      "id": "S01",
+      "stage": "start",
+      "component": "scaffold-repo.mjs verify",
+      "source": "skills/deliver/SKILL.md:18",
+      "trigger": "deliver invocation",
+      "frequency": "once per delivery",
+      "agent": "main (opus)",
+      "reads": "adapter, scaffold manifests",
+      "writes": "none",
+      "onFailure": "blocks write stages",
+      "class": "always"
+    },
+    {
+      "id": "S02",
+      "stage": "start",
+      "component": "repo-profile.mjs refresh",
+      "source": "skills/deliver/SKILL.md:18",
+      "trigger": "deliver invocation",
+      "frequency": "once per delivery; recomputes stale sections only",
+      "agent": "main",
+      "reads": "manifests, CI, Claude config, headings",
+      "writes": "<state>/profile.json",
+      "onFailure": "continue without profile",
+      "class": "always"
+    },
+    {
+      "id": "S03",
+      "stage": "start",
+      "component": "task-checkpoint.mjs resume --brief / graph-state.mjs init",
+      "source": "skills/deliver/SKILL.md:19",
+      "trigger": "unfinished state or new goal",
+      "frequency": "once per delivery",
+      "agent": "main",
+      "reads": "state.json, checkpoint.json",
+      "writes": "state.json, events.jsonl",
+      "onFailure": "init refuses while a workflow is open",
+      "class": "always"
+    },
+    {
+      "id": "S04",
+      "stage": "start",
+      "component": "scope selection (single, batch, parent)",
+      "source": "skills/deliver/SKILL.md:20-23",
+      "trigger": "input shape or --mode",
+      "frequency": "once per delivery",
+      "agent": "main",
+      "reads": "arguments",
+      "writes": "none",
+      "onFailure": "n/a",
+      "class": "always"
+    },
+    {
+      "id": "S05",
+      "stage": "start",
+      "component": "authorization (permission mode, standing grant)",
+      "source": "skills/deliver/SKILL.md:24",
+      "trigger": "supervised or strict mode",
+      "frequency": "once per delivery",
+      "agent": "main",
+      "reads": "contract permission",
+      "writes": "standing-authorization.json",
+      "onFailure": "ask once",
+      "class": "conditional"
+    },
+    {
+      "id": "S06",
+      "stage": "intake",
+      "component": "work item read + task-contract.mjs init",
+      "source": "skills/deliver/SKILL.md:45",
+      "trigger": "node intake",
+      "frequency": "once per delivery (per batch in batch mode)",
+      "agent": "main",
+      "reads": "issue via gh or MCP",
+      "writes": "contract.json, task-events.jsonl",
+      "onFailure": "fail-retryable, 2 attempts",
+      "class": "always"
+    },
+    {
+      "id": "S07",
+      "stage": "intake",
+      "component": "parent: gh GraphQL hierarchy + batch-state.mjs tree/plan",
+      "source": "references/batch-delivery.md (Parent delivery 1-4)",
+      "trigger": "--mode parent or issue with sub-issues",
+      "frequency": "once per parent",
+      "agent": "main",
+      "reads": "GitHub or ADO",
+      "writes": "batch/plan",
+      "onFailure": "tree fails with a blocker",
+      "class": "conditional"
+    },
+    {
+      "id": "S08",
+      "stage": "analyze",
+      "component": "context manifest reuse or repo-analyzer",
+      "source": "skills/deliver/SKILL.md:46",
+      "trigger": "node analyze",
+      "frequency": "once per delivery; agent only for Critical without a fresh manifest",
+      "agent": "deliveryiq:repo-analyzer (sonnet) or inline",
+      "reads": "repository",
+      "writes": "context-manifest.json",
+      "onFailure": "2 attempts",
+      "class": "conditional"
+    },
+    {
+      "id": "S09",
+      "stage": "analyze",
+      "component": "verification-registry.mjs discover (+ baseline run)",
+      "source": "skills/deliver/SKILL.md:46",
+      "trigger": "node analyze",
+      "frequency": "once per delivery; baseline only for a pre-existing failure",
+      "agent": "main",
+      "reads": "project files, adapter",
+      "writes": "registry.json",
+      "onFailure": "none",
+      "class": "always"
+    },
+    {
+      "id": "S10",
+      "stage": "challenge",
+      "component": "readiness check / requirements-challenger / domain experts",
+      "source": "skills/deliver/SKILL.md:47",
+      "trigger": "Standard on ambiguity; Critical always",
+      "frequency": "once; experts once in parallel, at most one resolution round",
+      "agent": "deliveryiq:requirements-challenger (opus) + experts",
+      "reads": "contract, manifest",
+      "writes": "assumptions, questions",
+      "onFailure": "needs-human",
+      "class": "conditional"
+    },
+    {
+      "id": "S11",
+      "stage": "plan",
+      "component": "inline plan or architect",
+      "source": "skills/deliver/SKILL.md:48",
+      "trigger": "node plan",
+      "frequency": "once (again on fail-replan)",
+      "agent": "deliveryiq:architect (opus) for Critical",
+      "reads": "manifest",
+      "writes": "plan evidence",
+      "onFailure": "2 attempts",
+      "class": "always"
+    },
+    {
+      "id": "S12",
+      "stage": "approve",
+      "component": "plan review + graph-state approve",
+      "source": "skills/deliver/SKILL.md:49; references/task-contract.md:84",
+      "trigger": "node approve",
+      "frequency": "once per plan revision",
+      "agent": "fresh reviewer for medium/high (requirements-challenger or second architect)",
+      "reads": "contract, plan",
+      "writes": "reviews, approvals",
+      "onFailure": "human approval when the tier needs it",
+      "class": "always"
+    },
+    {
+      "id": "S13",
+      "stage": "implement",
+      "component": "implementer (or inline Fast); batch: batch-state next/claim/finish/integrate",
+      "source": "skills/deliver/SKILL.md:50",
+      "trigger": "node implement",
+      "frequency": "per assignment; up to 2 PARTIAL continuations each; again per back-edge",
+      "agent": "deliveryiq:implementer (sonnet; adapter models.builder)",
+      "reads": "brief, instructions, code",
+      "writes": "code, commits, batch handoffs",
+      "onFailure": "fail-retryable, 3 attempts",
+      "class": "per task"
+    },
+    {
+      "id": "S14",
+      "stage": "implement",
+      "component": "doc-intel.mjs impact -> /deliveryiq:doc-coauthoring update",
+      "source": "skills/deliver/SKILL.md:50",
+      "trigger": "impact needed",
+      "frequency": "once per implement pass when needed",
+      "agent": "main + doc reviewers per doc risk",
+      "reads": "diff, docs",
+      "writes": "docs in the diff",
+      "onFailure": "doc-intel check blocks",
+      "class": "conditional"
+    },
+    {
+      "id": "S15",
+      "stage": "implement",
+      "component": "task-contract.mjs reassess",
+      "source": "skills/deliver/SKILL.md:50",
+      "trigger": "end of implement",
+      "frequency": "per implement pass",
+      "agent": "main",
+      "reads": "diff",
+      "writes": "contract risk, gates",
+      "onFailure": "upgrade only",
+      "class": "always"
+    },
+    {
+      "id": "S16",
+      "stage": "test",
+      "component": "verification-registry.mjs affected + targeted tests + run --required",
+      "source": "skills/deliver/SKILL.md:51",
+      "trigger": "node test",
+      "frequency": "per head (again after each back-edge)",
+      "agent": "main; test-engineer only to write tests",
+      "reads": "registry, diff",
+      "writes": "registry results, logs",
+      "onFailure": "back-edge to implement, 3 attempts",
+      "class": "per revision"
+    },
+    {
+      "id": "S17",
+      "stage": "verify",
+      "component": "skip verify or verification-engineer",
+      "source": "skills/deliver/SKILL.md:52",
+      "trigger": "runtime criteria",
+      "frequency": "per head when runtime criteria exist",
+      "agent": "deliveryiq:verification-engineer (sonnet)",
+      "reads": "running app",
+      "writes": "acceptance evidence",
+      "onFailure": "back-edge, 2 attempts",
+      "class": "conditional"
+    },
+    {
+      "id": "S18",
+      "stage": "review",
+      "component": "review skill: staff pass, security pass, record, re-review",
+      "source": "skills/deliver/SKILL.md:53; skills/review/SKILL.md",
+      "trigger": "node review",
+      "frequency": "per head after a back-edge; re-review per failed review",
+      "agent": "deliveryiq:staff-reviewer (opus, may nest agents) + deliveryiq:security-reviewer (opus)",
+      "reads": "range, complete files, consumers",
+      "writes": "contract reviews, review evidence",
+      "onFailure": "back-edge, 2 attempts",
+      "class": "per revision"
+    },
+    {
+      "id": "S19",
+      "stage": "failures",
+      "component": "attempt start --hypothesis; failure-analyst on repeated signature",
+      "source": "skills/deliver/SKILL.md:54",
+      "trigger": "any failed node",
+      "frequency": "per failure; analyst once per repeated signature",
+      "agent": "deliveryiq:failure-analyst (opus)",
+      "reads": "logs, diff",
+      "writes": "attempts",
+      "onFailure": "blocked; resume --reset-attempts (2 per node)",
+      "class": "recovery"
+    },
+    {
+      "id": "S20",
+      "stage": "submit-pr",
+      "component": "run --required --final, gate final, commit, push, PR, read-back, batch delivered",
+      "source": "skills/deliver/SKILL.md:55",
+      "trigger": "node submit-pr",
+      "frequency": "once per final head (again after CI or comment back-edges)",
+      "agent": "main (pr-engineer not used)",
+      "reads": "registry, git",
+      "writes": "branch, PR, batch record",
+      "onFailure": "2 attempts",
+      "class": "per PR"
+    },
+    {
+      "id": "S21",
+      "stage": "monitor-pipeline",
+      "component": "poll required checks (model turns), at most 30 min, then pause",
+      "source": "skills/deliver/SKILL.md:56",
+      "trigger": "CI configured",
+      "frequency": "per pushed head",
+      "agent": "main",
+      "reads": "provider checks",
+      "writes": "pipeline evidence",
+      "onFailure": "back-edge to implement with log excerpt, 3 attempts",
+      "class": "conditional"
+    },
+    {
+      "id": "S22",
+      "stage": "resolve-review-comments",
+      "component": "triage PR comments",
+      "source": "skills/deliver/SKILL.md:57",
+      "trigger": "PR comments",
+      "frequency": "per comment batch; pause while awaiting human review",
+      "agent": "main",
+      "reads": "PR comments (untrusted)",
+      "writes": "replies, review-comments evidence",
+      "onFailure": "back-edge to implement, 3 attempts",
+      "class": "conditional"
+    },
+    {
+      "id": "S23",
+      "stage": "update-work-item",
+      "component": "link, comment or transition + read-back",
+      "source": "skills/deliver/SKILL.md:58",
+      "trigger": "work item exists",
+      "frequency": "once per delivery",
+      "agent": "main",
+      "reads": "provider",
+      "writes": "work item",
+      "onFailure": "2 attempts",
+      "class": "final"
+    },
+    {
+      "id": "S24",
+      "stage": "termination",
+      "component": "task-contract complete + report + delivery-metrics report + cleanup (worktree sweep)",
+      "source": "skills/deliver/SKILL.md:64-66",
+      "trigger": "all nodes pass",
+      "frequency": "once per delivery",
+      "agent": "main",
+      "reads": "everything",
+      "writes": "contract delivered, report",
+      "onFailure": "blockers listed",
+      "class": "final"
+    },
+    {
+      "id": "H01",
+      "stage": "hook",
+      "component": "PreToolUse Bash|PowerShell: hook-guard.mjs",
+      "source": "hooks/hooks.json:3-14",
+      "trigger": "every shell call, main and subagents",
+      "frequency": "per tool call (92-140 main-session Bash calls per module, plus every agent's)",
+      "agent": "hook",
+      "reads": "command, contract",
+      "writes": "none",
+      "onFailure": "visible; denies destructive",
+      "class": "per tool call"
+    },
+    {
+      "id": "H02",
+      "stage": "hook",
+      "component": "PreToolUse Edit|Write|NotebookEdit: completion-guard.mjs",
+      "source": "hooks/hooks.json:15-25",
+      "trigger": "every edit",
+      "frequency": "per edit",
+      "agent": "hook",
+      "reads": "ownership markers",
+      "writes": "none",
+      "onFailure": "denies edits to another lane's paths",
+      "class": "per tool call"
+    },
+    {
+      "id": "H03",
+      "stage": "hook",
+      "component": "PostToolUse Read|Grep|Glob|Edit|Write: hook-task-state.mjs",
+      "source": "hooks/hooks.json:27-38",
+      "trigger": "every read, search and edit",
+      "frequency": "per tool call; full handler only during exploration nodes or on out-of-scope edits",
+      "agent": "hook",
+      "reads": "contract.json, state.json",
+      "writes": "contract exploration and drift counters",
+      "onFailure": "non-blocking, visible",
+      "class": "per tool call"
+    },
+    {
+      "id": "H04",
+      "stage": "hook",
+      "component": "PostToolUseFailure Bash|PowerShell: hook-task-state.mjs (identical-command detector)",
+      "source": "hooks/hooks.json:40-50",
+      "trigger": "failed shell call",
+      "frequency": "per failed call; computes a full code fingerprint",
+      "agent": "hook",
+      "reads": "working tree",
+      "writes": "contract failedCommands",
+      "onFailure": "non-blocking",
+      "class": "per tool call"
+    },
+    {
+      "id": "H05",
+      "stage": "hook",
+      "component": "PreCompact / SessionStart: checkpoint and resume brief",
+      "source": "hooks/hooks.json:52-74",
+      "trigger": "compaction, startup, resume",
+      "frequency": "per compaction or session start",
+      "agent": "hook",
+      "reads": "contract, checkpoint",
+      "writes": "checkpoint.json",
+      "onFailure": "visible",
+      "class": "recovery"
+    },
+    {
+      "id": "H06",
+      "stage": "hook",
+      "component": "Stop: hook-stop-gate.mjs (auto-continue)",
+      "source": "hooks/hooks.json:76-84",
+      "trigger": "every main-session turn end",
+      "frequency": "29-33 per module session (measured)",
+      "agent": "hook",
+      "reads": "ledgers, git status",
+      "writes": "temp nudge counter",
+      "onFailure": "fail open",
+      "class": "per turn"
+    },
+    {
+      "id": "H07",
+      "stage": "hook",
+      "component": "Stop: hook-verify-gate.mjs (completion gate, final stage)",
+      "source": "hooks/hooks.json:85-91; scripts/hook-verify-gate.mjs:122",
+      "trigger": "turn end with a completion word",
+      "frequency": "per claiming turn after approve",
+      "agent": "hook",
+      "reads": "registry, fingerprint",
+      "writes": "contract loop counters",
+      "onFailure": "fail closed within 25 s",
+      "class": "per turn"
+    },
+    {
+      "id": "H08",
+      "stage": "hook",
+      "component": "Stop: hook-handoff-reminder.mjs",
+      "source": "hooks/hooks.json:92-97",
+      "trigger": "turn end",
+      "frequency": "per turn",
+      "agent": "hook",
+      "reads": "transcript tail",
+      "writes": "none",
+      "onFailure": "silent",
+      "class": "per turn"
+    }
+  ],
+  "diagrams": {
+    "current": "flowchart TD\n  A[\"/deliveryiq:deliver\"] --> S1[scaffold verify + profile refresh]\n  S1 --> S2{resume or init graph}\n  S2 --> S3{scope}\n  S3 -->|parent| P1[gh GraphQL tree -> batch-state tree/plan]\n  S3 -->|batch| P2[batch-state plan]\n  S3 -->|single| I\n  P1 --> I\n  P2 --> I\n  I[intake: work item + task-contract init] --> AN[analyze: manifest or repo-analyzer; registry discover]\n  AN --> CH{challenge}\n  CH -->|Fast| SK1[skip]\n  CH -->|Std ambiguity / Critical| RC[requirements-challenger + domain experts]\n  SK1 --> PL\n  RC --> PL[plan: inline or architect]\n  PL --> AP[approve: plan review agent + approve --auto or human]\n  AP --> IM[implement: implementer per assignment, PARTIAL x2; doc-coauthoring; reassess]\n  IM --> TE[test: affected + targeted + run --required]\n  TE --> VE{runtime criteria?}\n  VE -->|no| SK2[skip verify]\n  VE -->|yes| VEN[verification-engineer]\n  SK2 --> RV\n  VEN --> RV[review: staff + security, re-review]\n  RV --> SP[submit-pr: run --required --final, PR]\n  SP --> MP{CI?}\n  MP -->|yes| POLL[poll checks <= 30 min]\n  MP -->|no| RRC\n  POLL --> RRC[resolve-review-comments]\n  RRC --> UW[update-work-item]\n  UW --> END[complete + report + sweep]\n  TE -. fail .-> IM\n  VEN -. fail .-> IM\n  RV -. blocking finding .-> IM\n  POLL -. failing check .-> IM\n  RRC -. actionable comment .-> IM\n  PL -. fail-replan .-> PL",
+    "transitive": "flowchart LR\n  D[deliver skill] --> R[review skill]\n  D --> DOC[doc-coauthoring skill]\n  D --> SR[scripts: graph-state, task-contract, verification-registry, batch-state, domain-intel, doc-intel, delivery-events, worktree]\n  R --> STF[staff-reviewer]\n  R --> SEC[security-reviewer]\n  STF --> NEST[nested read-only agents]\n  DOC --> DREV[doc reviewers by doc risk]\n  D --> RA[repo-analyzer]\n  D --> RQ[requirements-challenger]\n  D --> EXP[domain experts]\n  D --> AR[architect]\n  D --> PRV[plan reviewer = challenger or architect again]\n  D --> IMP[implementer x lanes]\n  D --> TEN[test-engineer]\n  D --> VER[verification-engineer]\n  D --> FA[failure-analyst]\n  SR --> FP[codeFingerprint: git add -A to temp index + write-tree]\n  H1[Stop: verify gate] --> FP\n  H1 --> G[evaluateGate stage final]\n  H2[PostToolUseFailure] --> FP\n  SR --> G\n  IMP --> TT[targeted tests, unrecorded]\n  D --> TT2[targeted tests again at test node]\n  D --> REQ[run --required]\n  H1 -. pulls forward .-> FIN[run --required --final]\n  D --> FIN",
+    "loops": "flowchart TD\n  IM[implement max 3] --> TE[test max 3]\n  TE -->|fail| IM\n  TE --> VE[verify max 2]\n  VE -->|fail| IM\n  VE --> RV[review max 2]\n  RV -->|blocking| IM\n  RV --> SP[submit-pr max 2]\n  SP --> MP[monitor max 3]\n  MP -->|failing check| IM\n  MP --> RRC[comments max 3]\n  RRC -->|actionable| IM\n  IM -.-> PART[PARTIAL continuation x2 per assignment]\n  RV -.-> RR[re-review: localized self or independent]\n  ST[Stop verify gate: 3 blocks, 2 no-progress, 3 same failure] -.-> BLK[contract blocked]\n  IM -->|attempts used| BLK2[workflow blocked -> resume --reset-attempts, 2 per node]",
+    "criticalPath": "flowchart LR\n  A[plan + plan review\\n25 min] --> B[L0 lane alone\\n58-91 min]\n  B --> C[5-7 parallel lanes\\nbuild total 189 min]\n  C --> D[3 reviewers in parallel]\n  D --> E[2 fix lanes]\n  E --> F[re-review x1-2\\nreview+fix 147 min]\n  F --> G[final gate 35-38 min per run\\n1-4 runs]\n  G --> H[merge\\ngate to merge 73 min]",
+    "target": "flowchart TD\n  U[Understand: intake + manifest + risk] --> P{profile}\n  P -->|Fast| I1[implement inline]\n  P -->|Standard| PL[focused inline plan] --> I2[implementer]\n  P -->|Critical| SPEC[architect plan + ONE fresh challenger review incl. domain experts] --> I3[dependency-aware lanes]\n  I1 --> V\n  I2 --> V\n  I3 --> INT[integrate all lanes] --> V\n  V[Verify: recorded targeted checks reused; cheap stages first; broad gate once on final head] --> R{review}\n  R -->|Fast| SELF[labeled self-review]\n  R -->|Std| ONE[one staff pass]\n  R -->|Critical or sensitive| TWO[staff + security, after integration]\n  SELF --> DLV\n  ONE --> DLV\n  TWO --> DLV[Deliver: one PR, background gh checks watch, comments, work item]\n  V -. failing check .-> FIX[bounded fix, re-run only affected checks]\n  R -. blocking .-> FIX\n  FIX --> V"
+  },
+  "duplication": [
+    {
+      "operation": "Targeted tests of the changed projects",
+      "triggers": "implementer (agent rule), deliver step 7 (affected + targeted), repo pre-gate script",
+      "count": "2-3 per head (M34: lane runs 01:05-01:21Z, pre-gate 02:25-02:27Z, then full gate)",
+      "countLabel": "M",
+      "necessary": "1 per head",
+      "type": "EXACT DUPLICATION",
+      "evidence": "C:/w/erp-m34/.claude/deliveryiq/tmp/ (lz-*.trx, pre-test-*.log); gate-cache.json 02:40:58Z both checks never run",
+      "impact": "Tens of minutes per module; none reusable because none is recorded",
+      "recommendation": "Register the focused check per lane and record it; deliver step 7 reuses it instead of re-running"
+    },
+    {
+      "operation": "Broad final merge gate",
+      "triggers": "submit-pr (run --required --final), Stop verify gate (stage final), repo final-checks.sh retry loop",
+      "count": "1-4 per module (median 2); Stop gate can add one before review",
+      "countLabel": "M",
+      "necessary": "1 on the final head, plus 1 per real fix",
+      "type": "NECESSARY REVALIDATION (new heads) + TRANSITIVE DUPLICATION (Stop gate)",
+      "evidence": "M31 4 runs / 130 check-min; M32 3 runs; sandbox Stop gate at review demands merge-gate",
+      "impact": "35-38 min per extra run",
+      "recommendation": "Stop gate uses per-head until submit-pr; order gate stages cheapest and previously failing first"
+    },
+    {
+      "operation": "Diff review rounds",
+      "triggers": "review skill (3 parallel passes), fix lanes, re-review, final small-fix round",
+      "count": "2-4 rounds per module",
+      "countLabel": "M",
+      "necessary": "1 + 1 scoped re-review",
+      "type": "LOOP DUPLICATION",
+      "evidence": "Ledger review rounds 4, 4, 3, 2; reviewers start before integration lane (f7d15cc5 07:18Z vs 07:28Z)",
+      "impact": "Median 147 min review and fix",
+      "recommendation": "Review only after the last integrate; one staff pass plus security when triggered; re-review the fix range"
+    },
+    {
+      "operation": "Requirements challenge vs plan review",
+      "triggers": "challenge node (requirements-challenger + experts), approve (fresh plan reviewer, often the same challenger)",
+      "count": "2 passes in Critical",
+      "countLabel": "S",
+      "necessary": "1 fresh-context pass after the plan",
+      "type": "SEMANTIC DUPLICATION",
+      "evidence": "skills/deliver/SKILL.md:47-49; references/task-contract.md:84",
+      "impact": "One opus agent and 10-20 min per Critical run",
+      "recommendation": "In Critical run the challenger once, against the plan, with the experts"
+    },
+    {
+      "operation": "Documentation review",
+      "triggers": "doc-coauthoring review stage inside implement, then the diff review",
+      "count": "2 when docs are medium risk or above",
+      "countLabel": "S",
+      "necessary": "1 (the diff review)",
+      "type": "TRANSITIVE DUPLICATION",
+      "evidence": "skills/doc-coauthoring/SKILL.md:30-35",
+      "impact": "One reviewer agent per doc update",
+      "recommendation": "Under deliver, doc-coauthoring update runs with review budget 0"
+    },
+    {
+      "operation": "Graph state printing",
+      "triggers": "every graph-state call",
+      "count": "about 40-60 per run; each prints the whole state",
+      "countLabel": "S",
+      "necessary": "compact line",
+      "type": "CONTEXT DUPLICATION",
+      "evidence": "Sandbox: 22 calls, 107 KB, 3.2 to 6.6 KB each",
+      "impact": "About 25-100k tokens of main-context growth per run (E: bytes/4)",
+      "recommendation": "Compact output by default"
+    },
+    {
+      "operation": "Code fingerprint (git add -A to a temp index + write-tree)",
+      "triggers": "graph-state evidence and complete on bound nodes, gate on gated nodes, skip verify, registry run, reassess, review record, Stop gate, failed shell calls",
+      "count": "about 20-30 per run",
+      "countLabel": "S",
+      "necessary": "once per code state",
+      "type": "EXACT DUPLICATION",
+      "evidence": "445 ms P50 on a 582-file clone (sandbox); gate cache is keyed on the fingerprint",
+      "impact": "Seconds to a minute per run on an 18k-file repository (E)",
+      "recommendation": "Compute once per process; cheap pre-key from HEAD + porcelain status"
+    },
+    {
+      "operation": "Repeated-failure detection",
+      "triggers": "graph stable signature (2), Stop gate repeated failures (3), identical failed command (3), profile escalation (2nd signature)",
+      "count": "4 mechanisms",
+      "countLabel": "S",
+      "necessary": "1 policy",
+      "type": "CONFIGURATION DUPLICATION",
+      "evidence": "graph-state.mjs:416; hook-verify-gate.mjs:136-150; task-hook.mjs; adaptive-delivery.md",
+      "impact": "Inconsistent stops; maintenance",
+      "recommendation": "One threshold in the contract limits; others read it"
+    },
+    {
+      "operation": "PR procedure",
+      "triggers": "deliver step 11 (inline), submit-pr skill, pr-engineer agent",
+      "count": "3 definitions, 1 used",
+      "countLabel": "S",
+      "necessary": "1",
+      "type": "SEMANTIC DUPLICATION",
+      "evidence": "skills/submit-pr/SKILL.md; agents/pr-engineer.md",
+      "impact": "Maintenance only",
+      "recommendation": "deliver points at submit-pr; retire pr-engineer from the deliver path"
+    },
+    {
+      "operation": "Shared lane brief reads",
+      "triggers": "each builder lane reads lane-common.md and the plan",
+      "count": "8-10 per module",
+      "countLabel": "M",
+      "necessary": "1 per agent",
+      "type": "INDEPENDENT VERIFICATION (context isolation)",
+      "evidence": "history intra.txt",
+      "impact": "Brief size x agents; acceptable",
+      "recommendation": "Keep; keep briefs small"
+    },
+    {
+      "operation": "Final gate after each fix",
+      "triggers": "fix commit -> new head",
+      "count": "per fix",
+      "countLabel": "M",
+      "necessary": "per fix, scoped",
+      "type": "NECESSARY REVALIDATION",
+      "evidence": "M32 three heads",
+      "impact": "Justified, but failing stage found late",
+      "recommendation": "Keep; reorder stages (cheap and previously failing first)"
+    }
+  ],
+  "frequency": [
+    {
+      "operation": "Repository profile and scaffold verify",
+      "current": "once per delivery",
+      "target": "once per delivery; skip when fingerprints unchanged",
+      "category": "On relevant input changes"
+    },
+    {
+      "operation": "Work item and hierarchy fetch",
+      "current": "once per delivery / once per parent",
+      "target": "once per parent",
+      "category": "Once per parent issue"
+    },
+    {
+      "operation": "Requirements challenge",
+      "current": "challenge node + plan review (Critical: twice)",
+      "target": "once, against the plan",
+      "category": "On high-risk changes only"
+    },
+    {
+      "operation": "Plan",
+      "current": "once per plan revision",
+      "target": "same",
+      "category": "Once per delivery"
+    },
+    {
+      "operation": "Targeted tests",
+      "current": "2-3 actors per head",
+      "target": "1 recorded run per head per lane",
+      "category": "Once per relevant source revision"
+    },
+    {
+      "operation": "Required per-head checks",
+      "current": "per head, reused when fresh",
+      "target": "same",
+      "category": "Once per relevant source revision"
+    },
+    {
+      "operation": "Broad final gate",
+      "current": "1-4 per module, plus possible Stop-gate pull-forward",
+      "target": "once on the final head, plus once per fix that touches its inputs",
+      "category": "Once per final integration"
+    },
+    {
+      "operation": "Staff review",
+      "current": "2-4 passes per module across 2-4 rounds",
+      "target": "1 pass after integration + scoped re-review",
+      "category": "Once per PR"
+    },
+    {
+      "operation": "Security review",
+      "current": "1 per module (keyword trigger)",
+      "target": "same, when triggered",
+      "category": "On high-risk changes only"
+    },
+    {
+      "operation": "Documentation review",
+      "current": "doc-coauthoring review + diff review",
+      "target": "diff review only",
+      "category": "Once per PR"
+    },
+    {
+      "operation": "Failure analysis",
+      "current": "on repeated signature",
+      "target": "same",
+      "category": "On failure only"
+    },
+    {
+      "operation": "Graph bookkeeping",
+      "current": "3-4 calls per node, full JSON each",
+      "target": "1 call per node, compact",
+      "category": "Once per node"
+    },
+    {
+      "operation": "Code fingerprint",
+      "current": "20-30 per run",
+      "target": "once per code state",
+      "category": "On relevant input changes"
+    },
+    {
+      "operation": "CI monitoring",
+      "current": "model-turn polling up to 30 min",
+      "target": "one background watch, one wake",
+      "category": "Once per PR head"
+    },
+    {
+      "operation": "PR creation",
+      "current": "once; reused on resume",
+      "target": "same",
+      "category": "Once per PR"
+    },
+    {
+      "operation": "Destructive guard",
+      "current": "per shell call",
+      "target": "same",
+      "category": "Mandatory policy enforcement"
+    },
+    {
+      "operation": "Stop completion gate",
+      "current": "per claiming turn, final stage",
+      "target": "per claiming turn, stage matching the graph node",
+      "category": "Mandatory policy enforcement"
+    },
+    {
+      "operation": "Worktree cleanup",
+      "current": "start, last integrate, landed, sweep",
+      "target": "same",
+      "category": "Once per delivery"
+    },
+    {
+      "operation": "Reporting",
+      "current": "task report + metrics report",
+      "target": "same",
+      "category": "Once per delivery"
+    }
+  ],
+  "agents": [
+    {
+      "name": "repo-analyzer",
+      "invokedBy": "analyze, Critical without a fresh manifest",
+      "measured": "not seen in module runs (manifest or architect covers it)",
+      "class": "CONDITIONAL",
+      "action": "RETAIN",
+      "note": "Unique; output is the manifest."
+    },
+    {
+      "name": "requirements-challenger",
+      "invokedBy": "challenge (Critical, Standard on ambiguity) and plan review",
+      "measured": "1 per module, with 2-3 domain experts, 14-33 min wall; findings acted on (M34: 10 blocking)",
+      "class": "OVERLAPPING",
+      "action": "CONSOLIDATE",
+      "note": "One pass, against the plan, in Critical."
+    },
+    {
+      "name": "architect",
+      "invokedBy": "plan (Critical); optional second pass as plan reviewer",
+      "measured": "1 per module; most plan-side tokens",
+      "class": "ESSENTIAL (Critical)",
+      "action": "RETAIN",
+      "note": "Do not use as its own plan reviewer."
+    },
+    {
+      "name": "implementer",
+      "invokedBy": "implement, per assignment",
+      "measured": "9-12 per module (repo long-implementer); 85% of output tokens",
+      "class": "ESSENTIAL",
+      "action": "RETAIN",
+      "note": "Productive work; record its focused checks."
+    },
+    {
+      "name": "test-engineer",
+      "invokedBy": "test, only when tests must be designed",
+      "measured": "not seen",
+      "class": "CONDITIONAL",
+      "action": "RETAIN",
+      "note": "Keep conditional."
+    },
+    {
+      "name": "verification-engineer",
+      "invokedBy": "verify, runtime criteria only",
+      "measured": "not seen",
+      "class": "CONDITIONAL",
+      "action": "RETAIN",
+      "note": "Keep conditional."
+    },
+    {
+      "name": "staff-reviewer",
+      "invokedBy": "review",
+      "measured": "2-4 per module",
+      "class": "ESSENTIAL",
+      "action": "SIMPLIFY",
+      "note": "One pass after integration; scoped re-review."
+    },
+    {
+      "name": "security-reviewer",
+      "invokedBy": "review, trigger list",
+      "measured": "1 per module",
+      "class": "CONDITIONAL",
+      "action": "RETAIN",
+      "note": "Mandatory for security-relevant diffs."
+    },
+    {
+      "name": "failure-analyst",
+      "invokedBy": "repeated failure signature",
+      "measured": "not seen",
+      "class": "CONDITIONAL",
+      "action": "RETAIN",
+      "note": "Recovery only."
+    },
+    {
+      "name": "pr-engineer",
+      "invokedBy": "submit-pr skill and complete-project, not deliver",
+      "measured": "not invoked by deliver",
+      "class": "UNUSED (in deliver)",
+      "action": "REMOVE from the deliver path",
+      "note": "Deliver does the PR inline; keep only if submit-pr standalone needs it."
+    },
+    {
+      "name": "domain experts (dynamic)",
+      "invokedBy": "domain-intel brief, Critical challenge",
+      "measured": "2-3 per module",
+      "class": "CONDITIONAL",
+      "action": "CONSOLIDATE with the single plan challenge",
+      "note": "Bounded to one round already."
+    }
+  ],
+  "skills": [
+    {
+      "name": "deliver",
+      "role": "coordinator",
+      "nested": "review (by reference), doc-coauthoring (invoked)",
+      "action": "SIMPLIFY",
+      "note": "Point step 11 at submit-pr; state one review budget; compact bookkeeping."
+    },
+    {
+      "name": "review",
+      "role": "diff review procedure",
+      "nested": "staff and security agents",
+      "action": "RETAIN",
+      "note": "Add the integration barrier and stale-credit fix."
+    },
+    {
+      "name": "doc-coauthoring",
+      "role": "documentation in the diff",
+      "nested": "doc reviewers",
+      "action": "CONDITIONALIZE",
+      "note": "No own review loop under deliver."
+    },
+    {
+      "name": "submit-pr",
+      "role": "PR procedure (standalone)",
+      "nested": "pr-engineer",
+      "action": "CONSOLIDATE",
+      "note": "Single PR definition for both entry points."
+    },
+    {
+      "name": "plan, analyze, challenge, test, verify, implement",
+      "role": "standalone entry points",
+      "nested": "their agents",
+      "action": "RETAIN",
+      "note": "deliver does not invoke them; no transitive duplication found."
+    },
+    {
+      "name": "resume, handoff",
+      "role": "recovery",
+      "nested": "none",
+      "action": "RETAIN",
+      "note": "Recovery only."
+    }
+  ],
+  "hooks": [
+    {
+      "name": "hook-guard (PreToolUse shell)",
+      "frequency": "every shell call in every agent",
+      "cost": "about 55 ms P50 (2026-12-23 sandbox)",
+      "security": "mandatory",
+      "falsePositive": "blocks a read-only cp of state.json (R)",
+      "overlap": "none",
+      "action": "ENHANCE",
+      "note": "Treat a copy source as read."
+    },
+    {
+      "name": "completion-guard (PreToolUse edit)",
+      "frequency": "every edit",
+      "cost": "about 53 ms",
+      "security": "lane ownership",
+      "falsePositive": "none seen",
+      "overlap": "none",
+      "action": "RETAIN",
+      "note": ""
+    },
+    {
+      "name": "hook-task-state (PostToolUse)",
+      "frequency": "every read, search and edit",
+      "cost": "about 49 ms; prefiltered",
+      "security": "none",
+      "falsePositive": "drift notices on legitimate scope growth",
+      "overlap": "none",
+      "action": "RETAIN",
+      "note": "Already cheap when not exploring."
+    },
+    {
+      "name": "hook-task-state (PostToolUseFailure)",
+      "frequency": "every failed shell call",
+      "cost": "one full code fingerprint (about 0.45 s on 582 files; more on large repos, E)",
+      "security": "none",
+      "falsePositive": "n/a",
+      "overlap": "graph stable signature, Stop gate repeated failures",
+      "action": "SIMPLIFY",
+      "note": "Key on HEAD + status, not a full fingerprint."
+    },
+    {
+      "name": "PreCompact / SessionStart",
+      "frequency": "per compaction or session start",
+      "cost": "small",
+      "security": "none",
+      "falsePositive": "n/a",
+      "overlap": "none",
+      "action": "RETAIN",
+      "note": ""
+    },
+    {
+      "name": "hook-stop-gate (auto-continue)",
+      "frequency": "every turn end (29-33 per module)",
+      "cost": "about 0.5 s with the other Stop hooks",
+      "security": "none",
+      "falsePositive": "n/a",
+      "overlap": "none",
+      "action": "RETAIN",
+      "note": ""
+    },
+    {
+      "name": "hook-verify-gate (Stop)",
+      "frequency": "every claiming turn after approve",
+      "cost": "fingerprint + gate, under 25 s budget",
+      "security": "completion integrity",
+      "falsePositive": "blocks mid-run claims on the final stage (R)",
+      "overlap": "graph gated nodes",
+      "action": "ENHANCE",
+      "note": "Use per-head until the graph reaches submit-pr."
+    },
+    {
+      "name": "hook-handoff-reminder (Stop)",
+      "frequency": "every turn end",
+      "cost": "small",
+      "security": "none",
+      "falsePositive": "n/a",
+      "overlap": "none",
+      "action": "RETAIN",
+      "note": ""
+    }
+  ],
+  "amplification": [
+    {
+      "trigger": "One main-session shell call",
+      "downstream": "1 guard process",
+      "ratio": "1.0",
+      "label": "S",
+      "verdict": "acceptable (about 55 ms)"
+    },
+    {
+      "trigger": "One graph-state call",
+      "downstream": "1 guard + 1 script + 0-2 fingerprints + full state print",
+      "ratio": "up to 2 fingerprints per call",
+      "label": "S",
+      "verdict": "simplify output and fingerprint reuse"
+    },
+    {
+      "trigger": "One claiming turn end",
+      "downstream": "3 Stop hooks; verify gate computes a fingerprint and the final gate",
+      "ratio": "3.0 processes",
+      "label": "M (29-33 runs per session)",
+      "verdict": "acceptable cost; wrong stage"
+    },
+    {
+      "trigger": "One blocking review finding",
+      "downstream": "implement + test + verify + review re-entered; registry re-runs stale checks only",
+      "ratio": "4 nodes, 1 attempt charged on each",
+      "label": "R",
+      "verdict": "scope fine, attempt charging wrong (DW-02)"
+    },
+    {
+      "trigger": "One failing CI check",
+      "downstream": "implement..monitor-pipeline re-entered (6 nodes), final gate, PR update",
+      "ratio": "6 nodes",
+      "label": "R",
+      "verdict": "review re-entry for a CI fix needs only a localized self re-review"
+    },
+    {
+      "trigger": "One failed shell call",
+      "downstream": "1 full code fingerprint",
+      "ratio": "1.0",
+      "label": "S",
+      "verdict": "use a cheaper key"
+    }
+  ],
+  "loops": [
+    {
+      "loop": "Builder PARTIAL continuation",
+      "entry": "builder returns PARTIAL",
+      "exit": "COMPLETE or 2 continuations",
+      "max": "3 builders per assignment",
+      "repeats": "builder context",
+      "escalation": "budget-exceeded procedure"
+    },
+    {
+      "loop": "Test-fix (test -> implement)",
+      "entry": "required check fails",
+      "exit": "per-head gate passes",
+      "max": "test 3, implement 3 lifetime attempts",
+      "repeats": "stale checks only",
+      "escalation": "same signature twice: blocked, failure-analyst"
+    },
+    {
+      "loop": "Review-fix (review -> implement)",
+      "entry": "blocking finding",
+      "exit": "passing review on current code",
+      "max": "review 2 lifetime attempts (profile says 1-3)",
+      "repeats": "implement, test, verify, review",
+      "escalation": "blocked; reset with reason"
+    },
+    {
+      "loop": "CI-fix (monitor -> implement)",
+      "entry": "required CI check fails",
+      "exit": "checks green",
+      "max": "monitor 3, but submit-pr 2 and review 2 run out first",
+      "repeats": "implement..monitor-pipeline",
+      "escalation": "blocked"
+    },
+    {
+      "loop": "Comment-fix (comments -> implement)",
+      "entry": "actionable PR comment",
+      "exit": "comments addressed",
+      "max": "3, but review 2 runs out first",
+      "repeats": "implement..resolve-review-comments",
+      "escalation": "blocked"
+    },
+    {
+      "loop": "Stop completion gate",
+      "entry": "completion claim with failing or stale gate",
+      "exit": "gate passes",
+      "max": "3 blocks, 2 no-progress, 3 same failure",
+      "repeats": "model turn",
+      "escalation": "contract blocked + checkpoint"
+    },
+    {
+      "loop": "Auto-continue",
+      "entry": "turn ends with an open ledger",
+      "exit": "milestone, question, pause, stall",
+      "max": "5 nudges per milestone",
+      "repeats": "turn",
+      "escalation": "stops nudging"
+    },
+    {
+      "loop": "Batch task retry",
+      "entry": "task partial or failed",
+      "exit": "finish accepted",
+      "max": "maxTaskAttempts 3, retries 2",
+      "repeats": "assignment",
+      "escalation": "task blocked, dependents deferred"
+    },
+    {
+      "loop": "Attempt reset",
+      "entry": "workflow blocked on budget",
+      "exit": "resume --reset-attempts",
+      "max": "2 resets per node",
+      "repeats": "node budget",
+      "escalation": "replan or human"
+    },
+    {
+      "loop": "Repo final-checks.sh (ERP wrapper)",
+      "entry": "heavy-lock timeout",
+      "exit": "gate result",
+      "max": "repo-defined",
+      "repeats": "final gate",
+      "escalation": "repo-defined"
+    }
+  ],
+  "worstCase": "Static bound on implement entries with no resets: 3 (implement maxAttempts). With 2 resets per node: 9 implement entries, each up to 3 builders per assignment (PARTIAL x2), so up to 27 builder contexts per assignment in the worst case. Review entries: 2, or 6 with resets. In practice the run blocks earlier: the second back-edge from review, CI or comments exhausts verify or review (sandbox), so a run with one review fix and one CI fix needs a manual reset.",
+  "context": [
+    {
+      "source": "deliver SKILL.md",
+      "size": "10.5 KB",
+      "loaded": "every run (main)",
+      "progressive": "yes, references on demand"
+    },
+    {
+      "source": "task-contract.md",
+      "size": "21.4 KB",
+      "loaded": "almost every run (risk, gate, loops)",
+      "progressive": "no: permission and standing sections irrelevant in autonomous or unrestricted mode"
+    },
+    {
+      "source": "graph-contract.md",
+      "size": "9.1 KB",
+      "loaded": "every run (outcomes, back-edges)",
+      "progressive": "partly"
+    },
+    {
+      "source": "batch-delivery.md",
+      "size": "19.4 KB",
+      "loaded": "batch and parent runs",
+      "progressive": "yes"
+    },
+    {
+      "source": "review SKILL.md + handoff-brief.md",
+      "size": "7.9 KB",
+      "loaded": "every run with review",
+      "progressive": "yes"
+    },
+    {
+      "source": "git-safety, security, heavy-jobs, context-manifest, cleanup",
+      "size": "8.1 KB",
+      "loaded": "every run",
+      "progressive": "yes"
+    },
+    {
+      "source": "graph-state output",
+      "size": "3-7 KB per call, 40-60 calls (sandbox growth)",
+      "loaded": "main context, cumulative",
+      "progressive": "no: biggest avoidable main-context growth"
+    },
+    {
+      "source": "Agent definitions",
+      "size": "1.2-2.8 KB each",
+      "loaded": "per agent spawn",
+      "progressive": "n/a"
+    },
+    {
+      "source": "Shared lane brief + plan",
+      "size": "repo-specific",
+      "loaded": "per builder lane (8-10)",
+      "progressive": "n/a (isolation)"
+    },
+    {
+      "source": "Builder work",
+      "size": "about 85% output / 87% cache-read tokens",
+      "loaded": "builder contexts",
+      "progressive": "productive"
+    }
+  ],
+  "tokenNote": "Measured per module: 2.08 M output and 496 M cache-read tokens (median). Builders dominate. Orchestration-side waste that can be removed (graph JSON, extra review rounds, plan double pass, doc review, CI polling) is estimated at 5-12% of tokens (E: review side about 8-10% of output measured as reviewer agents, half of the rounds avoidable; graph JSON about 25-100k tokens of main context per run).",
+  "overhead": {
+    "method": "Classify each measured phase of the coordinator timeline: build lanes and the first review, first gate and plan are productive; review rounds beyond the first scoped re-review, gate runs that failed on a stage that could have run first, and duplicated test runs are avoidable coordination. Parallel lanes are counted once on the critical path (busy-time union), never summed.",
+    "value": "About 20-30% of the 391-minute median is avoidable critical-path time (D, from: review and fix 147 min of which about half is extra rounds; gate to merge 73 min of which failed early-stage gate runs are about 20-40 min). Not computed per run; n = 5.",
+    "label": "D/E"
+  },
+  "testing": [
+    {
+      "command": "Lane focused tests (repo dotnet/web test filters)",
+      "trigger": "implementer",
+      "scope": "lane projects",
+      "frequency": "per lane",
+      "recorded": "no",
+      "note": "Evidence lost; re-run later"
+    },
+    {
+      "command": "pre-gate.sh (repo)",
+      "trigger": "coordinator before final gate",
+      "scope": "builds + filtered tests of the same projects",
+      "frequency": "once per head",
+      "recorded": "no",
+      "note": "Duplicate of lane runs"
+    },
+    {
+      "command": "pre-merge-gate (adapter final gate)",
+      "trigger": "submit-pr via final-checks.sh",
+      "scope": "full suite (api-test, e2e, web-test)",
+      "frequency": "1-4 per module, 35-38 min each",
+      "recorded": "yes",
+      "note": "Fails late on cheap stages"
+    },
+    {
+      "command": "web-lint-changed",
+      "trigger": "test node",
+      "scope": "changed web files",
+      "frequency": "per head",
+      "recorded": "yes",
+      "note": "The only per-head registry check in M34"
+    }
+  ],
+  "review": [
+    {
+      "aspect": "Reviewers per module",
+      "current": "2-4 staff + 1 security in parallel",
+      "assessment": "Above the 'one staff pass' rule for Standard; justified as Critical for ERP finance modules, but two staff passes on the same range overlap"
+    },
+    {
+      "aspect": "Timing",
+      "current": "reviewers start before or with the integration lane",
+      "assessment": "Forces a re-review of the integration lane (M33, M24, M31, M32, M34)"
+    },
+    {
+      "aspect": "Rounds",
+      "current": "2-4",
+      "assessment": "Rule of two corrections exceeded in 2 of 4 runs"
+    },
+    {
+      "aspect": "Re-review",
+      "current": "independent re-review after fixes",
+      "assessment": "Localized self re-review would satisfy most; but the localized credit is sticky (DW-01) and must be fixed first"
+    },
+    {
+      "aspect": "Finding quality",
+      "current": "real blocking findings fixed each round",
+      "assessment": "Keep independent review for finance and tenant isolation; consolidate the staff passes"
+    }
+  ],
+  "parent": {
+    "issue": "Kairos-Business-Solutions-PH/kairos-erp#257",
+    "live": "Read 2026-12-25 with one GraphQL query (24.7 KB). batch-state.mjs tree: 8 issues, 6 completed (skipped), 1 informational, 1 pending task #347 with 11 candidate criteria; needs: one item asks for a decision (needs-human) and paths must be added from the code.",
+    "items": [
+      {
+        "capability": "Recursive discovery",
+        "status": "pass",
+        "evidence": "R: live tree, 3 levels",
+        "note": ""
+      },
+      {
+        "capability": "Completed children not redone",
+        "status": "pass",
+        "evidence": "R: 6 skipped",
+        "note": ""
+      },
+      {
+        "capability": "Decisions routed to the user",
+        "status": "pass",
+        "evidence": "R: needs lists the decision item",
+        "note": ""
+      },
+      {
+        "capability": "Dependency-aware scheduling, parallel disjoint children",
+        "status": "pass (fixtures)",
+        "evidence": "T",
+        "note": "Not exercised live: real runs use the repo's MODULE-RUN.md"
+      },
+      {
+        "capability": "Single-writer integration",
+        "status": "pass (fixtures)",
+        "evidence": "T",
+        "note": ""
+      },
+      {
+        "capability": "Per-child lifecycle avoided (no child review, PR or CI)",
+        "status": "pass",
+        "evidence": "T + R (module runs: one review cycle, one PR per module)",
+        "note": ""
+      },
+      {
+        "capability": "Targeted child verification, consolidated parent verification",
+        "status": "partial",
+        "evidence": "R",
+        "note": "Child checks are not recorded in the registry, so the parent re-runs them (DW-04)"
+      },
+      {
+        "capability": "Exactly one PR",
+        "status": "pass",
+        "evidence": "T + R",
+        "note": "batch-state delivered refuses a second PR number"
+      },
+      {
+        "capability": "Safe resumption",
+        "status": "pass (fixtures)",
+        "evidence": "T",
+        "note": ""
+      },
+      {
+        "capability": "Issue closure after merge",
+        "status": "pass by design",
+        "evidence": "T",
+        "note": "Closing keywords only; DeliveryIQ never closes items itself"
+      }
+    ],
+    "verdict": "Parent delivery does not repeat full child lifecycles: one plan, one contract, one review, one gate, one PR. It can reliably produce exactly one PR (script-enforced). The remaining waste is verification evidence lost between child and parent, and review rounds."
+  },
+  "native": [
+    {
+      "custom": "delivery-events.mjs wait + model CI polling",
+      "native": "Bash run_in_background with gh pr checks --watch; Monitor tool",
+      "available": "yes (session tools)",
+      "parity": "full for CI waits",
+      "benefit": "one wake instead of polling turns",
+      "risk": "low",
+      "recommendation": "REPLACE CI polling; keep delivery-events for batch events"
+    },
+    {
+      "custom": "batch worktrees (worktree.mjs, workspaces)",
+      "native": "EnterWorktree / Agent isolation: worktree",
+      "available": "yes",
+      "parity": "partial: no ownership marker, lane disjointness, safe sweep",
+      "benefit": "less code",
+      "risk": "high",
+      "recommendation": "RETAIN custom"
+    },
+    {
+      "custom": "graph-state + task contract",
+      "native": "Plan mode, TodoWrite-style tasks, Workflow tool",
+      "available": "yes",
+      "parity": "none for evidence-bound gates",
+      "benefit": "n/a",
+      "risk": "high",
+      "recommendation": "RETAIN; simplify output"
+    },
+    {
+      "custom": "Stop auto-continue",
+      "native": "background sessions (--bg), ScheduleWakeup / loop",
+      "available": "yes",
+      "parity": "partial",
+      "benefit": "small",
+      "risk": "medium",
+      "recommendation": "RETAIN"
+    },
+    {
+      "custom": "checkpoint / resume brief",
+      "native": "--resume / --continue, compaction",
+      "available": "yes",
+      "parity": "partial: no revalidation of evidence",
+      "benefit": "n/a",
+      "risk": "medium",
+      "recommendation": "RETAIN"
+    },
+    {
+      "custom": "agent report contracts",
+      "native": "--json-schema structured output (print mode only)",
+      "available": "print mode only",
+      "parity": "not for in-session subagents",
+      "benefit": "n/a",
+      "risk": "n/a",
+      "recommendation": "DEFER"
+    },
+    {
+      "custom": "destructive guard",
+      "native": "permission deny rules, sandbox",
+      "available": "yes",
+      "parity": "partial: no intent parsing, no per-agent read-only shell",
+      "benefit": "n/a",
+      "risk": "high",
+      "recommendation": "RETAIN; complement with deny rules"
+    },
+    {
+      "custom": "repo wrapper final-checks.sh (lock-timeout retry)",
+      "native": "none needed",
+      "available": "n/a",
+      "parity": "n/a",
+      "benefit": "remove wrapper",
+      "risk": "low",
+      "recommendation": "Move the retry into verification-registry (deterministic)"
+    }
+  ],
+  "steps": [
+    {
+      "step": "scaffold verify + profile refresh",
+      "why": "detect drift, keep facts fresh",
+      "classification": "RETAIN",
+      "note": "Cheap, incremental"
+    },
+    {
+      "step": "init / resume",
+      "why": "one ledger per goal",
+      "classification": "RETAIN",
+      "note": ""
+    },
+    {
+      "step": "intake + contract",
+      "why": "criteria mapped to checks",
+      "classification": "RETAIN",
+      "note": ""
+    },
+    {
+      "step": "analyze",
+      "why": "manifest reused by later nodes",
+      "classification": "CONDITIONALIZE",
+      "note": "Already conditional; name the manifest in builder briefs"
+    },
+    {
+      "step": "challenge",
+      "why": "find ambiguity before coding",
+      "classification": "CONSOLIDATE",
+      "note": "With plan review in Critical"
+    },
+    {
+      "step": "plan",
+      "why": "increments, tests, rollback",
+      "classification": "RETAIN",
+      "note": ""
+    },
+    {
+      "step": "approve (plan review)",
+      "why": "independent check of the plan",
+      "classification": "CONSOLIDATE",
+      "note": "One fresh pass covers challenge and review"
+    },
+    {
+      "step": "implement",
+      "why": "the work",
+      "classification": "RETAIN",
+      "note": "Record focused checks"
+    },
+    {
+      "step": "doc-coauthoring under implement",
+      "why": "docs in the same diff",
+      "classification": "SIMPLIFY",
+      "note": "No own review"
+    },
+    {
+      "step": "reassess",
+      "why": "risk from the real diff",
+      "classification": "RETAIN",
+      "note": ""
+    },
+    {
+      "step": "test: targeted again + run --required",
+      "why": "per-head proof",
+      "classification": "SIMPLIFY",
+      "note": "Reuse recorded focused runs; do not re-run targeted tests"
+    },
+    {
+      "step": "verify",
+      "why": "runtime criteria",
+      "classification": "RETAIN",
+      "note": "Already conditional"
+    },
+    {
+      "step": "review",
+      "why": "independent correctness and security",
+      "classification": "SIMPLIFY",
+      "note": "After integration; one staff pass; scoped re-review"
+    },
+    {
+      "step": "submit-pr final gate",
+      "why": "broad suite once",
+      "classification": "ENHANCE",
+      "note": "Cheap stages first; retry lock timeouts in the registry"
+    },
+    {
+      "step": "monitor-pipeline",
+      "why": "required CI",
+      "classification": "REPLACE",
+      "note": "Background watch"
+    },
+    {
+      "step": "resolve-review-comments",
+      "why": "human review",
+      "classification": "RETAIN",
+      "note": ""
+    },
+    {
+      "step": "update-work-item",
+      "why": "traceability",
+      "classification": "RETAIN",
+      "note": ""
+    },
+    {
+      "step": "graph bookkeeping per node",
+      "why": "evidence ledger",
+      "classification": "SIMPLIFY",
+      "note": "One call per node, compact"
+    },
+    {
+      "step": "Stop verify gate",
+      "why": "no false completion",
+      "classification": "ENHANCE",
+      "note": "Stage per graph node"
+    },
+    {
+      "step": "PostToolUseFailure fingerprint",
+      "why": "identical-command detection",
+      "classification": "SIMPLIFY",
+      "note": "Cheap key"
+    },
+    {
+      "step": "pr-engineer agent",
+      "why": "PR handling",
+      "classification": "REMOVE",
+      "note": "From the deliver path"
+    }
+  ],
+  "findings": [
+    {
+      "id": "DW-01",
+      "severity": "P1",
+      "category": "security",
+      "stage": "review",
+      "component": "task-contract.mjs completionBlockers",
+      "title": "An old localized-fix credit satisfies the independent review requirement for later sensitive changes",
+      "current": "completionBlockers accepts any earlier passing review with localizedFix=true. A later self re-review of a change that adds an authorization attribute and a query-filter bypass is recorded as needsIndependent, yet completion is still allowed. Passing diff reviews are also not checked against the final code fingerprint at completion.",
+      "expected": "Only the latest passing diff review counts, it must be on the current fingerprint, and a non-localized change after the last independent review requires a new independent review.",
+      "chain": "deliver step 9 -> review skill step 7 -> task-contract review -> task-contract complete (Termination)",
+      "refs": [
+        "plugins/deliveryiq/scripts/task-contract.mjs:779-795",
+        "plugins/deliveryiq/scripts/task-contract.mjs:666-715"
+      ],
+      "evidence": "R: sandbox 'sticky' repo: high tier (src/auth), independent fail, localized self pass, then [AllowAnonymous] + IgnoreQueryFilters() with a self pass (needsIndependent recorded); complete lists no review blocker.",
+      "rootCause": "The credit is computed with passed.some(...) over all history instead of the latest review.",
+      "frequency": "per delivery with a failed independent review followed by more than one fix",
+      "time": "none",
+      "tokens": "none",
+      "reliability": "A mandatory control can be met by stale evidence.",
+      "securityImpact": "Authorization or tenant-isolation changes can ship with self-review only, if the model does not follow the skill text.",
+      "solution": "Use the latest passing diff review; require review.fingerprint equal to the current fingerprint; localized credit valid only if no later review recorded needsIndependent.",
+      "alternatives": "Bind review evidence in the graph (already fingerprint-bound) and make completion read it.",
+      "tradeoffs": "An extra independent re-review when a late fix is sensitive; that is the intent.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "The sandbox sequence above makes complete fail with the independent-review blocker; existing localized-fix test still passes.",
+      "confidence": "high",
+      "action": "ENHANCE"
+    },
+    {
+      "id": "DW-02",
+      "severity": "P1",
+      "category": "loops",
+      "stage": "loops",
+      "component": "graph-state.mjs node budgets",
+      "title": "Lifetime node attempts are shared by every loop, so two ordinary fixes block the run",
+      "current": "Each back-edge re-enters implement..failing node and charges one lifetime attempt on each. One blocking review finding plus one failing CI check exhausts verify (2) and review (2); the run blocks and needs resume --reset-attempts. The Critical profile documents 3 reviews and the Fast profile 1; the script allows 2 for every profile.",
+      "expected": "Budgets per loop cause and per profile: a CI or comment fix does not consume review-fix budget, and the script enforces the profile's documented review cycles.",
+      "chain": "deliver steps 7-13 -> graph-state complete fail-retryable -> routeFailure -> invalidateRange -> enterNode budget check",
+      "refs": [
+        "plugins/deliveryiq/scripts/graph-state.mjs:76-90",
+        "plugins/deliveryiq/scripts/graph-state.mjs:242-247",
+        "plugins/deliveryiq/scripts/graph-state.mjs:300-322",
+        "plugins/deliveryiq/references/adaptive-delivery.md:23-24"
+      ],
+      "evidence": "R: sandbox 'cascade': after review fail + CI fail, attempts implement 2, test 2, verify 2, review 2; entering verify then review raises 'exhausted its 2 attempts'.",
+      "rootCause": "Attempt counters are per node lifetime and are not reset when a node passes and is later re-entered by another loop.",
+      "frequency": "per delivery with more than one back-edge (2 of 5 measured modules had 4 review rounds)",
+      "time": "A blocked run waits for a manual reset; unattended runs stop.",
+      "tokens": "Reset turns and re-briefing",
+      "reliability": "Unattended delivery stops on routine fixes.",
+      "securityImpact": "none",
+      "solution": "Count attempts per entry since the node last passed, keyed by back-edge cause; derive review limit from the profile budget; keep lifetime counts for reporting.",
+      "alternatives": "Raise maxAttempts for verify and review to 3-4.",
+      "tradeoffs": "Slightly more retries before escalation; the stable-signature block still stops repeats.",
+      "effort": "M",
+      "dependencies": [],
+      "acceptance": "Sandbox: review fix + CI fix + comment fix completes without a reset; a third identical review failure still blocks; profile budgets enforced in tests.",
+      "confidence": "high",
+      "action": "SIMPLIFY"
+    },
+    {
+      "id": "DW-03",
+      "severity": "P1",
+      "category": "dup",
+      "stage": "verification",
+      "component": "hook-verify-gate.mjs",
+      "title": "The Stop gate judges mid-run claims against the final gate and pulls the broad suite forward",
+      "current": "After approve, any turn ending with a completion word ('implemented', 'tests pass') is judged with stage final. With an adapter final gate, it blocks at the review node and tells the model to run run --required --final, which runs the broad merge gate before review; the review fix then makes it stale and it runs again at submit-pr. Each block also consumes one of 3 repair attempts.",
+      "expected": "Stage per-head while the graph is before submit-pr; final from submit-pr on.",
+      "chain": "Stop -> hook-verify-gate evaluateVerifyStop -> evaluateGate(stage final)",
+      "refs": [
+        "plugins/deliveryiq/scripts/hook-verify-gate.mjs:122",
+        "plugins/deliveryiq/scripts/graph-state.mjs:26"
+      ],
+      "evidence": "R: sandbox 'stopgate': per-head unit passed, graph at review, message 'Implemented the change and the unit tests pass' -> decision block, merge-gate never run, counter 1/3. Not observed blocking in the measured sessions (Stop gate never blocked).",
+      "rootCause": "The hook hardcodes the final stage.",
+      "frequency": "per claiming turn between implement and submit-pr",
+      "time": "One extra broad gate (35-38 min in ERP) when it fires",
+      "tokens": "Gate turns",
+      "reliability": "Repair budget consumed by a non-failure",
+      "securityImpact": "none",
+      "solution": "Map graph.currentNode to GATE_STAGE as graph-state does.",
+      "alternatives": "Ignore claims before submit-pr.",
+      "tradeoffs": "None.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "Sandbox sequence returns no block at review; a claim at submit-pr with a missing final gate still blocks.",
+      "confidence": "high",
+      "action": "ENHANCE"
+    },
+    {
+      "id": "DW-04",
+      "severity": "P1",
+      "category": "testing",
+      "stage": "verification",
+      "component": "deliver step 7, implementer, verification-registry, repo pre-gate",
+      "title": "The same tests run two or three times per head outside the registry, and the broad gate finds cheap failures last",
+      "current": "Builders run focused tests, the coordinator runs targeted tests again at the test node, the repo pre-gate runs them a third time, and none is recorded, so the per-head gate reports the registry checks as never run. The final gate then fails on 50-second stages after 9-23 minutes and is re-run whole.",
+      "expected": "Each focused check is a registered check with declared inputs, recorded once per head and reused; the final gate runs stages that are cheap or failed last time first.",
+      "chain": "implementer -> targeted tests; deliver step 7 -> affected + targeted + run --required; submit-pr -> final-checks.sh -> run --required --final",
+      "refs": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md:51",
+        "plugins/deliveryiq/agents/implementer.md",
+        "plugins/deliveryiq/references/testing.md:36-44"
+      ],
+      "evidence": "M: M34 tmp/ lz-*.trx 01:05-01:21Z, pre-test-*.log 02:25-02:27Z, pre-merge-gate 02:41-02:54Z; gate-cache 02:40:58Z never run. M32 gate 9.2 / 22.6 / 35.4 min; M31 4 runs, 130 check-minutes.",
+      "rootCause": "Targeted runs have no registry identity; the adapter gate is one opaque command.",
+      "frequency": "per head, per module",
+      "time": "Measured 37-130 check-minutes of gate per module; about 20-40 min avoidable (E)",
+      "tokens": "Low (scripts), plus fix turns",
+      "reliability": "Late feedback",
+      "securityImpact": "none",
+      "solution": "Register focused checks per lane (register --inputs); deliver step 7 drops the second targeted run; let adapter gates declare ordered stages and record the failing stage to run first next time.",
+      "alternatives": "Repo splits pre-merge-gate into several adapter gates.",
+      "tradeoffs": "More registry entries.",
+      "effort": "M",
+      "dependencies": [],
+      "acceptance": "A delivery records each focused check once per head; checksReused > 0 on the test node; a gate failing on stage X runs X first on the next head.",
+      "confidence": "high",
+      "action": "CONSOLIDATE"
+    },
+    {
+      "id": "DW-05",
+      "severity": "P1",
+      "category": "testing",
+      "stage": "review",
+      "component": "review skill, batch review-plan",
+      "title": "Review runs 2-4 rounds per module and starts before integration finishes",
+      "current": "Each module runs 3 parallel reviewers (2 staff + security), 2 fix lanes and at least one re-review; in 3 of 5 runs a further small-fix round. Reviewers start before or with the integration lane, which forces a re-review of it.",
+      "expected": "Review starts after the last integrate; one staff pass (per area only when large) plus security when triggered; one scoped re-review of the fix range.",
+      "chain": "deliver step 9 -> review skill -> staff-reviewer x2 + security-reviewer; fixes -> implement -> re-review",
+      "refs": [
+        "plugins/deliveryiq/skills/review/SKILL.md:20-29",
+        "plugins/deliveryiq/references/batch-delivery.md (Review and validation)"
+      ],
+      "evidence": "M: review rounds 4, 4, 3, 2; review and fix median 147 min; f7d15cc5 reviewers 07:18Z, LZ lane 07:28Z, re-reviews 09:14Z and 09:55Z.",
+      "rootCause": "No barrier between integration and review; two staff passes on one range.",
+      "frequency": "per module",
+      "time": "About 60-80 of 147 min avoidable (E)",
+      "tokens": "Reviewer and fix-lane tokens (about 8-10% of output, measured share of review agents)",
+      "reliability": "More rounds, more churn",
+      "securityImpact": "Keep the security pass and independent review for finance and tenant isolation.",
+      "solution": "review-plan refuses while any assignment is unintegrated; one staff pass by default; re-review fix range only (after DW-01).",
+      "alternatives": "Keep two staff passes only for diffs above reviewPartitionLines.",
+      "tradeoffs": "One fewer staff perspective on large modules.",
+      "effort": "S",
+      "dependencies": [
+        "DW-01"
+      ],
+      "acceptance": "A module run shows at most 2 review rounds and no review before the last integrate event.",
+      "confidence": "medium",
+      "action": "SIMPLIFY"
+    },
+    {
+      "id": "DW-06",
+      "severity": "P2",
+      "category": "context",
+      "stage": "orchestration",
+      "component": "graph-state.mjs printState",
+      "title": "Every graph-state call prints the whole state",
+      "current": "enter, evidence, complete, skip and approve print the full state JSON, including all evidence; size grows with every call. deliver never passes --compact.",
+      "expected": "A one-line result by default; full state on request.",
+      "chain": "deliver every node -> graph-state.mjs <cmd>",
+      "refs": [
+        "plugins/deliveryiq/scripts/graph-state.mjs:533-608",
+        "plugins/deliveryiq/skills/deliver/SKILL.md:43"
+      ],
+      "evidence": "R: 22 calls to reach review printed 3.2 to 6.6 KB each, 107 KB total, without any back-edge; compact status is 1.1 KB.",
+      "rootCause": "Default output mode.",
+      "frequency": "40-60 calls per run",
+      "time": "small",
+      "tokens": "About 25-100k tokens of main-context growth per run (E: bytes/4, longer with real summaries and back-edges)",
+      "reliability": "Context growth, earlier compaction",
+      "securityImpact": "none",
+      "solution": "Print {node, status, currentNode, missing} by default; --full for the state.",
+      "alternatives": "Document --compact in deliver.",
+      "tradeoffs": "None.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "Sandbox happy path prints under 10 KB total.",
+      "confidence": "high",
+      "action": "SIMPLIFY"
+    },
+    {
+      "id": "DW-07",
+      "severity": "P2",
+      "category": "graph",
+      "stage": "orchestration",
+      "component": "graph-state bookkeeping",
+      "title": "Nodes are recorded after the work, so the ledger's timings and order are wrong",
+      "current": "Three to four bookkeeping calls per node, each a model turn. In real runs the coordinator enters implement 14 s after recording its evidence, hours after the work started; metrics show implement 0 min and test 177.7 min.",
+      "expected": "One call per node transition (complete X and enter next), made when the work starts.",
+      "chain": "deliver 'For each node: enter, work, evidence, complete'",
+      "refs": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md:43",
+        "C:/w/erp-m34/.claude/deliveryiq/events.jsonl"
+      ],
+      "evidence": "M: M34 approval 21:04:16Z, implement evidence 02:40:41Z, node.entered implement 02:40:55Z, evidence recorded twice; metrics M31, M32, M24.",
+      "rootCause": "Bookkeeping is separate from the work and costly enough to be batched by the model.",
+      "frequency": "per node",
+      "time": "Turns; metrics unusable for bottleneck analysis",
+      "tokens": "Turns x context",
+      "reliability": "Performance data cannot be trusted",
+      "securityImpact": "none",
+      "solution": "graph-state step <node> --evidence kind=summary ... combining complete and enter next; enter written by the first script that touches the node (registry run, batch claim).",
+      "alternatives": "Derive node time from events of the work scripts.",
+      "tradeoffs": "One more command shape.",
+      "effort": "M",
+      "dependencies": [
+        "DW-06"
+      ],
+      "acceptance": "A sandbox run makes one call per node; node durations match work-script events within a minute.",
+      "confidence": "high",
+      "action": "SIMPLIFY"
+    },
+    {
+      "id": "DW-08",
+      "severity": "P2",
+      "category": "maint",
+      "stage": "verification",
+      "component": "verification-registry run, ERP final-checks.sh",
+      "title": "Repositories wrap the final gate in their own retry script with a version-patched plugin path",
+      "current": "Every 0.11.0 run copied final-checks.sh and patched 0.10.0 to 0.11.0 with sed; it retries run --required --final on heavy-lock timeouts. Module runs follow MODULE-RUN.md instead of batch-state, so the plugin's parent path has no live use.",
+      "expected": "The registry retries a lock timeout itself; nothing depends on a version path.",
+      "chain": "submit-pr -> final-checks.sh -> verification-registry run --required --final",
+      "refs": [
+        "unexaro/.claude/deliveryiq/erp-delivery/final-checks.sh",
+        "plugins/deliveryiq/scripts/lib/heavy-lock.mjs"
+      ],
+      "evidence": "M: 63e4163a 04:07:45Z, 3ace7745 17:56:01Z, f7d15cc5 10:12:22Z, 516a76c3 16:43:45Z, 3f24cdc4 02:41:03Z.",
+      "rootCause": "Lock timeout recorded as a failed check; scripts called by cache path.",
+      "frequency": "per module",
+      "time": "small",
+      "tokens": "small",
+      "reliability": "Breaks on every upgrade",
+      "securityImpact": "none",
+      "solution": "Treat heavy-lock wait timeout as retryable inside run (bounded); document CLAUDE_PLUGIN_ROOT-relative invocation; offer the repo a migration to batch-state parent mode.",
+      "alternatives": "None.",
+      "tradeoffs": "None.",
+      "effort": "M",
+      "dependencies": [],
+      "acceptance": "A lock timeout during run --required --final waits and retries within the check timeout; the ERP wrapper can be deleted.",
+      "confidence": "high",
+      "action": "REPLACE"
+    },
+    {
+      "id": "DW-09",
+      "severity": "P2",
+      "category": "exec",
+      "stage": "waiting",
+      "component": "deliver monitor-pipeline, builders",
+      "title": "Waiting is done by polling turns: CI by the model, logs and locks by sleep loops",
+      "current": "CI checks are polled by the coordinator for up to 30 min (no script observes CI); builders run sleep-grep loops on logs 8-12 times per pattern; earlier sessions polled lock status 118-239 times.",
+      "expected": "One background watch per wait: gh pr checks --watch, heavy-job.mjs wait, or a background test run with notification.",
+      "chain": "deliver step 12; implementer test runs",
+      "refs": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md:56-62",
+        "plugins/deliveryiq/agents/implementer.md"
+      ],
+      "evidence": "M: 516a76c3 sleep loops; ab3b926e 239 lock-status calls (0.10.0); S: no CI watcher in scripts.",
+      "rootCause": "No deterministic waiter for CI; the instruction 'never poll' has no tool behind it.",
+      "frequency": "per wait",
+      "time": "small",
+      "tokens": "Each poll turn re-reads the context (cache-read)",
+      "reliability": "Timeouts mis-read as failures",
+      "securityImpact": "none",
+      "solution": "deliver step 12: run gh pr checks <pr> --required --watch in the background (or the Monitor tool); builders run long tests in the background and wait for the notification.",
+      "alternatives": "Add a ci watch subcommand to delivery-events.",
+      "tradeoffs": "Provider-specific command (ADO equivalent needed).",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "A CI wait costs at most two coordinator turns.",
+      "confidence": "medium",
+      "action": "REPLACE"
+    },
+    {
+      "id": "DW-10",
+      "severity": "P2",
+      "category": "agents",
+      "stage": "planning",
+      "component": "deliver steps 3-5, task-contract plan review",
+      "title": "Critical planning runs the challenger twice and agent counts exceed the profile targets",
+      "current": "Critical runs requirements-challenger at challenge, then a fresh plan reviewer that is again the challenger (or a second architect). Measured modules use about 19 agents against a 4-6 target; the target ignores builder lanes, so it cannot be checked.",
+      "expected": "One fresh challenge of the plan, with the domain experts, in one round; profile targets that count review and plan agents separately from builder lanes.",
+      "chain": "deliver step 3 -> challenger + experts; step 5 -> plan review -> challenger",
+      "refs": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md:30-33",
+        "plugins/deliveryiq/references/task-contract.md:84"
+      ],
+      "evidence": "M: 3-4 plan-side agents per module, 14-33 min; S: double definition.",
+      "rootCause": "Challenge and plan review were specified separately.",
+      "frequency": "per Critical delivery",
+      "time": "10-20 min (E)",
+      "tokens": "One opus agent",
+      "reliability": "none",
+      "securityImpact": "none",
+      "solution": "Critical: challenge node is skipped into a single plan-review pass that includes the challenger's checklist and the expert briefs.",
+      "alternatives": "Keep both only when the plan changes the spec.",
+      "tradeoffs": "Requirements challenged after the plan, not before; the architect still reads the contract.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "A Critical sandbox run records one plan-side challenger invocation.",
+      "confidence": "medium",
+      "action": "CONSOLIDATE"
+    },
+    {
+      "id": "DW-11",
+      "severity": "P2",
+      "category": "agents",
+      "stage": "implement",
+      "component": "doc-coauthoring under deliver",
+      "title": "The nested documentation skill runs its own review before the diff review covers the same docs",
+      "current": "deliver runs /deliveryiq:doc-coauthoring update at the end of implement. That skill reviews medium-risk docs with one reviewer and high-risk docs with up to two cycles; the diff review then reviews the same files. adaptive-delivery claims it adds no review loop, but the skill text does not say so.",
+      "expected": "Under deliver the skill writes and checks (doc-intel check) only; the diff review is the one review.",
+      "chain": "deliver step 6 -> doc-intel impact -> doc-coauthoring -> doc reviewers",
+      "refs": [
+        "plugins/deliveryiq/skills/doc-coauthoring/SKILL.md:30-35",
+        "plugins/deliveryiq/references/adaptive-delivery.md (Documentation)"
+      ],
+      "evidence": "S",
+      "rootCause": "Rule stated in the reference, not in the skill.",
+      "frequency": "per delivery needing docs",
+      "time": "One reviewer agent",
+      "tokens": "One reviewer agent",
+      "reliability": "none",
+      "securityImpact": "none",
+      "solution": "Add an in-delivery mode to doc-coauthoring (review budget 0) and pass it from deliver.",
+      "alternatives": "none",
+      "tradeoffs": "None.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "doc-coauthoring SKILL.md states the in-delivery rule; deliver passes it.",
+      "confidence": "medium",
+      "action": "CONDITIONALIZE"
+    },
+    {
+      "id": "DW-12",
+      "severity": "P2",
+      "category": "security",
+      "stage": "hooks",
+      "component": "hook-guard.mjs evaluateRecords",
+      "title": "The guard blocks read-only copies of state files, and the model retries",
+      "current": "writtenPaths treats the source of cp as written, so cp .claude/deliveryiq/state.json elsewhere is blocked as forging approval. Real runs hit it twice; one re-sent the same command 4 s later.",
+      "expected": "Only destinations of cp, mv, redirects and writers count.",
+      "chain": "PreToolUse -> hook-guard -> evaluateRecords -> writtenPaths",
+      "refs": [
+        "plugins/deliveryiq/scripts/hook-guard.mjs:120-126"
+      ],
+      "evidence": "R: sandbox guardprobe: cp blocked, cat allowed, redirect blocked. M: 63e4163a 04:49:47Z, f7d15cc5 11:29:52Z / 11:29:56Z.",
+      "rootCause": "Source and destination not distinguished for copy commands.",
+      "frequency": "occasional",
+      "time": "small",
+      "tokens": "small",
+      "reliability": "Blocked reads and blind retries",
+      "securityImpact": "Fix must keep mv of a state file blocked (mv deletes the source).",
+      "solution": "In command-intent, mark cp sources as read; keep mv sources as written.",
+      "alternatives": "none",
+      "tradeoffs": "None.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "guardprobe: cp allowed, mv and redirect blocked; guard-hardening tests pass.",
+      "confidence": "high",
+      "action": "ENHANCE"
+    },
+    {
+      "id": "DW-13",
+      "severity": "P3",
+      "category": "exec",
+      "stage": "orchestration",
+      "component": "verification-registry codeFingerprint",
+      "title": "The full code fingerprint is recomputed 20-30 times per run",
+      "current": "Each fingerprint copies the index, runs git add -A over the tree and write-tree. It runs for every bound-node evidence and complete, every gated complete (twice), skip verify, registry run, reassess, review record, Stop claims and failed shell calls. The gate cache is keyed on it, so the cache never saves this part.",
+      "expected": "One fingerprint per code state per process; a cheap pre-key (HEAD + status porcelain) to reuse it across processes.",
+      "chain": "graph-state, registry, task-contract, Stop hook, PostToolUseFailure",
+      "refs": [
+        "plugins/deliveryiq/scripts/verification-registry.mjs:54-83",
+        "plugins/deliveryiq/scripts/verification-registry.mjs:557-567"
+      ],
+      "evidence": "R: 445 ms P50 (416-871) on a 582-file clone; ERP repository has 18,109 tracked files (not measured there; writing objects into its store was out of scope).",
+      "rootCause": "No reuse across calls.",
+      "frequency": "20-30 per run (S)",
+      "time": "About 10-15 s per run here; more on large repositories (E)",
+      "tokens": "none",
+      "reliability": "Stop gate's 25 s budget at risk on very large trees",
+      "securityImpact": "none",
+      "solution": "Cache fingerprint keyed by HEAD, index mtime and porcelain status hash in the state dir.",
+      "alternatives": "none",
+      "tradeoffs": "Cache invalidation must be exact; fall back to full when unsure.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "A happy-path sandbox run computes at most one full fingerprint per code state.",
+      "confidence": "high",
+      "action": "SIMPLIFY"
+    },
+    {
+      "id": "DW-14",
+      "severity": "P3",
+      "category": "maint",
+      "stage": "loops",
+      "component": "references and scripts",
+      "title": "Loop limits and back-edge rules are stated in several places that disagree",
+      "current": "Review budget: profile table 0/1/2 after the first, graph maxAttempts 2, review skill 'bounded by profile'. Repeated failures: graph 2, Stop gate 3, identical command 3. The graph contract says a back-edge invalidates every later node and clears evidence; the code resets destination..failing node and keeps evidence marked invalidated.",
+      "expected": "One limits table, enforced by the scripts; references link to it.",
+      "chain": "n/a",
+      "refs": [
+        "plugins/deliveryiq/references/adaptive-delivery.md:20-27",
+        "plugins/deliveryiq/references/graph-contract.md:239",
+        "plugins/deliveryiq/scripts/graph-state.mjs:310-322"
+      ],
+      "evidence": "R (DW-02 sandbox) and S",
+      "rootCause": "Rules added in separate releases.",
+      "frequency": "n/a",
+      "time": "none",
+      "tokens": "Some instruction text",
+      "reliability": "Model follows the wrong limit",
+      "securityImpact": "none",
+      "solution": "After DW-02, keep the limits in task-contract.md#bounded-loops only; fix the graph-contract sentence.",
+      "alternatives": "none",
+      "tradeoffs": "None.",
+      "effort": "S",
+      "dependencies": [
+        "DW-02"
+      ],
+      "acceptance": "A test asserts the documented limits equal the script constants.",
+      "confidence": "high",
+      "action": "CONSOLIDATE"
+    },
+    {
+      "id": "DW-15",
+      "severity": "P3",
+      "category": "context",
+      "stage": "context",
+      "component": "references/task-contract.md",
+      "title": "A 21 KB reference loads for nearly every run, mostly for sections the run does not use",
+      "current": "deliver reads task-contract.md for risk, gate or loop limits, which every run needs; half of it is permission modes and standing authorization that do not apply in autonomous or unrestricted mode.",
+      "expected": "Permission and standing-authorization text in its own reference, read only in supervised or strict mode.",
+      "chain": "deliver Start -> task-contract.md",
+      "refs": [
+        "plugins/deliveryiq/references/task-contract.md:90-130"
+      ],
+      "evidence": "S",
+      "rootCause": "One reference for several concerns.",
+      "frequency": "per run",
+      "time": "none",
+      "tokens": "About 2-3k tokens per run, re-read from cache every turn (E)",
+      "reliability": "none",
+      "securityImpact": "none",
+      "solution": "Split the section out.",
+      "alternatives": "none",
+      "tradeoffs": "One more file.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "Single-task path loads under 45 KB of skill and reference text.",
+      "confidence": "medium",
+      "action": "SIMPLIFY"
+    },
+    {
+      "id": "DW-16",
+      "severity": "P3",
+      "category": "agents",
+      "stage": "delivery",
+      "component": "pr-engineer, submit-pr",
+      "title": "The PR procedure is defined three times and the agent is unused by deliver",
+      "current": "deliver step 11 does the PR inline; submit-pr skill and pr-engineer agent define the same steps; deliver never invokes pr-engineer.",
+      "expected": "One PR definition; deliver points at it.",
+      "chain": "deliver step 11",
+      "refs": [
+        "plugins/deliveryiq/skills/submit-pr/SKILL.md",
+        "plugins/deliveryiq/agents/pr-engineer.md"
+      ],
+      "evidence": "S",
+      "rootCause": "Historical.",
+      "frequency": "n/a",
+      "time": "none",
+      "tokens": "none",
+      "reliability": "Drift",
+      "securityImpact": "none",
+      "solution": "deliver step 11 links submit-pr's steps; keep pr-engineer only if a standalone path needs it.",
+      "alternatives": "none",
+      "tradeoffs": "None.",
+      "effort": "S",
+      "dependencies": [],
+      "acceptance": "One file holds the PR steps.",
+      "confidence": "high",
+      "action": "CONSOLIDATE"
+    }
+  ],
+  "strengths": [
+    "Human waiting is gone: 0 min in every post-remediation run, against 340 min in the December baseline.",
+    "Registry evidence reuse, scoped inputs and the final-stage split work as designed where checks are registered.",
+    "Parent delivery runs one plan, one contract, one review, one gate and one PR; completed children are skipped; a second PR is refused.",
+    "Every loop is finitely bounded and recoverable with a recorded reason.",
+    "Hooks are cheap (about 0.5 s per turn for the Stop hooks; per-call hooks prefiltered) and the guard blocks real destructive commands in practice.",
+    "Builder lanes run 5-7 wide with enforced disjoint ownership; builders carry about 85% of tokens, which is productive work."
+  ],
+  "performance": [
+    {
+      "metric": "Plan start to merge, per module",
+      "current": "391 min median (M/D)",
+      "target": "300-330 min",
+      "reduction": "15-25%",
+      "confidence": "medium",
+      "basis": "Remove about half of review rounds and failed-late gate runs"
+    },
+    {
+      "metric": "Review and fix",
+      "current": "147 min median (D)",
+      "target": "70-90 min",
+      "reduction": "40-50%",
+      "confidence": "medium",
+      "basis": "DW-05 barrier, one staff pass, scoped re-review"
+    },
+    {
+      "metric": "Gate to merge",
+      "current": "73 min median (D), 38-180",
+      "target": "45-55 min",
+      "reduction": "25-40%",
+      "confidence": "medium",
+      "basis": "DW-04 stage ordering; DW-08 lock retry"
+    },
+    {
+      "metric": "Final gate runs per module",
+      "current": "median 2 (1-4) (M)",
+      "target": "1-2",
+      "reduction": "up to 50%",
+      "confidence": "medium",
+      "basis": "Cheap and previously failing stages first; real fixes still re-run"
+    },
+    {
+      "metric": "Test executions per head",
+      "current": "2-3 (M, M34)",
+      "target": "1",
+      "reduction": "50-66%",
+      "confidence": "high",
+      "basis": "DW-04 registered focused checks"
+    },
+    {
+      "metric": "Review rounds",
+      "current": "2-4, median 3.5 (M)",
+      "target": "1-2",
+      "reduction": "about 50%",
+      "confidence": "medium",
+      "basis": "DW-05"
+    },
+    {
+      "metric": "Agents per module",
+      "current": "about 19 (M)",
+      "target": "15-16",
+      "reduction": "15-20%",
+      "confidence": "medium",
+      "basis": "One staff pass, one plan-side challenger; builders unchanged"
+    },
+    {
+      "metric": "Output tokens per module",
+      "current": "2.08 M (M)",
+      "target": "1.85-1.95 M",
+      "reduction": "5-12%",
+      "confidence": "low",
+      "basis": "Builders dominate; savings from review and plan sides only"
+    },
+    {
+      "metric": "Main-context graph output per run",
+      "current": "107 KB to review in sandbox (R); 40-60 calls",
+      "target": "under 10 KB",
+      "reduction": "over 90%",
+      "confidence": "high",
+      "basis": "DW-06"
+    },
+    {
+      "metric": "Bookkeeping calls per node",
+      "current": "3-4 (S)",
+      "target": "1",
+      "reduction": "about 70%",
+      "confidence": "high",
+      "basis": "DW-07"
+    },
+    {
+      "metric": "Stop hook time per session",
+      "current": "22-32 s (M)",
+      "target": "same",
+      "reduction": "0",
+      "confidence": "high",
+      "basis": "Already cheap"
+    },
+    {
+      "metric": "Human wait",
+      "current": "0 (M)",
+      "target": "0",
+      "reduction": "0",
+      "confidence": "high",
+      "basis": "Already solved"
+    },
+    {
+      "metric": "CI waiting",
+      "current": "unavailable (no CI wait in sample)",
+      "target": "background watch, 1-2 turns",
+      "reduction": "unknown",
+      "confidence": "low",
+      "basis": "DW-09"
+    },
+    {
+      "metric": "Worktree overhead",
+      "current": "unavailable (repo-local procedure)",
+      "target": "n/a",
+      "reduction": "unknown",
+      "confidence": "low",
+      "basis": "Not measured"
+    },
+    {
+      "metric": "Runs blocked by budgets on routine fixes",
+      "current": "any run with 2 back-edges (R sandbox)",
+      "target": "0",
+      "reduction": "100%",
+      "confidence": "high",
+      "basis": "DW-02"
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "1. Small localized bug",
+      "current": "13 nodes; challenge skipped; inline implement; before-fix regression run; targeted tests twice (implementer rule + step 7); self-review; final gate; PR; CI poll",
+      "proposed": "Same nodes with one bookkeeping call each; targeted test recorded once; background CI watch",
+      "removed": "second targeted run, polling turns",
+      "consolidated": "bookkeeping",
+      "conditional": "verify, monitor",
+      "overhead": "low",
+      "verification": "regression check before and after, required checks, final gate once",
+      "risks": "none new"
+    },
+    {
+      "name": "2. Normal feature (Standard)",
+      "current": "inline analyze and plan; independent-preferred plan review agent; implementer; targeted x2 + required; one staff review; Stop gate may pull the final gate forward",
+      "proposed": "inline plan; plan review agent only when files > 5 or contracts change; one recorded targeted run; staff review; per-head Stop gate",
+      "removed": "early final gate, duplicate targeted run",
+      "consolidated": "plan review",
+      "conditional": "plan review agent",
+      "overhead": "medium",
+      "verification": "required per head, final once, staff review",
+      "risks": "Less plan scrutiny on borderline tasks"
+    },
+    {
+      "name": "3. Complex cross-domain (Critical)",
+      "current": "challenger + experts, architect, plan reviewer (challenger again), lanes, 2 staff + security, 2-4 rounds",
+      "proposed": "architect, one challenger+experts plan review, lanes, review after integration: staff + security, one scoped re-review",
+      "removed": "second challenger pass, second staff pass, early review",
+      "consolidated": "challenge + plan review",
+      "conditional": "per-area review only above the partition size",
+      "overhead": "high but bounded",
+      "verification": "independent plan and diff review, security pass, final gate",
+      "risks": "One staff perspective fewer"
+    },
+    {
+      "name": "4. Parent with independent sub-issues",
+      "current": "one tree read, one plan, parallel lanes, one review, one PR; child checks unrecorded and re-run",
+      "proposed": "same, with child focused checks registered and reused by the parent run",
+      "removed": "duplicate child test runs",
+      "consolidated": "child and parent evidence",
+      "conditional": "final gate stages",
+      "overhead": "medium",
+      "verification": "targeted per child, required once per integrated head, final once",
+      "risks": "Inputs must be declared per child"
+    },
+    {
+      "name": "5. Parent with dependent sub-issues",
+      "current": "dependent child waits for integrate; L0 alone 58-91 min",
+      "proposed": "same; review barrier after the last integrate",
+      "removed": "early review",
+      "consolidated": "none",
+      "conditional": "none",
+      "overhead": "inherent",
+      "verification": "as 4",
+      "risks": "none new"
+    },
+    {
+      "name": "6. Multiple unrelated issues",
+      "current": "planner splits into batches, one PR each, one graph per batch",
+      "proposed": "same",
+      "removed": "none",
+      "consolidated": "repository analysis reused across batches (already specified)",
+      "conditional": "none",
+      "overhead": "per batch",
+      "verification": "per batch",
+      "risks": "Not measured live"
+    },
+    {
+      "name": "7. Failed test needing correction",
+      "current": "back-edge to implement; stale checks only re-run; implement and test attempts charged",
+      "proposed": "same, attempts counted per loop",
+      "removed": "none",
+      "consolidated": "none",
+      "conditional": "failure-analyst on repeat",
+      "overhead": "low",
+      "verification": "affected checks",
+      "risks": "none"
+    },
+    {
+      "name": "8. Failed review needing correction",
+      "current": "back-edge; full test/verify/review re-entry; independent re-review often",
+      "proposed": "fix range re-review (self when localized, credit bound to latest code)",
+      "removed": "full re-review",
+      "consolidated": "none",
+      "conditional": "independent re-review on sensitive fixes",
+      "overhead": "medium",
+      "verification": "affected checks + scoped review",
+      "risks": "Depends on DW-01 fix"
+    },
+    {
+      "name": "9. Failed CI",
+      "current": "back-edge through review and submit-pr; second back-edge blocks on budgets",
+      "proposed": "same path, CI-fix budget separate; localized self re-review",
+      "removed": "manual reset",
+      "consolidated": "none",
+      "conditional": "independent re-review only if sensitive",
+      "overhead": "medium",
+      "verification": "CI rerun on the pushed head",
+      "risks": "none"
+    },
+    {
+      "name": "10. Interrupted delivery and resumption",
+      "current": "checkpoint, revalidated brief, batch release, PR reuse",
+      "proposed": "same",
+      "removed": "none",
+      "consolidated": "none",
+      "conditional": "none",
+      "overhead": "low",
+      "verification": "stale evidence re-run only",
+      "risks": "Ledger timings unreliable (DW-07)"
+    }
+  ],
+  "ownership": [
+    {
+      "responsibility": "Requirements intake",
+      "owner": "deliver intake (task-contract init; batch-state tree for parents)"
+    },
+    {
+      "responsibility": "Specification and challenge",
+      "owner": "plan review pass (one fresh context) in Critical; inline otherwise"
+    },
+    {
+      "responsibility": "Risk classification",
+      "owner": "task-contract.mjs (init, reassess)"
+    },
+    {
+      "responsibility": "Task scheduling",
+      "owner": "batch-state.mjs"
+    },
+    {
+      "responsibility": "Implementation",
+      "owner": "implementer lanes"
+    },
+    {
+      "responsibility": "Integration",
+      "owner": "batch-state.mjs integrate (single writer)"
+    },
+    {
+      "responsibility": "Verification",
+      "owner": "verification-registry.mjs (every test run that counts is recorded there)"
+    },
+    {
+      "responsibility": "Code review",
+      "owner": "review skill, after the last integrate"
+    },
+    {
+      "responsibility": "Retry policy",
+      "owner": "graph-state.mjs limits (one table)"
+    },
+    {
+      "responsibility": "PR management",
+      "owner": "submit-pr steps (one definition) run inline by deliver"
+    },
+    {
+      "responsibility": "CI monitoring",
+      "owner": "background provider watch"
+    },
+    {
+      "responsibility": "Cleanup",
+      "owner": "worktree.mjs sweep"
+    },
+    {
+      "responsibility": "Reporting",
+      "owner": "task-contract report + delivery-metrics report"
+    }
+  ],
+  "backlog": [
+    {
+      "id": "DT-01",
+      "findings": [
+        "DW-01"
+      ],
+      "title": "Bind the independent-review credit to the latest review and the final code",
+      "objective": "Close the stale localized-fix credit",
+      "files": [
+        "plugins/deliveryiq/scripts/task-contract.mjs",
+        "plugins/deliveryiq/tests/remediation.test.mjs"
+      ],
+      "solution": "completionBlockers uses the latest passing diff review; requires its fingerprint to equal the current one; localized credit only when no later review recorded needsIndependent.",
+      "dependsOn": [],
+      "acceptance": "The sandbox sequence (localized fix, then [AllowAnonymous] change with self review) is refused; existing tests pass.",
+      "verify": "npm test",
+      "improvement": "Mandatory control enforced",
+      "security": "Strengthens a control",
+      "priority": "P1",
+      "points": 2,
+      "phase": 1
+    },
+    {
+      "id": "DT-02",
+      "findings": [
+        "DW-03"
+      ],
+      "title": "Stop gate uses the graph's stage",
+      "objective": "No early broad gate",
+      "files": [
+        "plugins/deliveryiq/scripts/hook-verify-gate.mjs",
+        "plugins/deliveryiq/tests/task-hooks.test.mjs"
+      ],
+      "solution": "Stage per-head while currentNode is before submit-pr, final from submit-pr; no graph means final.",
+      "dependsOn": [],
+      "acceptance": "Claim at review with per-head pass and final gate never run: no block. Claim at submit-pr: block.",
+      "verify": "npm test",
+      "improvement": "One broad gate run fewer when it fires (35-38 min in ERP)",
+      "security": "Completion still gated",
+      "priority": "P1",
+      "points": 1,
+      "phase": 1
+    },
+    {
+      "id": "DT-03",
+      "findings": [
+        "DW-02"
+      ],
+      "title": "Per-loop attempt accounting with profile-derived review budget",
+      "objective": "Routine fixes never block the run",
+      "files": [
+        "plugins/deliveryiq/scripts/graph-state.mjs",
+        "plugins/deliveryiq/tests/graph-state.test.mjs"
+      ],
+      "solution": "attempts counted since the node last passed and keyed by back-edge cause; review limit from risk.profile; lifetime counts kept.",
+      "dependsOn": [],
+      "acceptance": "Review fix + CI fix + comment fix completes without reset; a repeated signature still blocks.",
+      "verify": "npm test",
+      "improvement": "No manual resets on routine fixes",
+      "security": "none",
+      "priority": "P1",
+      "points": 3,
+      "phase": 1
+    },
+    {
+      "id": "DT-04",
+      "findings": [
+        "DW-04"
+      ],
+      "title": "Record focused checks once per head",
+      "objective": "One actor per check per head",
+      "files": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md",
+        "plugins/deliveryiq/agents/implementer.md",
+        "plugins/deliveryiq/references/testing.md",
+        "plugins/deliveryiq/scripts/batch-state.mjs"
+      ],
+      "solution": "Claim briefs register each lane's focused check with --inputs; builders run it through verification-registry run <id>; deliver step 7 reuses it and drops the second targeted run.",
+      "dependsOn": [],
+      "acceptance": "Sandbox batch: test node reports the lane checks as reused.",
+      "verify": "npm test; sandbox batch run",
+      "improvement": "2-3 test runs per head to 1",
+      "security": "none",
+      "priority": "P1",
+      "points": 3,
+      "phase": 1
+    },
+    {
+      "id": "DT-05",
+      "findings": [
+        "DW-04"
+      ],
+      "title": "Ordered stages for adapter final gates",
+      "objective": "Cheap and previously failing stages first",
+      "files": [
+        "plugins/deliveryiq/scripts/verification-registry.mjs",
+        "plugins/deliveryiq/schemas/repository-adapter.schema.json",
+        "plugins/deliveryiq/scripts/scaffold-repo.mjs"
+      ],
+      "solution": "Optional qualityGates[].stages (ordered commands); run records the failing stage and starts there next time, then runs all stages.",
+      "dependsOn": [],
+      "acceptance": "A gate failing on stage B runs B first on the next head and still runs every stage before passing.",
+      "verify": "npm test",
+      "improvement": "Failed gate runs shorten from 9-23 min to stage length",
+      "security": "Full gate still required to pass",
+      "priority": "P1",
+      "points": 3,
+      "phase": 2
+    },
+    {
+      "id": "DT-06",
+      "findings": [
+        "DW-05"
+      ],
+      "title": "Review after the last integrate, one staff pass by default",
+      "objective": "1-2 review rounds",
+      "files": [
+        "plugins/deliveryiq/scripts/batch-state.mjs",
+        "plugins/deliveryiq/skills/review/SKILL.md"
+      ],
+      "solution": "review-plan refuses while an assignment is unintegrated; one staff pass unless above reviewPartitionLines; re-review fix range.",
+      "dependsOn": [
+        "DT-01"
+      ],
+      "acceptance": "review-plan errors before the last integrate; fixtures show one staff pass for a normal batch.",
+      "verify": "npm test",
+      "improvement": "Review and fix 147 to 70-90 min (E)",
+      "security": "Security pass unchanged",
+      "priority": "P1",
+      "points": 2,
+      "phase": 2
+    },
+    {
+      "id": "DT-07",
+      "findings": [
+        "DW-06"
+      ],
+      "title": "Compact graph-state output by default",
+      "objective": "Stop main-context growth",
+      "files": [
+        "plugins/deliveryiq/scripts/graph-state.mjs",
+        "plugins/deliveryiq/tests/graph-state.test.mjs"
+      ],
+      "solution": "Print one-line result; --full prints the state.",
+      "dependsOn": [],
+      "acceptance": "Happy path prints under 10 KB.",
+      "verify": "npm test",
+      "improvement": "Over 90% less graph output",
+      "security": "none",
+      "priority": "P2",
+      "points": 1,
+      "phase": 1
+    },
+    {
+      "id": "DT-08",
+      "findings": [
+        "DW-07"
+      ],
+      "title": "One bookkeeping call per node transition",
+      "objective": "Accurate ledger, fewer turns",
+      "files": [
+        "plugins/deliveryiq/scripts/graph-state.mjs",
+        "plugins/deliveryiq/skills/deliver/SKILL.md"
+      ],
+      "solution": "graph-state step <node> --evidence kind:result:summary ... completes and enters the next node; work scripts stamp node start.",
+      "dependsOn": [
+        "DT-07"
+      ],
+      "acceptance": "Sandbox run: one call per node; node durations match work events.",
+      "verify": "npm test",
+      "improvement": "3-4 calls per node to 1; usable phase metrics",
+      "security": "Evidence rules unchanged",
+      "priority": "P2",
+      "points": 3,
+      "phase": 2
+    },
+    {
+      "id": "DT-09",
+      "findings": [
+        "DW-08"
+      ],
+      "title": "Retry heavy-lock timeouts inside the registry",
+      "objective": "Delete repo wrappers",
+      "files": [
+        "plugins/deliveryiq/scripts/verification-registry.mjs",
+        "plugins/deliveryiq/scripts/lib/heavy-lock.mjs",
+        "plugins/deliveryiq/references/heavy-jobs.md"
+      ],
+      "solution": "A lock wait timeout re-queues within the check timeout instead of recording failed; document plugin-root-relative calls.",
+      "dependsOn": [],
+      "acceptance": "Fixture: a held lock then released yields a passed run, not failed.",
+      "verify": "npm test",
+      "improvement": "No version-patched wrappers",
+      "security": "none",
+      "priority": "P2",
+      "points": 3,
+      "phase": 2
+    },
+    {
+      "id": "DT-10",
+      "findings": [
+        "DW-09"
+      ],
+      "title": "Background waits for CI and long runs",
+      "objective": "No polling turns",
+      "files": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md",
+        "plugins/deliveryiq/skills/submit-pr/SKILL.md",
+        "plugins/deliveryiq/agents/implementer.md"
+      ],
+      "solution": "Step 12 runs the provider's checks watch in the background; builders run long tests in the background and wait for completion.",
+      "dependsOn": [],
+      "acceptance": "Skill text names the watch command; a sandbox PR wait uses at most two turns.",
+      "verify": "node scripts/validate-plugin.mjs",
+      "improvement": "Fewer coordinator turns while waiting",
+      "security": "none",
+      "priority": "P2",
+      "points": 2,
+      "phase": 2
+    },
+    {
+      "id": "DT-11",
+      "findings": [
+        "DW-10"
+      ],
+      "title": "One plan-side challenge in Critical",
+      "objective": "Remove the double challenger pass",
+      "files": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md",
+        "plugins/deliveryiq/references/task-contract.md"
+      ],
+      "solution": "Critical: architect plans, then one challenger pass with the expert briefs reviews the plan and records plan-review; challenge node records that.",
+      "dependsOn": [],
+      "acceptance": "deliver text has one challenger invocation for Critical.",
+      "verify": "node scripts/validate-plugin.mjs",
+      "improvement": "One opus agent and 10-20 min fewer per Critical run (E)",
+      "security": "Independent plan review kept",
+      "priority": "P2",
+      "points": 2,
+      "phase": 2
+    },
+    {
+      "id": "DT-12",
+      "findings": [
+        "DW-11"
+      ],
+      "title": "doc-coauthoring has no own review inside deliver",
+      "objective": "One review",
+      "files": [
+        "plugins/deliveryiq/skills/doc-coauthoring/SKILL.md",
+        "plugins/deliveryiq/skills/deliver/SKILL.md"
+      ],
+      "solution": "In-delivery mode: write, doc-intel check, no reviewer.",
+      "dependsOn": [],
+      "acceptance": "Skill text states it; deliver passes it.",
+      "verify": "node website/scripts/check-docs.mjs",
+      "improvement": "One reviewer fewer per doc update",
+      "security": "none",
+      "priority": "P2",
+      "points": 1,
+      "phase": 2
+    },
+    {
+      "id": "DT-13",
+      "findings": [
+        "DW-12"
+      ],
+      "title": "Guard reads copy sources as reads",
+      "objective": "No false positive on state reads",
+      "files": [
+        "plugins/deliveryiq/scripts/lib/command-intent.mjs",
+        "plugins/deliveryiq/tests/guard-hardening.test.mjs"
+      ],
+      "solution": "cp sources are read; mv sources stay written.",
+      "dependsOn": [],
+      "acceptance": "cp of state.json allowed; mv and redirect blocked.",
+      "verify": "npm test",
+      "improvement": "No blocked reads or retries",
+      "security": "Keeps protection of records",
+      "priority": "P2",
+      "points": 2,
+      "phase": 1
+    },
+    {
+      "id": "DT-14",
+      "findings": [
+        "DW-13"
+      ],
+      "title": "Reuse the code fingerprint",
+      "objective": "One fingerprint per code state",
+      "files": [
+        "plugins/deliveryiq/scripts/verification-registry.mjs"
+      ],
+      "solution": "Cache keyed by HEAD, index mtime and porcelain hash; fall back to full on any doubt.",
+      "dependsOn": [],
+      "acceptance": "Happy path computes one full fingerprint per code state; tests pass.",
+      "verify": "npm test",
+      "improvement": "Seconds to a minute per run",
+      "security": "Stale-evidence rules unchanged",
+      "priority": "P3",
+      "points": 2,
+      "phase": 3
+    },
+    {
+      "id": "DT-15",
+      "findings": [
+        "DW-14"
+      ],
+      "title": "One loop-limits table matched by a test",
+      "objective": "No disagreeing limits",
+      "files": [
+        "plugins/deliveryiq/references/task-contract.md",
+        "plugins/deliveryiq/references/adaptive-delivery.md",
+        "plugins/deliveryiq/references/graph-contract.md",
+        "plugins/deliveryiq/tests/manifests.test.mjs"
+      ],
+      "solution": "Limits live in one table; others link; test compares with script constants; fix the back-edge sentence.",
+      "dependsOn": [
+        "DT-03"
+      ],
+      "acceptance": "Test fails when a documented limit differs from the code.",
+      "verify": "npm run check",
+      "improvement": "Maintenance",
+      "security": "none",
+      "priority": "P3",
+      "points": 2,
+      "phase": 3
+    },
+    {
+      "id": "DT-16",
+      "findings": [
+        "DW-15"
+      ],
+      "title": "Split permission text out of task-contract.md",
+      "objective": "Smaller default context",
+      "files": [
+        "plugins/deliveryiq/references/task-contract.md",
+        "plugins/deliveryiq/references/authorization-scope.md"
+      ],
+      "solution": "Move permission modes and standing authorization to their own reference read only in supervised or strict mode.",
+      "dependsOn": [],
+      "acceptance": "Links resolve (validate); single path loads under 45 KB.",
+      "verify": "npm run validate",
+      "improvement": "About 2-3k tokens per run (E)",
+      "security": "Rules unchanged",
+      "priority": "P3",
+      "points": 1,
+      "phase": 3
+    },
+    {
+      "id": "DT-17",
+      "findings": [
+        "DW-16"
+      ],
+      "title": "One PR definition",
+      "objective": "Remove duplicate PR text",
+      "files": [
+        "plugins/deliveryiq/skills/deliver/SKILL.md",
+        "plugins/deliveryiq/skills/submit-pr/SKILL.md",
+        "plugins/deliveryiq/agents/pr-engineer.md"
+      ],
+      "solution": "deliver step 11 links submit-pr's steps; decide whether pr-engineer stays for standalone use.",
+      "dependsOn": [],
+      "acceptance": "PR steps in one file.",
+      "verify": "npm run validate",
+      "improvement": "Maintenance",
+      "security": "none",
+      "priority": "P3",
+      "points": 1,
+      "phase": 3
+    },
+    {
+      "id": "DT-18",
+      "findings": [
+        "DW-07",
+        "DW-08"
+      ],
+      "title": "Measured baseline on 0.12+ with the plugin's parent mode",
+      "objective": "Evidence for the targets",
+      "files": [
+        "docs/audits/"
+      ],
+      "solution": "With the owner's approval, run one ERP module through batch-state parent mode with DELIVERYIQ_HOOK_TIMING=1 after Phase 1; compare with the medians here.",
+      "dependsOn": [
+        "DT-01",
+        "DT-02",
+        "DT-03",
+        "DT-04",
+        "DT-07"
+      ],
+      "acceptance": "A report with measured phases, gate runs, review rounds, hook timing and tokens.",
+      "verify": "delivery-metrics.mjs report",
+      "improvement": "Replaces estimates with measurements",
+      "security": "Real issue and PR need the owner's approval",
+      "priority": "P2",
+      "points": 3,
+      "phase": 3
+    }
+  ],
+  "phases": [
+    {
+      "phase": 1,
+      "name": "Correctness and cheap wins",
+      "objective": "Fix enforcement and budget defects; stop context growth"
+    },
+    {
+      "phase": 2,
+      "name": "Remove duplicated verification and review",
+      "objective": "One recorded run per check per head; review after integration; event-driven waits"
+    },
+    {
+      "phase": 3,
+      "name": "Consolidate and measure",
+      "objective": "One statement per rule; measured baseline"
+    }
+  ],
+  "doNotImplement": [
+    "No new agent, skill, hook or guard: every fix above changes an existing component.",
+    "Do not drop the security pass or independent review for finance, authorization or tenant-isolation changes.",
+    "Do not replace the graph or task contract with Plan mode or the Workflow tool: they have no evidence-bound gates.",
+    "Do not replace batch worktrees with native worktree isolation: ownership markers and safe sweep would be lost.",
+    "Do not merge unrelated issues into one PR to save overhead.",
+    "Do not cache verification across code changes beyond declared inputs.",
+    "Do not trim builder context to save tokens: builders are the productive 85%."
+  ],
+  "verdict": {
+    "choice": "READY FOR CONTROLLED INTERNAL USE",
+    "why": "The score sits in the FUNCTIONAL BUT INEFFICIENT band because this framework weighs efficiency heavily. Readiness is judged separately. Real module deliveries finish unattended with one PR each and no human wait, and the guard and gates work. It is not production ready while a mandatory independent review can be satisfied by an older localized-fix credit (DW-01, a security-control gap), two routine fixes block an unattended run (DW-02), and about a quarter of elapsed time goes to repeated tests, late-failing gates and extra review rounds."
+  },
+  "missingEvidence": [
+    "A run on plugin 0.12.0.",
+    "Any live run of the plugin's own parent or batch mode (batch-state.mjs); real module runs use a repo-local procedure.",
+    "CI wait and PR-comment loops (all PRs merged within minutes).",
+    "Per-call hook timing in real runs (DELIVERYIQ_HOOK_TIMING unset).",
+    "Fingerprint cost on the 18k-file ERP repository.",
+    "Azure DevOps intake live.",
+    "Small and Standard single-task deliveries after remediation (the sample is all Critical module work).",
+    "Tail latency: n = 5."
+  ],
+  "answers": [
+    {
+      "q": "What is the actual maturity score of deliver?",
+      "a": "{conservative} / 100 conservative (R and T evidence only), {assessed} as assessed; evidence coverage {coverage}% of the weight, normalized {normalized}. Level: {levelConservative}."
+    },
+    {
+      "q": "Is the workflow over-engineered?",
+      "a": "Partly. The graph, contract and registry are justified and cheap; the excess is in repetition around them: tests run 2-3 times per head, 2-4 review rounds, two plan-side challenges, full-state printing and 3-4 bookkeeping calls per node."
+    },
+    {
+      "q": "What is its actual execution critical path?",
+      "a": "Plan and plan review (25 min) -> L0 lane alone (58-91 min) -> parallel lanes (build 189 min total) -> 3 reviewers -> fix lanes -> re-reviews (147 min) -> final gate, 1-4 runs of 35-38 min -> merge (73 min from gate). Median 391 min, measured on 5 modules."
+    },
+    {
+      "q": "Which steps are executed unnecessarily?",
+      "a": "The coordinator's second targeted test run (step 7), the repo pre-gate, the second staff pass, reviews started before integration, the doc-coauthoring review under deliver, the second challenger pass in Critical, and model-turn polling."
+    },
+    {
+      "q": "Which steps are triggered more than once?",
+      "a": "Targeted tests (2-3 per head), the final gate (1-4 per module), diff review (2-4 rounds), the code fingerprint (20-30 per run), graph bookkeeping (3-4 calls per node)."
+    },
+    {
+      "q": "Which components cause transitive duplication?",
+      "a": "hook-verify-gate (final stage pulls the broad gate forward), doc-coauthoring (own review under deliver), the implementer rule plus deliver step 7 (targeted tests twice), the ERP final-checks.sh wrapper around the final gate."
+    },
+    {
+      "q": "Which agents should be removed or consolidated?",
+      "a": "Consolidate the two Critical challenger passes into one plan review; one staff pass instead of two on one range; remove pr-engineer from the deliver path. Keep implementer, architect, security-reviewer and the conditional agents."
+    },
+    {
+      "q": "Which skills should be removed or consolidated?",
+      "a": "None removed. doc-coauthoring gets an in-delivery mode without review; deliver step 11 and submit-pr share one PR definition."
+    },
+    {
+      "q": "Which hooks and guards cause unnecessary execution?",
+      "a": "The Stop verify gate (wrong stage), the guard's cp false positive, and the PostToolUseFailure full fingerprint. Per-call hooks are otherwise cheap (about 0.5 s per turn for Stop)."
+    },
+    {
+      "q": "Which loops multiply execution overhead?",
+      "a": "Review-fix rounds (each re-enters implement, test, verify, review) and final-gate re-runs after fixes; budgets are shared across loops, so the second back-edge blocks the run (DW-02)."
+    },
+    {
+      "q": "Which stages unnecessarily restart after failures?",
+      "a": "A CI or comment fix re-enters review and charges its attempt; a gate failure re-runs the whole 35-minute gate from the start; tests are not restarted unnecessarily (registry re-runs only stale checks)."
+    },
+    {
+      "q": "Where is the most context and token waste?",
+      "a": "Builders use 85-87% of tokens, which is productive. Removable waste: extra review rounds and reviewers (largest), plan double pass, full graph JSON in the main context (25-100k tokens per run, E), polling turns. Estimated 5-12% of tokens in total (E)."
+    },
+    {
+      "q": "Which tests are unnecessarily repeated?",
+      "a": "Focused tests of the changed projects: builder run, coordinator targeted run and repo pre-gate on the same head (M34), none recorded. Cheap gate stages that fail after long ones."
+    },
+    {
+      "q": "Which reviews overlap?",
+      "a": "Two staff passes on the same range; reviews of the integration lane started before it finished; doc review then diff review; challenge then plan review in Critical."
+    },
+    {
+      "q": "Which steps should execute once per delivery?",
+      "a": "Scaffold verify and profile refresh, intake and contract, analysis and manifest, plan, plan review, final gate on the final head, PR creation, work-item update, report, cleanup."
+    },
+    {
+      "q": "Which steps should execute only when relevant inputs change?",
+      "a": "Required checks (already, by declared inputs), focused checks once recorded, the code fingerprint, repo profile sections, risk reassessment."
+    },
+    {
+      "q": "Which steps should become conditional?",
+      "a": "Plan review agent in Standard (only with > 5 files or contract changes), the second staff pass (only above the review partition size), doc review under deliver (never), the security pass (already by trigger), verify and monitor (already)."
+    },
+    {
+      "q": "Which steps can safely execute in parallel?",
+      "a": "Independent lanes with disjoint paths (already), staff and security review passes (already), domain experts with the challenger, the background CI watch alongside comment triage."
+    },
+    {
+      "q": "Which custom mechanisms can be replaced with native Claude Code capabilities?",
+      "a": "Only waiting: CI polling by a background gh checks watch or the Monitor tool, and builder sleep loops by background runs. Graph, contract, registry, worktree lifecycle and guard have no native equivalent with the same guarantees."
+    },
+    {
+      "q": "Does parent issue delivery unnecessarily repeat complete child lifecycles?",
+      "a": "No. One plan, contract, review, gate and PR per parent; completed children are skipped (live #257: 6 of 8 skipped). The only per-child waste is unrecorded child test evidence that the parent re-runs."
+    },
+    {
+      "q": "Can parent delivery reliably produce exactly one PR?",
+      "a": "Yes by script: plan --mode parent never splits, and batch-state delivered refuses a second PR number. Measured module runs each produced one merged PR, though through a repo-local procedure, not batch-state."
+    },
+    {
+      "q": "What is the smallest effective target workflow?",
+      "a": "Understand (intake, manifest, risk) -> Implement (inline, one builder, or lanes) -> Verify (recorded focused checks reused, broad gate once, cheap stages first) -> Review (self, one staff pass, or staff + security after integration) -> Deliver (one PR, background CI watch). One configurable graph, not three workflows."
+    },
+    {
+      "q": "What are the highest-value improvements?",
+      "a": "DT-01 (stale review credit), DT-03 (per-loop budgets), DT-04 and DT-05 (one recorded test run per head, ordered gate stages), DT-06 (review after integration, one staff pass), DT-02 (Stop gate stage)."
+    },
+    {
+      "q": "What should be implemented first?",
+      "a": "Phase 1: DT-01, DT-02, DT-03, DT-04, DT-07, DT-13: small, testable, and they fix correctness or stop the largest repetition."
+    },
+    {
+      "q": "What should not be implemented?",
+      "a": "New agents, skills, hooks or guards; dropping security or independent review for sensitive changes; replacing the graph, contract or worktree lifecycle with native features; merging unrelated issues into one PR; trimming builder context."
+    },
+    {
+      "q": "What is the realistic target maturity score?",
+      "a": "{target} if every target rating is reached and verified (level {levelTarget}); about 75 is realistic after Phases 1 and 2 with one measured run."
+    },
+    {
+      "q": "What performance improvements are supported by evidence?",
+      "a": "Measured: human wait went from 340 min to 0; module median 391 min; review and fix 147 min; 1-4 gate runs of 35-38 min; tests run 2-3 times per head. The proposed 15-25% elapsed reduction is an estimate from removing measured repetition, not a measurement."
+    },
+    {
+      "q": "What evidence is still missing?",
+      "a": "A 0.12.0 run; a live batch-state parent or batch run; CI and comment loops; real hook timing; small and Standard single-task runs after remediation; fingerprint cost on the large repository; Azure DevOps live; tail latency (n = 5)."
+    }
+  ]
+}
