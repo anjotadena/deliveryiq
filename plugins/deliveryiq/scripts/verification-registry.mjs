@@ -299,7 +299,7 @@ export function adapterGates(root) {
     env: Array.isArray(gate.env) && gate.env.every((name) => typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) ? gate.env : undefined,
     // The repository's broad merge gate: required once on the final head, not on every intermediate head.
     final: gate.final === true,
-    // Ordered parts of one gate: all must pass; the part that failed last runs first next time.
+    // Ordered parts of one gate: all must pass; they run in the declared order.
     stages: Array.isArray(gate.stages) && gate.stages.length && gate.stages.every((stage) => stage && typeof stage.id === "string" && typeof stage.command === "string")
       ? gate.stages.map((stage) => ({ id: stage.id, command: stage.command.trim(), ...(stage.timeoutSeconds ? { timeoutSeconds: stage.timeoutSeconds } : {}) }))
       : undefined,
@@ -419,25 +419,19 @@ function sandboxCheck(command) {
   return null;
 }
 
-/** The order a staged gate runs in: the stage that failed last first, then the others as declared. */
-export function stageOrder(root, id, definition) {
-  const failed = (loadRegistry(root).results[id] ?? []).at(-1)?.failedStage;
-  const first = definition.stages.find((stage) => stage.id === failed);
-  return first ? [first, ...definition.stages.filter((stage) => stage !== first)] : definition.stages;
-}
-
-// A staged gate is one check: each stage runs through the same sandbox, lock and timeout as any check, it stops at
-// the first failing stage, and it passes only when every stage passed on this run.
+// A staged gate is one check: each stage runs through the same sandbox, lock and timeout as any check, in the
+// declared order (a later stage may use what an earlier one built), it stops at the first failing stage, and it
+// passes only when every stage passed on this run.
 function runStaged(root, id, definition, options) {
   const startedAt = now();
   const started = Date.now();
   const stages = [];
   let last = null;
-  let firstRevision = null;
-  for (const stage of stageOrder(root, id, definition)) {
+  let modifiedTree = false;
+  for (const stage of definition.stages) {
     const single = { ...definition, command: stage.command, stages: undefined, timeoutSeconds: stage.timeoutSeconds ?? definition.timeoutSeconds };
     last = runCheck(root, id, { ...options, defs: new Map([[id, single]]) });
-    firstRevision ??= last.revision;
+    modifiedTree ||= Boolean(last.revision.modifiedTree);
     stages.push({ id: stage.id, status: last.status, durationMs: last.durationMs, ...(last.logRef ? { logRef: last.logRef } : {}) });
     if (last.status !== "passed") break;
   }
@@ -447,7 +441,7 @@ function runStaged(root, id, definition, options) {
     command: redactText(definition.command).text,
     startedAt,
     durationMs: Date.now() - started,
-    revision: { ...last.revision, identity: checkIdentity(definition, options.env ?? process.env), modifiedTree: last.revision.fingerprint !== firstRevision.fingerprint || Boolean(last.revision.modifiedTree) },
+    revision: { ...last.revision, identity: checkIdentity(definition, options.env ?? process.env), modifiedTree },
     stages,
     ...(failed ? { failedStage: failed, summary: `stage ${failed}: ${last.summary}`, signature: last.signature ? `${id}/${failed}:${last.signature.split(":").pop()}` : null } : {}),
   };

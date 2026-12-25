@@ -689,6 +689,8 @@ export function recordReview({ scope, kind, reviewer, verdict, summary, blocking
   if (scope === "diff" && verdict === "pass" && kind === "self" && lastFailedIndependent?.fingerprint) {
     const files = changedBetween(root, lastFailedIndependent.fingerprint, fingerprint);
     if (files === null) fix = { localized: false, why: "the code reviewed earlier cannot be compared with the current code" };
+    // Nothing changed: an independent pass still covers the code, an independent failure still stands.
+    else if (!files.length) fix = lastFailedIndependent.verdict === "pass" ? { localized: true, files: 0 } : { localized: false, why: "nothing changed since the failed independent review" };
     else {
       let added = "";
       try {

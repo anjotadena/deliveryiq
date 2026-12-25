@@ -184,3 +184,32 @@ test("copying a record out of the state directory is a read; a copy over it or a
   }
   assert.equal((await decide(`Copy-Item forged.json -Destination .claude\\deliveryiq\\contract.json`, root, "PowerShell")).permissionDecision, "deny");
 }));
+
+test("a copy the guard cannot fully parse counts every argument as written", withContract(async (root) => {
+  const state = ".claude/deliveryiq/state.json";
+  const contract = ".claude/deliveryiq/contract.json";
+  const win = ".claude\\deliveryiq\\state.json";
+  const writes = [
+    ["PowerShell", `cp -Destination ${win} forged.json`],
+    ["PowerShell", `Copy-Item -Dest ${win} -Path forged.json`],
+    ["PowerShell", `copy forged.json ${win}`],
+    ["PowerShell", `Copy-Item forged.json ${win} extra`],
+    ["Bash", `cp forged.json ${state} -S .bak`],
+    ["Bash", `rsync forged.json ${contract} --exclude x`],
+    ["Bash", `rsync --remove-source-files ${contract} /tmp/x/`],
+    ["Bash", `cp -t.claude/deliveryiq forged.json`],
+    ["Bash", `cp --target .claude/deliveryiq forged.json`],
+    ["Bash", `cp -r forged/deliveryiq .claude`],
+    ["Bash", `cp -l ${state} /tmp/alias.json`],
+    ["Bash", `ln ${state} /tmp/alias.json`],
+    ["Bash", `cp forged/* .claude/deliveryiq/`],
+    ["Bash", `rm .claude/deliveryiq/*.json`],
+    ["Bash", `rm -rf .claude/deliveryiq`],
+    ["PowerShell", `Remove-Item -Recurse .claude\\deliveryiq`],
+    ["Bash", `cp -r forged/. .`],
+  ];
+  for (const [tool, command] of writes) assert.equal((await decide(command, root, tool)).permissionDecision, "deny", command);
+  for (const [tool, command] of [["Bash", `cp -r .claude/deliveryiq /tmp/backup`], ["PowerShell", `cp ${win} C:\\tmp\\s.json`], ["Bash", `rsync -av --exclude=x ${state} backup/`], ["Bash", `cp -r dist out`]]) {
+    assert.notEqual((await decide(command, root, tool)).permissionDecision, "deny", command);
+  }
+}));

@@ -487,6 +487,26 @@ test("after a failed independent review, a localized fix is accepted on a self r
   }
 });
 
+test("a self pass on the code an independent review failed is no fix; on the code it passed, it changes nothing", () => {
+  const root = makeRepo({ value: "ok" });
+  try {
+    registerCheck(root, { id: "unit", command: "node check.mjs" });
+    initContract({ outcome: "Rework login", criteria: [{ id: "AC1", text: "ok", checks: ["unit"] }], likelyFiles: ["value.txt", "src/auth/login.mjs"] }, root);
+    edit(root, "src/app.mjs", "export const app = 2;\n");
+    executeCheck(root, "unit", { env });
+    recordReview({ scope: "diff", kind: "independent", verdict: "fail", summary: "off-by-one", blocking: 1 }, root);
+    const self = recordReview({ scope: "diff", kind: "self", verdict: "pass", summary: "looks fine to me", blocking: 0 }, root);
+    assert.equal(self.localizedFix, false);
+    assert.match(self.needsIndependent, /nothing changed since the failed independent review/);
+    assert.throws(() => completeContract(root, { env }), /requires a passing independent/);
+    recordReview({ scope: "diff", kind: "independent", verdict: "pass", summary: "fixed elsewhere: the finding was wrong" }, root);
+    assert.equal(recordReview({ scope: "diff", kind: "self", verdict: "pass", summary: "re-read" }, root).localizedFix, true);
+    assert.equal(completeContract(root, { env }).status, "delivered");
+  } finally {
+    cleanup(root);
+  }
+});
+
 test("review attempts follow the risk profile", () => {
   for (const [likely, profile] of [[["src/app.mjs"], "fast"], [["src/auth/login.mjs"], "critical"]]) {
     const root = makeRepo();

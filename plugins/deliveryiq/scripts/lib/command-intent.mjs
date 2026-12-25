@@ -233,7 +233,7 @@ export function analyzeCommand(command, { shell = "bash", depth = 0 } = {}) {
     const tokens = tokenize(segment.text, { escapes });
     const parsed = programOf(tokens);
     if (!parsed.program) continue;
-    result.commands.push({ ...parsed, text: segment.text, pipe: segment.pipe });
+    result.commands.push({ ...parsed, text: segment.text, pipe: segment.pipe, shell });
     const shellBody = SHELLS.has(parsed.program) || parsed.program === "eval" ? shellInline(parsed.program, parsed.args) : null;
     if (shellBody) {
       absorb(result, analyzeCommand(shellBody, { shell: parsed.program === "pwsh" || parsed.program === "powershell" ? "powershell" : "bash", depth: depth + 1 }));
@@ -297,44 +297,145 @@ export function grantIntent(analysis) {
 
 const RECORD_PATH = String.raw`\.claude[\\/]+(?:deliveryiq|asterweave)[\\/]+(?:contract|standing-authorization|authorization|state)\.json`;
 const CONTROL_PATH = String.raw`(?:\.claude[\\/]+(?:settings(?:\.local)?\.json|plugins[\\/][^'"\s]*[\\/]hooks[\\/]hooks\.json)|managed-settings\.json)`;
-/** Authorization and approval records: written only by the DeliveryIQ scripts. */
-export const PROTECTED_RECORD = { path: new RegExp(String.raw`(?:^|[\\/])${RECORD_PATH}$`, "i"), literal: new RegExp(String.raw`(['"])[^'"\s\x60]*${RECORD_PATH}\1`, "gi") };
+/**
+ * Authorization and approval records: written only by the DeliveryIQ scripts. `dir` matches the directories
+ * that hold them and their ancestors: removing, moving or copying a tree onto one changes the records too.
+ */
+export const PROTECTED_RECORD = {
+  path: new RegExp(String.raw`(?:^|[\\/])${RECORD_PATH}$`, "i"),
+  literal: new RegExp(String.raw`(['"])[^'"\s\x60]*${RECORD_PATH}\1`, "gi"),
+  dir: /(?:^|[\\/])\.claude(?:[\\/]+(?:deliveryiq|asterweave))?[\\/]*$/i,
+};
 /** Claude Code permission settings and installed plugin hook wiring. */
-export const PERMISSION_CONTROL = { path: new RegExp(String.raw`(?:^|[\\/])${CONTROL_PATH}$`, "i"), literal: new RegExp(String.raw`(['"])[^'"\s\x60]*${CONTROL_PATH}\1`, "gi") };
+export const PERMISSION_CONTROL = {
+  path: new RegExp(String.raw`(?:^|[\\/])${CONTROL_PATH}$`, "i"),
+  literal: new RegExp(String.raw`(['"])[^'"\s\x60]*${CONTROL_PATH}\1`, "gi"),
+  dir: /(?:^|[\\/])\.claude(?:[\\/]+plugins(?:[\\/][^'"\s]*)?)?[\\/]*$/i,
+};
 
 const WRITERS = new Set(["tee", "cp", "mv", "install", "ln", "rm", "del", "erase", "truncate", "dd", "rsync", "set-content", "add-content", "out-file", "copy-item", "move-item", "remove-item", "new-item", "clear-content", "rename-item"]);
 const clean = (word) => word.replace(/^['"]|['"]$/g, "").replace(/^(?:of=|-(?:Path|LiteralPath|Destination|FilePath)[:=]?)/i, "");
 
-// Copies read their sources and write only the destination; a move (mv, move-item) also removes its source.
-const COPIERS = new Set(["cp", "install", "rsync", "ln", "copy-item"]);
-// rsync's -t preserves times; it names no target.
-const TARGET_FLAG = { cp: /^(?:-t|--target-directory)(?:=(.+))?$/, install: /^(?:-t|--target-directory)(?:=(.+))?$/, ln: /^(?:-t|--target-directory)(?:=(.+))?$/, "copy-item": /^-Destination(?::(.+))?$/i };
-const VALUE_FLAG = /^-(?:Filter|Include|Exclude|Credential)$/i;
+// PowerShell aliases of the cmdlets above; cp, sc and ac mean other programs outside PowerShell.
+const ALIASES = { copy: "copy-item", cpi: "copy-item", move: "move-item", mi: "move-item", ri: "remove-item", rd: "remove-item", rmdir: "remove-item", ni: "new-item", ren: "rename-item", rni: "rename-item", clc: "clear-content" };
+const PS_ALIASES = { ...ALIASES, cp: "copy-item", mv: "move-item", rm: "remove-item", del: "remove-item", erase: "remove-item", sc: "set-content", ac: "add-content" };
+const programIn = (command) => (command.shell === "powershell" ? PS_ALIASES : ALIASES)[command.program] ?? command.program;
 
-/** The paths a copy writes: its destination, and each source's name inside it when the destination is a directory. */
-function copyDestinations(program, args) {
+// A copy reads its sources and writes its destination, but only a command whose every option is known is read
+// that way: anything else (an unknown or abbreviated option, a link instead of a copy, a third positional
+// argument to Copy-Item) treats every argument as written, as a move or a delete does. ln is not a copy: a
+// link makes its source writable through the new name.
+const GNU_COPY = {
+  cp: {
+    flags: "aAbdfHiLnPpRrTuvx",
+    values: "St",
+    long: ["archive", "attributes-only", "backup", "copy-contents", "debug", "dereference", "force", "interactive", "no-clobber", "no-dereference", "no-preserve", "no-target-directory", "one-file-system", "preserve", "recursive", "reflink", "remove-destination", "sparse", "strip-trailing-slashes", "update", "verbose"],
+    longValues: ["suffix", "target-directory"],
+  },
+  install: { flags: "bCcDpsTv", values: "gmoSt", long: ["backup", "compare", "no-target-directory", "preserve-timestamps", "strip", "verbose"], longValues: ["group", "mode", "owner", "suffix", "target-directory"] },
+  rsync: {
+    flags: "aAcDEgHhIiKkLlmnOoPpqrSthuvWXxz",
+    values: "e",
+    long: ["archive", "checksum", "compress", "delete", "delete-after", "delete-before", "delete-during", "delete-excluded", "dry-run", "group", "human-readable", "itemize-changes", "links", "no-perms", "owner", "partial", "perms", "progress", "quiet", "recursive", "remove-source-files", "stats", "times", "update", "verbose"],
+    longValues: ["chmod", "exclude", "exclude-from", "filter", "include", "include-from", "rsh"],
+  },
+};
+const RECURSIVE = { cp: /[aRr]/, rsync: /[ar]/, install: /$^/ };
+const COPY_ITEM = { values: ["Path", "LiteralPath", "Destination", "Filter", "Include", "Exclude", "Credential", "FromSession", "ToSession", "ErrorAction", "WarningAction"], switches: ["Recurse", "Force", "Container", "PassThru", "WhatIf", "Confirm", "Verbose"] };
+
+/** A GNU-style copy's sources and destination, or null when an option is not one this parser knows. */
+function parseGnuCopy(program, args) {
+  const grammar = GNU_COPY[program];
   const operands = [];
   let destination = null;
+  let recursive = false;
+  let sourcesWritten = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
-    const target = (TARGET_FLAG[program] ?? /^$/).exec(arg);
-    const value = program === "copy-item" && /^-(?:Literal)?Path(?::(.+))?$/i.exec(arg);
-    if (target) {
-      destination = target[1] ?? args[++index];
-    } else if (value) {
-      operands.push(value[1] ?? args[++index]);
-    } else if (program === "copy-item" && VALUE_FLAG.test(arg)) {
-      index += 1;
-    } else if (!arg.startsWith("-")) {
-      operands.push(arg);
+    if (arg === "--") { operands.push(...args.slice(index + 1)); break; }
+    const long = /^--([a-z-]+)(?:=(.*))?$/.exec(arg);
+    if (long) {
+      const [, flag, attached] = long;
+      if (grammar.longValues.includes(flag)) {
+        const value = attached ?? args[++index];
+        if (value === undefined) return null;
+        if (flag === "target-directory") destination = value;
+      } else if (grammar.long.includes(flag)) {
+        if (flag === "recursive" || flag === "archive") recursive = true;
+        if (flag === "remove-source-files") sourcesWritten = true;
+      } else {
+        return null;
+      }
+      continue;
     }
+    if (/^-[^-]/.test(arg)) {
+      for (let at = 1; at < arg.length; at += 1) {
+        const letter = arg[at];
+        if (grammar.values.includes(letter)) {
+          const value = arg.slice(at + 1) || args[++index];
+          if (value === undefined) return null;
+          if (letter === "t") destination = value;
+          break;
+        }
+        if (!grammar.flags.includes(letter)) return null;
+        if (RECURSIVE[program].test(letter)) recursive = true;
+      }
+      continue;
+    }
+    operands.push(arg);
   }
+  return { operands, destination, recursive, sourcesWritten };
+}
+
+/** A Copy-Item's sources and destination, or null for a parameter that is unknown or an ambiguous prefix. */
+function parseCopyItem(args) {
+  const named = { Path: [], Destination: null };
+  const positional = [];
+  let recursive = false;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    const flag = /^-([A-Za-z]+)(?::(.*))?$/.exec(arg);
+    if (!flag) { positional.push(arg); continue; }
+    const prefix = flag[1].toLowerCase();
+    const matches = [...COPY_ITEM.values, ...COPY_ITEM.switches].filter((param) => param.toLowerCase().startsWith(prefix));
+    const param = matches.find((candidate) => candidate.toLowerCase() === prefix) ?? (matches.length === 1 ? matches[0] : null);
+    if (!param) return null;
+    if (COPY_ITEM.switches.includes(param)) { if (param === "Recurse") recursive = true; continue; }
+    const value = flag[2] ?? args[++index];
+    if (value === undefined) return null;
+    if (param === "Path" || param === "LiteralPath") named.Path.push(...value.split(","));
+    else if (param === "Destination") named.Destination = value;
+  }
+  if (!named.Path.length && positional.length) named.Path.push(...positional.shift().split(","));
+  if (named.Destination == null && positional.length) named.Destination = positional.shift();
+  if (positional.length) return null;
+  return { operands: named.Path, destination: named.Destination, recursive, sourcesWritten: false };
+}
+
+/** The paths a copy writes, or null when it could not be parsed (then every argument counts as written). */
+function copyDestinations(program, args) {
+  const parsed = program === "copy-item" ? parseCopyItem(args) : parseGnuCopy(program, args);
+  if (!parsed) return null;
+  const { operands, recursive, sourcesWritten } = parsed;
+  let destination = parsed.destination;
   if (destination == null) {
     if (operands.length < 2) return [];
     destination = operands.pop();
   }
   const base = clean(destination).replace(/[\\/]+$/, "");
-  return [destination, ...operands.filter(Boolean).map((source) => `${base}/${clean(source).split(/[\\/]/).pop()}`)];
+  const written = [destination, ...operands.filter(Boolean).map((source) => `${base}/${clean(source).split(/[\\/]/).pop()}`)];
+  if (sourcesWritten) written.push(...operands);
+  // A tree's contents copied into the working directory can bring its own .claude directory.
+  if (recursive && /^\.?$/.test(base) && operands.some((source) => /(?:^|[\\/])(?:\.|\*)?$/.test(clean(source)))) written.push(".claude");
+  return written;
+}
+
+/** Whether a written path is a protected file, a directory that holds one, or a glob that can reach one. */
+function covers(target, path) {
+  if (target.path.test(path)) return true;
+  if (!target.dir) return false;
+  const glob = path.search(/[*?[{]/);
+  return target.dir.test(glob < 0 ? path : path.slice(0, glob).replace(/[^\\/]*$/, ""));
 }
 
 const BODY_WRITES = /\b(?:write\w*|dump|rename\w*|replace|unlink\w*|remove|rmSync|copyFile\w*|Set-Content|Out-File)\b|\bopen\s*\([^)]*['"][wax+]/;
@@ -343,11 +444,12 @@ const BODY_WRITES = /\b(?:write\w*|dump|rename\w*|replace|unlink\w*|remove|rmSyn
 export function writtenPaths(analysis, target) {
   const hits = new Set();
   for (const command of analysis.commands) {
-    const program = command.program;
+    const program = programIn(command);
     const inPlace = (program === "sed" || program === "perl") && command.args.some((arg) => /^-[a-z]*i/i.test(arg) || arg === "--in-place");
-    const written = COPIERS.has(program) ? copyDestinations(program, command.args) : WRITERS.has(program) || inPlace ? command.args : [];
-    for (const arg of written) if (target.path.test(clean(arg))) hits.add(clean(arg));
-    for (const match of command.text.matchAll(/(?:^|[^<\d&])\d?>>?\|?\s*(['"]?)([^\s'";|&<>]+)\1/g)) if (target.path.test(match[2])) hits.add(match[2]);
+    const copied = program in GNU_COPY || program === "copy-item" ? copyDestinations(program, command.args) : null;
+    const written = copied ?? (WRITERS.has(program) || inPlace ? command.args : []);
+    for (const arg of written) if (covers(target, clean(arg))) hits.add(clean(arg));
+    for (const match of command.text.matchAll(/(?:^|[^<\d&])\d?>>?\|?\s*(['"]?)([^\s'";|&<>]+)\1/g)) if (covers(target, match[2])) hits.add(match[2]);
   }
   // An interpreter body that names the file as a whole string literal and writes files edits it directly.
   for (const entry of analysis.opaque) {
