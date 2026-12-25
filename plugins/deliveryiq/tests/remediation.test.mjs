@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-import { NODE_CONTRACTS, MAX_ATTEMPT_RESETS, addEvidence, completeNode, enterNode, initialize, loadState, resume, skipNode } from "../scripts/graph-state.mjs";
+import { NODE_CONTRACTS, MAX_ATTEMPT_RESETS, REVIEW_ATTEMPTS_BY_PROFILE, nodeBudget, addEvidence, completeNode, enterNode, initialize, loadState, resume, skipNode } from "../scripts/graph-state.mjs";
 import { ALWAYS_INPUTS, activeRun, checkDefinitions, evaluateGate, executeCheck, planRequiredRun, registerCheck, requiredCheckIds } from "../scripts/verification-registry.mjs";
 import { acquireHeavySlot, heavySettings, lockStatus, staleReason, TOKEN_VARIABLE } from "../scripts/lib/heavy-lock.mjs";
 import { matchesAny } from "../scripts/lib/glob-match.mjs";
@@ -484,6 +484,45 @@ test("after a failed independent review, a localized fix is accepted on a self r
     assert.throws(() => completeContract(sensitive, { env }), /requires a passing independent/);
   } finally {
     cleanup(sensitive);
+  }
+});
+
+test("review attempts follow the risk profile", () => {
+  for (const [likely, profile] of [[["src/app.mjs"], "fast"], [["src/auth/login.mjs"], "critical"]]) {
+    const root = makeRepo();
+    try {
+      initContract({ outcome: "Change", likelyFiles: likely }, root);
+      assert.equal(nodeBudget("review", root), REVIEW_ATTEMPTS_BY_PROFILE[profile]);
+      assert.equal(nodeBudget("test", root), NODE_CONTRACTS.test.maxAttempts);
+    } finally {
+      cleanup(root);
+    }
+  }
+  assert.equal(REVIEW_ATTEMPTS_BY_PROFILE.critical, 3);
+});
+
+test("an earlier localized-fix credit does not cover a later sensitive change, and a review of older code proves nothing", () => {
+  const root = makeRepo({ value: "ok" });
+  try {
+    registerCheck(root, { id: "unit", command: "node check.mjs" });
+    initContract({ outcome: "Rework login", criteria: [{ id: "AC1", text: "ok", checks: ["unit"] }], likelyFiles: ["value.txt", "src/auth/login.mjs"] }, root);
+    edit(root, "src/auth/login.mjs", "export const login = () => false;\n");
+    recordReview({ scope: "diff", kind: "independent", verdict: "fail", summary: "missing check", blocking: 1 }, root);
+    edit(root, "src/app.mjs", "export const app = 2;\n");
+    assert.equal(recordReview({ scope: "diff", kind: "self", verdict: "pass", summary: "fixed" }, root).localizedFix, true);
+    edit(root, "src/app.mjs", "export const app = 3;\n[AllowAnonymous]\nexport const q = db.IgnoreQueryFilters();\n");
+    executeCheck(root, "unit", { env });
+    const later = recordReview({ scope: "diff", kind: "self", verdict: "pass", summary: "CI fix" }, root);
+    assert.equal(later.localizedFix, false);
+    assert.throws(() => completeContract(root, { env }), /requires a passing independent/);
+    recordReview({ scope: "diff", kind: "independent", verdict: "pass", summary: "read the sensitive change" }, root);
+    edit(root, "src/app.mjs", "export const app = 4;\n[AllowAnonymous]\nexport const q = db.IgnoreQueryFilters();\n");
+    executeCheck(root, "unit", { env });
+    assert.throws(() => completeContract(root, { env }), /recorded on different code/);
+    assert.equal(recordReview({ scope: "diff", kind: "self", verdict: "pass", summary: "renamed a constant" }, root).localizedFix, true);
+    assert.equal(completeContract(root, { env }).status, "delivered");
+  } finally {
+    cleanup(root);
   }
 });
 

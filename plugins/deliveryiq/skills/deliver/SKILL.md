@@ -40,7 +40,7 @@ Mandatory in every profile: task contract, verification gate, destructive-comman
 
 ## Execute the graph
 
-For each node: `graph-state.mjs enter <node>`, do the work, record evidence, `complete <node> pass`. Delegate only where a step says; otherwise work inline. `domain-intel.mjs route --task "<outcome>" --paths <files> --root .` resolves providers (a project agent or skill wins). Pass adapter `models.builder`/`models.reviewer` as the model override when set, after the user's own model rules.
+For each node: `graph-state.mjs enter <node>`, do the work, record evidence, `complete <node> pass`; when the evidence is ready at once, `graph-state.mjs step <node> --evidence <kind>=<summary>` does all three in one call. Delegate only where a step says; otherwise work inline. `domain-intel.mjs route --task "<outcome>" --paths <files> --root .` resolves providers (a project agent or skill wins). Pass adapter `models.builder`/`models.reviewer` as the model override when set, after the user's own model rules.
 
 1. **intake**: read the work item (`provider.workItems`, GitHub by default); `task-contract.mjs init` with outcome, criteria mapped to checks (`inputs`; `runtime: true` where only the running app can show it), scope, non-goals and inferred assumptions. Record `task` evidence.
 2. **analyze**: reuse a fresh [context manifest](../../references/context-manifest.md). Only without one, delegate to `deliveryiq:repo-analyzer` (Critical) or analyze inline, then write the manifest. `verification-registry.mjs discover`; record a pre-existing failure with `run <id> --phase baseline` from a clean worktree. Record `repository` and `baseline` evidence.

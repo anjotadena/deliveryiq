@@ -205,3 +205,33 @@ test("task-state hooks do nothing without a contract", () => {
     cleanup(root);
   }
 });
+
+test("the Stop gate judges a claim at the graph's stage: per-head before submit-pr, final from submit-pr on", async () => {
+  const { NODE_CONTRACTS, addEvidence, approve, completeNode, enterNode, initialize, skipNode } = await import("../scripts/graph-state.mjs");
+  const root = makeRepo({ value: "ok", config: { version: 1, qualityGates: { required: [{ id: "merge-gate", command: "node check.mjs", final: true }] } } });
+  try {
+    registerCheck(root, { id: "unit", command: "node check.mjs" });
+    initContract(task, root);
+    initialize({ goal: "Stage test", cwd: root });
+    const pass = (node) => {
+      enterNode(node, root);
+      for (const kind of NODE_CONTRACTS[node].evidence) addEvidence(node, { kind, summary: `${kind} ok`, result: "pass" }, root);
+      completeNode(node, "pass", {}, root);
+    };
+    for (const node of ["intake", "analyze", "challenge", "plan"]) pass(node);
+    approve({ by: "user", summary: "ok" }, root);
+    edit(root, "src/app.mjs", "export const app = 2;\n");
+    pass("implement");
+    executeCheck(root, "unit", { env });
+    pass("test");
+    skipNode("verify", "no runtime criterion", root);
+    assert.equal(claim(root, "Implemented the change and the unit tests pass."), null, "per-head passes at review: no early merge gate");
+    pass("review");
+    const blocked = claim(root, "Implemented the change and the unit tests pass.");
+    assert.equal(blocked?.decision, "block");
+    assert.match(blocked.reason, /merge-gate/);
+    assert.match(blocked.reason, /run --required --final/);
+  } finally {
+    cleanup(root);
+  }
+});

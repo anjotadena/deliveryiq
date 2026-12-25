@@ -45,7 +45,7 @@ An executable [task contract](task-contract.md) is created at `intake`. It maps 
 | `implement` | `change`: diff/commit and self-review | 3 | Approved scope only |
 | `test` | `unit-test`, `integration-test`: commands and results | 3 | Tests/fixtures only for test agent |
 | `verify` | `acceptance`: criteria-to-runtime evidence | 2 | Read-only except ephemeral test data |
-| `review` | `code-review`, `security-review`: independent verdicts | 2 | Read-only |
+| `review` | `code-review`, `security-review`: independent verdicts | 2 (3 in Critical) | Read-only |
 | `submit-pr` | `pull-request`: URL, SHA, base/head, checks | 2 | Confirmed commit/push/PR only |
 | `monitor-pipeline` | `pipeline`: CI run reference and conclusion per required check | 3 | Read-only polling, at most `ci.monitorTimeoutMinutes` (30), then `pause` |
 | `resolve-review-comments` | `review-comments`: each comment triaged and addressed or replied to | 3 | Confirmed replies only; code fixes loop back through `implement` |
@@ -56,7 +56,7 @@ Record a required category as non-applicable only with evidence explaining why a
 ## Typed edges and recovery
 
 - `pass`: advance to the next node only when required evidence exists and its latest result is not failing.
-- `fail-retryable`: use a new hypothesis. Failures from test/verify/review/monitor-pipeline/resolve-review-comments route back to implement. The back-edge invalidates every later node and **clears its evidence**. Evidence records the code fingerprint; evidence recorded on different code does not satisfy `test`, `verify`, `review` or `submit-pr`. A localized failure (one check, one finding) goes back as a bounded correction with targeted re-verification of the checks the fix affects, never a full pipeline restart. Other nodes retry locally.
+- `fail-retryable`: use a new hypothesis. Failures from test/verify/review/monitor-pipeline/resolve-review-comments route back to implement. The back-edge resets the nodes from the destination through the failing node to pending; their evidence is kept for the record but marked invalidated, and never counts again. Attempt budgets are per loop: a node that had passed starts its new loop with a fresh budget, while the failing node keeps its count, so one review fix, one CI fix and one comment fix do not exhaust `test` or `verify`, but a review that keeps failing still does. A lifetime limit (3 × the node's attempts, per reset) stops loops that never converge. Evidence records the code fingerprint; evidence recorded on different code does not satisfy `test`, `verify`, `review` or `submit-pr`. A localized failure (one check, one finding) goes back as a bounded correction with targeted re-verification of the checks the fix affects, never a full pipeline restart. Other nodes retry locally.
 - `fail-replan`: route to plan because repository facts or constraints invalidated the approved design.
 - `blocked` or `needs-human`: pause without consuming retries until the blocker is resolved.
 - `policy-denied`: pause; choose a safer design or request authorized human action. Never weaken policy.
@@ -77,6 +77,7 @@ node "<plugin>/scripts/graph-state.mjs" enter analyze
 node "<plugin>/scripts/graph-state.mjs" evidence analyze --kind repository --summary "..." --result pass --path "..."
 node "<plugin>/scripts/graph-state.mjs" complete analyze pass
 node "<plugin>/scripts/graph-state.mjs" complete test fail-retryable --signature "tests:OrderService:expected-403"
+node "<plugin>/scripts/graph-state.mjs" step intake --evidence "task=normalized task, criteria, source"   # enter + evidence + complete
 node "<plugin>/scripts/graph-state.mjs" approve --by "user" --summary "Approved plan revision 2"
 node "<plugin>/scripts/graph-state.mjs" pause --reason "Waiting for API contract decision"
 node "<plugin>/scripts/graph-state.mjs" resume [--reset-attempts implement --reason "new hypothesis: ..."]
@@ -84,6 +85,8 @@ node "<plugin>/scripts/graph-state.mjs" skip verify --reason "no runtime criteri
 node "<plugin>/scripts/graph-state.mjs" status --compact
 node "<plugin>/scripts/graph-state.mjs" validate
 ```
+
+A change prints a one-line receipt (status, current node, the changed node's status, attempts and evidence count); add `--full` for the whole state, or run `status`.
 
 Quote user-provided text as data; never interpolate it into a shell command without safe argument handling.
 

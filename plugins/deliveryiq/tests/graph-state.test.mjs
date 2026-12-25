@@ -14,6 +14,8 @@ import {
   initialize,
   loadState,
   resume,
+  runCli,
+  stepNode,
   validateState,
 } from "../scripts/graph-state.mjs";
 
@@ -135,4 +137,59 @@ test("stable repeated failure blocks the workflow", () => {
   assert.equal(loadState(cwd).status, "blocked");
   resume(cwd);
   assert.equal(loadState(cwd).status, "active");
+});
+
+function failCurrent(cwd, node, signature) {
+  enterNode(node, cwd);
+  addEvidence(node, { kind: NODE_CONTRACTS[node].evidence[0], summary: `${node} failed`, result: "fail" }, cwd);
+  completeNode(node, "fail-retryable", { signature }, cwd);
+}
+
+test("a review fix, a CI fix and a comment fix complete without an attempt reset", () => {
+  const cwd = workspace();
+  initialize({ goal: "Ship feature", cwd });
+  for (const node of ["intake", "analyze", "challenge", "plan"]) passCurrent(cwd, node);
+  approve({ by: "Anjo", summary: "Approved" }, cwd);
+  for (const node of ["implement", "test", "verify"]) passCurrent(cwd, node);
+  failCurrent(cwd, "review", "review:F1");
+  for (const node of ["implement", "test", "verify", "review", "submit-pr"]) passCurrent(cwd, node);
+  failCurrent(cwd, "monitor-pipeline", "ci:lint");
+  for (const node of ["implement", "test", "verify", "review", "submit-pr", "monitor-pipeline"]) passCurrent(cwd, node);
+  failCurrent(cwd, "resolve-review-comments", "comment:rename");
+  for (const node of ["implement", "test", "verify", "review", "submit-pr", "monitor-pipeline", "resolve-review-comments", "update-work-item"]) passCurrent(cwd, node);
+  const state = loadState(cwd);
+  assert.equal(state.status, "completed");
+  assert.equal(state.nodes.review.lifetimeAttempts, 4, "lifetime count keeps every entry");
+});
+
+test("the failing node keeps its count: repeated review failures still exhaust the review budget", () => {
+  const cwd = workspace();
+  initialize({ goal: "Ship feature", cwd });
+  for (const node of ["intake", "analyze", "challenge", "plan"]) passCurrent(cwd, node);
+  approve({ by: "Anjo", summary: "Approved" }, cwd);
+  for (const node of ["implement", "test", "verify"]) passCurrent(cwd, node);
+  failCurrent(cwd, "review", "review:F1");
+  for (const node of ["implement", "test", "verify"]) passCurrent(cwd, node);
+  failCurrent(cwd, "review", "review:F2");
+  for (const node of ["implement", "test", "verify"]) passCurrent(cwd, node);
+  assert.throws(() => enterNode("review", cwd), /exhausted its 2 attempts/);
+});
+
+test("a mutation prints a receipt, not the whole run; step runs a node in one call", () => {
+  const cwd = workspace();
+  initialize({ goal: "Ship feature", cwd });
+  const out = [];
+  const log = console.log;
+  console.log = (line) => out.push(line);
+  try {
+    assert.equal(runCli(["step", "intake", "--evidence", "task=the issue, restated", "--evidence", "notes=AC1 is testable"], cwd), 0);
+    assert.equal(runCli(["enter", "analyze", "--full"], cwd), 0);
+  } finally {
+    console.log = log;
+  }
+  const stepped = JSON.parse(out[0]);
+  assert.deepEqual([stepped.currentNode, stepped.node, stepped.record.status, stepped.record.evidence], ["analyze", "intake", "passed", 2]);
+  assert.ok(out[0].length < 400, `receipt stays small (${out[0].length} bytes)`);
+  assert.ok(JSON.parse(out[1]).nodes.intake.evidence.length === 2, "--full prints the whole state");
+  assert.throws(() => stepNode("analyze", {}, cwd), /at least one --evidence/);
 });

@@ -682,9 +682,11 @@ export function recordReview({ scope, kind, reviewer, verdict, summary, blocking
     }
   }
   const prior = loadContract(root);
+  // A self re-review is measured against the last independent review, whatever its verdict: the change since then
+  // is what nobody independent has read.
   const lastFailedIndependent = (prior?.reviews ?? []).filter((review) => review.scope === "diff" && review.kind === "independent").at(-1);
   let fix = null;
-  if (scope === "diff" && verdict === "pass" && kind === "self" && lastFailedIndependent?.verdict === "fail") {
+  if (scope === "diff" && verdict === "pass" && kind === "self" && lastFailedIndependent?.fingerprint) {
     const files = changedBetween(root, lastFailedIndependent.fingerprint, fingerprint);
     if (files === null) fix = { localized: false, why: "the code reviewed earlier cannot be compared with the current code" };
     else {
@@ -781,15 +783,19 @@ export function completionBlockers(contract, gate) {
   for (const question of contract.questions) if (question.blocking && !question.resolved) blockers.push(`blocking question ${question.id} is unresolved: ${question.text}`);
   if (gate.verdict === "error") blockers.push(`verification gate could not run: ${gate.error}`);
   else if (!gate.completionAllowed) blockers.push(...gate.reasons);
-  if (!contract.reviews.some((review) => review.scope === "diff" && review.verdict === "pass")) blockers.push("no passing diff review is recorded (task-contract.mjs review --scope diff; a self-review is accepted for low risk and is labeled)");
+  const diffReviews = contract.reviews.filter((review) => review.scope === "diff");
+  const latestPass = diffReviews.filter((review) => review.verdict === "pass").at(-1);
+  if (!latestPass) blockers.push("no passing diff review is recorded (task-contract.mjs review --scope diff; a self-review is accepted for low risk and is labeled)");
+  if (diffReviews.at(-1)?.verdict === "fail") blockers.push("the latest diff review recorded a failing verdict");
+  // Only the latest passing review proves anything, and only about the code it read.
+  const current = gate?.fingerprint ?? null;
+  if (latestPass?.fingerprint && current && latestPass.fingerprint !== current) {
+    blockers.push("the latest passing diff review was recorded on different code: review the current change (a self re-review is enough when the change since the last independent review is localized)");
+  }
   const independentNeeded = contract.gates?.diffReview === "independent";
-  const passed = contract.reviews.filter((review) => review.scope === "diff" && review.verdict === "pass");
-  const failedLast = contract.reviews.filter((review) => review.scope === "diff").at(-1)?.verdict === "fail";
-  if (failedLast) blockers.push("the latest diff review recorded a failing verdict");
-  const localized = passed.some((review) => review.localizedFix === true);
-  if (independentNeeded && !passed.some((review) => review.kind === "independent") && !localized) {
-    const needs = passed.filter((review) => review.needsIndependent).at(-1)?.needsIndependent;
-    blockers.push(`this risk tier requires a passing independent (fresh-context) diff review${needs ? ` (the fix after the failed review is not localized: ${needs})` : ""}`);
+  if (independentNeeded && latestPass && latestPass.kind !== "independent" && latestPass.localizedFix !== true) {
+    const needs = latestPass.needsIndependent;
+    blockers.push(`this risk tier requires a passing independent (fresh-context) diff review${needs ? ` (the change since the last independent review is not localized: ${needs})` : ""}`);
   }
   return blockers;
 }
