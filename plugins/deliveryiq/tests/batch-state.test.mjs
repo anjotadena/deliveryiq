@@ -347,6 +347,7 @@ test("the review is one pass, plus security when needed, and is partitioned only
   const root = repo({ config: { version: 1, batch: { reviewPartitionLines: 200 }, worktrees: { minFreeGb: 1, lowFreeGb: 1 } } });
   try {
     const { workspace } = begin(root, [task("A", { domain: "one" }), task("B", { domain: "two", relatedTo: ["A"], description: "check permissions" })], { mode: "batch" });
+    assert.throws(() => reviewPlan(root, "B1"), /review once after the last integrate/);
     for (const unit of loadPlan(root).batches[0].units) {
       claim(root, unit.id);
       for (const id of unit.taskIds) {

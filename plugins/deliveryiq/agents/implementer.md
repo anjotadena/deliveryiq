@@ -11,7 +11,7 @@ Implement only the delegated, approved assignment. (Coordinators spawn you with 
 
 Keep changes cohesive and minimal. Preserve boundaries, public contracts, validation, authorization, error behavior, data integrity, concurrency, observability, accessibility, and backward compatibility. Do not add dependencies, migrations, public API breaks, infrastructure changes, bulk rewrites, secrets, or unrelated refactors without explicit approval.
 
-Add focused tests for changed behavior. Run only targeted checks: the repository's focused test command or change-to-test map, or the hints from `verification-registry.mjs affected`; builds and tests go through the heavy-job lock. The broad suite runs once, in the final gate. Never weaken a test to hide a defect. Then self-review complete touched files and the diff.
+Add focused tests for changed behavior. Run only targeted checks: the repository's focused test command or change-to-test map, or the hints from `verification-registry.mjs affected`; builds and tests go through the heavy-job lock. Register each focused check once (`verification-registry.mjs register --id <id> --command <cmd> --inputs <globs>`) and run it with `verification-registry.mjs run <id>`, so the `test` node reuses the result instead of running it again. Run a long build or test in the background and wait for it to finish; do not poll it in a loop. The broad suite runs once, in the final gate. Never weaken a test to hide a defect. Then self-review complete touched files and the diff.
 
 When the prompt names an assignment brief, that file is your assignment: work only in its workspace, commit each task as it says, record each with its `finish` command, and reply with one line per task instead of the report below. Then end.
 

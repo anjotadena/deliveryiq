@@ -23,7 +23,7 @@ All optional, in `.claude/deliveryiq.json` (validated and bounded by `scaffold-r
 { "env": { "DELIVERYIQ_PERMISSION_MODE": "supervised" } }
 ```
 
-Modes: `autonomous` (routine delivery runs without DeliveryIQ prompts), `supervised` (pushes, PRs and sends need a grant), `strict` (every mutation asks), `unrestricted` (DeliveryIQ never asks; its denials and Claude Code's own rules still apply). The decision matrix is in [task contract](task-contract.md#autonomy-boundaries-permission-modes-and-standing-authorization).
+Modes: `autonomous` (routine delivery runs without DeliveryIQ prompts), `supervised` (pushes, PRs and sends need a grant), `strict` (every mutation asks), `unrestricted` (DeliveryIQ never asks; its denials and Claude Code's own rules still apply). The decision matrix is in [permission modes](permission-modes.md).
 
 The keys DeliveryIQ uses while delivering (`provider`, `routing`, `qualityGates`, `heavyJobs`, `ci`, `models`) are in the [repository adapter](repository-adapter.md). `batch` and `worktrees` are in [batch delivery](batch-delivery.md#configuration).
 

@@ -568,3 +568,25 @@ test("delivery events report only meaningful changes, once, and metrics label wh
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test("a check queued behind a busy heavy-job lock waits within its own timeout and then passes", async () => {
+  const { spawn } = await import("node:child_process");
+  const directory = scratch();
+  const lockEnv = { ...env, DELIVERYIQ_HEAVY_LOCK_DIR: directory };
+  delete lockEnv[TOKEN_VARIABLE];
+  const root = makeRepo({ value: "ok", config: { version: 1, heavyJobs: { maxConcurrent: 1, waitSeconds: 10 } } });
+  const holder = spawn(process.execPath, [join(scripts, "heavy-job.mjs"), "run", "--label", "other session", "--", process.execPath, "-e", "setTimeout(() => {}, 12000)"], { env: lockEnv, stdio: "ignore" });
+  try {
+    const deadline = Date.now() + 10_000;
+    while (lockStatus(lockEnv).holders.length === 0 && Date.now() < deadline) await new Promise((done) => setTimeout(done, 100));
+    assert.equal(lockStatus(lockEnv).holders.length, 1, "the other session holds the only slot");
+    registerCheck(root, { id: "unit", command: "node check.mjs", timeoutSeconds: 60 });
+    const run = executeCheck(root, "unit", { env: lockEnv });
+    assert.equal(run.status, "passed", run.reason ?? "");
+    assert.ok(run.lockWaitMs > 9000, `it waited past the lock's own 10 s (${run.lockWaitMs} ms) instead of being blocked`);
+  } finally {
+    holder.kill();
+    cleanup(root);
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

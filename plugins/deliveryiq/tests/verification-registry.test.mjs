@@ -307,3 +307,46 @@ test("another stack supplies its own verification commands; discovery reads real
     }
   }
 });
+
+test("the code fingerprint is reused for an unchanged code state and recomputed on any edit", async () => {
+  const { codeFingerprint } = await import("../scripts/verification-registry.mjs");
+  const root = makeRepo();
+  try {
+    edit(root, "value.txt", "draft one");
+    const first = codeFingerprint(root);
+    assert.equal(codeFingerprint(root).fingerprint, first.fingerprint, "same state, same tree");
+    edit(root, "value.txt", "draft two");
+    const second = codeFingerprint(root);
+    assert.notEqual(second.fingerprint, first.fingerprint, "an edit to an already modified file is a new state");
+    edit(root, "src/new.mjs", "export const x = 1;\n");
+    assert.notEqual(codeFingerprint(root).fingerprint, second.fingerprint, "a new untracked file is a new state");
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("a staged gate runs the stage that failed last first, and passes only when every stage passes", async () => {
+  const { stageOrder, checkDefinitions } = await import("../scripts/verification-registry.mjs");
+  const { verifyScaffold } = await import("../scripts/scaffold-repo.mjs");
+  const stagedGate = { id: "merge-gate", command: "node check.mjs", source: "check.mjs", final: true, stages: [{ id: "fast", command: "node fast.mjs" }, { id: "slow", command: "node check.mjs" }] };
+  const root = makeRepo({ extra: { "fast.mjs": "console.log('fast ok');\n" }, config: { version: 1, qualityGates: { required: [stagedGate] } } });
+  try {
+    const failed = executeCheck(root, "merge-gate", { env });
+    assert.equal(failed.status, "failed");
+    assert.equal(failed.failedStage, "slow");
+    assert.deepEqual(failed.stages.map((stage) => [stage.id, stage.status]), [["fast", "passed"], ["slow", "failed"]]);
+    assert.deepEqual(stageOrder(root, "merge-gate", checkDefinitions(root).get("merge-gate")).map((stage) => stage.id), ["slow", "fast"]);
+    edit(root, "value.txt", "ok");
+    const passed = executeCheck(root, "merge-gate", { env });
+    assert.equal(passed.status, "passed");
+    assert.deepEqual(passed.stages.map((stage) => stage.id), ["slow", "fast"], "the failing stage ran first and every stage still ran");
+    assert.equal(passed.failedStage, undefined);
+    const bad = { ...stagedGate, stages: [{ id: "x", command: "node a.mjs && node b.mjs" }, { id: "x", command: "node c.mjs" }] };
+    writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [bad] } }));
+    const errors = verifyScaffold(root).errors.join("\n");
+    assert.match(errors, /stages\[0\]\.command uses a command chain/);
+    assert.match(errors, /stages\[1\]\.id x is repeated/);
+  } finally {
+    cleanup(root);
+  }
+});

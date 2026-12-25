@@ -86,7 +86,8 @@ test("repair loop: test fails, implement runs again, test passes on FRESH eviden
   });
   const { final } = await drive(box, dir, graph, steps);
   assert.equal(final.status, "completed");
-  assert.equal(final.run.nodes.implement.attempts, 2);
+  assert.equal(final.run.nodes.implement.attempts, 1, "per-loop budget: implement had passed, so its second loop starts fresh");
+  assert.equal(final.run.nodes.implement.lifetimeAttempts, 2);
   assert.equal(final.run.nodes.test.attempts, 2);
   const [first, second] = final.run.nodes.test.attemptLog;
   assert.equal(first.outcome, "fail-retryable");

@@ -8,7 +8,7 @@ node "<plugin>/scripts/heavy-job.mjs" status
 ```
 
 - The lock is atomic, recovers a stale lock by PID or expiry, waits a bounded time, and is re-entrant for nested calls. Its directory is machine-wide (`DELIVERYIQ_HEAVY_LOCK_DIR` moves it), so every checkout and session on the machine shares it.
-- `verification-registry.mjs run` takes the lock automatically for each check. Do not wrap it again.
+- `verification-registry.mjs run` takes the lock automatically for each check, and waits for it up to the longer of `waitSeconds` and the check's own timeout; a busy lock leaves the check queued, never failed. Do not wrap it again, and do not write a retry wrapper around it. Call it by the plugin root (`node "<plugin>/scripts/verification-registry.mjs" ...`), never a copied or version-pinned path.
 - Wrap the repository's own gates and hooks that build or test with `heavy-job.mjs run -- ...`. Recommend that change to the repository; never edit its hooks or scripts silently (see [execution ownership](execution-ownership.md)).
 - Adapter `heavyJobs: { enabled, maxConcurrent, memoryPerJobGb, waitSeconds }` sets the concurrency (default one job at a time), the memory each job needs, and how long to wait.
 - While a job holds the lock, builders keep writing code and build after it. Never kill unrelated processes or containers to free memory; report what is in the way.

@@ -475,7 +475,30 @@ function validateAdapterObject(adapter, root, plannedPaths = new Set()) {
       errors.push(`${prefix} must be an object`);
       continue;
     }
-    for (const field of Object.keys(gate)) if (!["id", "command", "source", "timeoutSeconds", "inputs", "final", "env"].includes(field)) errors.push(`${prefix} has unsupported field ${field}`);
+    for (const field of Object.keys(gate)) if (!["id", "command", "source", "timeoutSeconds", "inputs", "final", "env", "stages"].includes(field)) errors.push(`${prefix} has unsupported field ${field}`);
+    if (gate.stages !== undefined) {
+      if (!Array.isArray(gate.stages) || gate.stages.length < 1 || gate.stages.length > 10) errors.push(`${prefix}.stages must be an array of 1 to 10 stages`);
+      else {
+        const ids = new Set();
+        for (const [position, stage] of gate.stages.entries()) {
+          const where = `${prefix}.stages[${position}]`;
+          if (!stage || typeof stage !== "object" || Array.isArray(stage)) {
+            errors.push(`${where} must be an object`);
+            continue;
+          }
+          for (const field of Object.keys(stage)) if (!["id", "command", "timeoutSeconds"].includes(field)) errors.push(`${where} has unsupported field ${field}`);
+          if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(stage.id || "")) errors.push(`${where}.id must be kebab-case`);
+          else if (ids.has(stage.id)) errors.push(`${where}.id ${stage.id} is repeated`);
+          ids.add(stage.id);
+          if (stage.timeoutSeconds !== undefined && (!Number.isInteger(stage.timeoutSeconds) || stage.timeoutSeconds < 1 || stage.timeoutSeconds > 7200)) errors.push(`${where}.timeoutSeconds must be an integer from 1 to 7200`);
+          if (typeof stage.command !== "string" || !stage.command.trim() || /[\r\n]/.test(stage.command)) errors.push(`${where}.command must be one non-empty line`);
+          if (DESTRUCTIVE_COMMAND.test(stage.command || "")) errors.push(`${where}.command contains a destructive or deployment operation`);
+          if (UNSAFE_SHELL_SYNTAX.test(stage.command || "")) errors.push(`${where}.command contains unsupported shell control syntax; wrap complex checks in a reviewed repository task script`);
+          if ((stage.command || "").includes("&&")) errors.push(`${where}.command uses a command chain; give each command its own stage`);
+          if (EXTERNAL_SIDE_EFFECT_COMMAND.test(stage.command || "")) errors.push(`${where}.command performs an external or deployment side effect, not a quality check`);
+        }
+      }
+    }
     if (gate.final !== undefined && typeof gate.final !== "boolean") errors.push(`${prefix}.final must be a boolean`);
     if (gate.env !== undefined && (!Array.isArray(gate.env) || gate.env.length > 10 || gate.env.some((name) => typeof name !== "string" || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)))) errors.push(`${prefix}.env must be at most 10 environment variable names`);
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(gate.id || "")) errors.push(`${prefix}.id must be kebab-case`);

@@ -380,7 +380,7 @@ test("divergence 3: fail-replan before plan jumps forward in the plugin, retries
   assert.equal(p.run.status, "active");
 });
 
-test("divergence 4: after a replan the plugin can never re-approve (budget 1/1); the CLI resets the approve budget", () => {
+test("formerly divergence 4: after a replan both re-approve (the plugin's per-loop budget gives approve a fresh attempt)", () => {
   const p = pair();
   p.advanceTo("implement");
   p.enter();
@@ -389,8 +389,9 @@ test("divergence 4: after a replan the plugin can never re-approve (budget 1/1);
   assert.equal(p.run.currentNode, "approve");
   assert.equal(p.state.currentNode, "approve");
   const { pluginError } = p.approve({ compare: false, sameThrow: false });
-  assert.match(pluginError.message, /exhausted its 1 attempts/);
-  assert.equal(p.state.status, "blocked", "plugin: dead end");
+  assert.equal(pluginError, null, "plugin: no longer a dead end");
+  assert.equal(p.state.status, "active");
+  assert.equal(p.state.currentNode, "implement");
   assert.equal(p.run.status, "active");
   assert.equal(p.run.currentNode, "implement", "CLI: approved and moved on");
   assert.equal(p.run.artifacts.plan.revision, 2);
@@ -415,29 +416,24 @@ test("divergence 5: blocked and needs-human consume a retry in the plugin; the C
   assert.equal(p.run.nodes.intake.attemptLog.length, 3);
 });
 
-test("divergence 6: after a routed exhaustion the plugin resumes into the old node without reimplementation; the CLI resumes at implement", () => {
+test("formerly divergence 6: a test fix, a verify fix and a review fix keep both at implement with a fresh budget", () => {
   const p = pair();
   p.advanceTo("test");
   p.enter();
   p.complete("fail-retryable", "t1");
-  p.pass(); // implement attempt 2
+  p.pass();
   p.advanceTo("verify");
   p.enter();
   p.complete("fail-retryable", "v1");
-  p.pass(); // implement attempt 3
+  p.pass();
   p.advanceTo("review");
   p.enter();
-  p.complete("fail-retryable", "r1", { compare: false });
-  assert.equal(p.state.status, "blocked");
-  assert.equal(p.run.status, "blocked");
-  assert.equal(p.state.currentNode, "review", "plugin: positioned at the failing node");
-  assert.equal(p.run.currentNode, "implement", "CLI: positioned at the node that must re-run");
-  p.step("resume", () => plugin.resume(p.cwd), { type: "resume" }, { compare: false });
-  assert.doesNotThrow(() => plugin.enterNode("review", p.cwd), "plugin: review runs again on the unchanged implementation");
-  const entered = p.step("enter implement (CLI side only)", () => {}, { type: "enter" }, { compare: false, sameThrow: false });
-  assert.equal(entered.cliError, null);
-  assert.equal(p.run.status, "blocked", "CLI: implement is out of attempts, so the run blocks instead of silently skipping reimplementation");
-  assert.equal(p.run.nodes.review.status, "pending");
+  p.complete("fail-retryable", "r1");
+  assert.equal(p.state.status, "active");
+  assert.equal(p.run.status, "active");
+  assert.equal(p.state.currentNode, "implement");
+  assert.equal(p.run.currentNode, "implement");
+  assert.equal(p.state.nodes.implement.lifetimeAttempts, p.run.nodes.implement.lifetimeAttempts);
 });
 
 test("divergence 7: initialize truncates the plugin's audit trail; the CLI reducer only ever produces effects to append", () => {
