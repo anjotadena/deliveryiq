@@ -533,7 +533,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 10,
-                "description": "Ordered parts of this gate (for example format, build, unit, integration). Each runs as a check; the gate passes only when every stage passes on the same run, and the stage that failed last runs first next time. `command` stays the gate's summary command.",
+                "description": "Ordered parts of this gate (for example format, build, unit, integration). Each runs as a check; the gate passes only when every stage passes on the same run, and stages run in the declared order, stopping at the first failure. `command` stays the gate's summary command.",
                 "items": {
                   "type": "object",
                   "additionalProperties": false,

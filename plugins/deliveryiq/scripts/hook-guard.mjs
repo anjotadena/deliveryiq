@@ -21,7 +21,7 @@ import { authorizes, decide, repoRoot, resolveMode } from "./lib/permission-poli
 
 // A superset of every word the checks below match (quotes and escapes removed first). A command without any
 // of them cannot be denied or asked about, except in strict mode.
-const TRIGGERS = /git|\bgh\b|\brm\b|remove-item|\bdel\b|erase|drop|truncate|docker|kubectl|terraform|helm|pulumi|ansible|serverless|netlify|\bfly\b|vercel|\baz\b|aws|gcloud|deploy|publish|push|lerna|changeset|poetry|mvn|nuget|twine|cargo|\bgem\b|task-contract|claude-config|\.claude|managed-settings|curl|wget|invoke-|\biwr\b|\birm\b|psql|mysql|mariadb|mongosh|sqlcmd|redis-cli|pg_restore|migrat|db:|flyway|liquibase|seed|prod|\.env|id_(?:rsa|ed25519|ecdsa)|credential|npmrc|netrc|\.pem|printenv|env:|token|secret|password|api_?key|worktree|\brmdir\b|\brd\b|\.p12|\.pfx|\.pgpass|\.key\b|\bscp\b|\bnc\b|ncat|netcat|rsync|sftp/i;
+const TRIGGERS = /git|\bgh\b|\brm\b|remove-item|\bdel\b|erase|drop|truncate|docker|kubectl|terraform|helm|pulumi|ansible|serverless|netlify|\bfly\b|vercel|\baz\b|aws|gcloud|deploy|publish|push|lerna|changeset|poetry|mvn|nuget|twine|cargo|\bgem\b|task-contract|claude-config|\.claude|managed-settings|curl|wget|invoke-|\biwr\b|\birm\b|psql|mysql|mariadb|mongosh|sqlcmd|redis-cli|pg_restore|migrat|db:|flyway|liquibase|seed|prod|\.env|id_(?:rsa|ed25519|ecdsa)|credential|npmrc|netrc|\.pem|printenv|env:|token|secret|password|api_?key|worktree|\brmdir\b|\brd\b|\.p12|\.pfx|\.pgpass|\.key\b|\bscp\b|\bnc\b|ncat|netcat|rsync|sftp|\bcp\b|\bcopy\b|copy-item|\bcpi\b/i;
 
 const analysisOf = (command, analysis, shell) => analysis ?? analyzeCommand(command, { shell });
 
@@ -122,7 +122,7 @@ export async function evaluateRecords(command, { cwd = process.cwd(), analysis, 
   if (destructiveGuardDisabled()) return { blocked: false, reason: null };
   const parsed = analysisOf(command, analysis, shell);
   const records = writtenPaths(parsed, PROTECTED_RECORD);
-  if (records.length) return { blocked: true, reason: `${records[0]} is an authorization record written only by the DeliveryIQ scripts; editing it directly would forge approval` };
+  if (records.length) return { blocked: true, reason: `${records[0]} is or holds an authorization record written only by the DeliveryIQ scripts; changing it directly would forge approval` };
   const controls = writtenPaths(parsed, PERMISSION_CONTROL);
   if (controls.length && (await contractOf(cwd)).active) {
     return { blocked: true, reason: `${controls[0]} holds Claude Code permission controls; an autonomous delivery does not change them, the user does` };

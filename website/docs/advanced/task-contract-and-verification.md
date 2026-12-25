@@ -48,7 +48,7 @@ Every run records command, directory, start/end, exit code, a redacted summary a
 | --- | --- |
 | `affected [--base <ref>]` | Changed files, the required checks they affect, and targeted-test hints. |
 | `run --required` | Runs only missing, stale, failed, skipped, blocked or unavailable checks; a fresh pass is `reused`. `--all` forces every check; `run <id>` always runs. |
-| `run --required --final` | Adds the adapter gates marked `"final": true` (the broad merge gate), once on the final PR head. A gate with `stages` runs the stage that failed last first and passes only when every stage passes. |
+| `run --required --final` | Adds the adapter gates marked `"final": true` (the broad merge gate), once on the final PR head. A gate with `stages` runs them in the declared order, stops at the first failure, and passes only when every stage passes. |
 | `gate [--stage per-head\|final]` | Reads recorded results; never re-runs. `test`, `verify` and `review` use `per-head`; `submit-pr` and completion use `final` (the default). |
 
 Each check takes the machine-wide [heavy-job lock](/concepts/delivery-profiles#heavy-job-lock). A missing tool makes the result `degraded`, never a pass, and completion then needs an explicit `accept-degraded --reason`.

@@ -325,8 +325,7 @@ test("the code fingerprint is reused for an unchanged code state and recomputed 
   }
 });
 
-test("a staged gate runs the stage that failed last first, and passes only when every stage passes", async () => {
-  const { stageOrder, checkDefinitions } = await import("../scripts/verification-registry.mjs");
+test("a staged gate runs its stages in the declared order, and passes only when every stage passes", async () => {
   const { verifyScaffold } = await import("../scripts/scaffold-repo.mjs");
   const stagedGate = { id: "merge-gate", command: "node check.mjs", source: "check.mjs", final: true, stages: [{ id: "fast", command: "node fast.mjs" }, { id: "slow", command: "node check.mjs" }] };
   const root = makeRepo({ extra: { "fast.mjs": "console.log('fast ok');\n" }, config: { version: 1, qualityGates: { required: [stagedGate] } } });
@@ -335,17 +334,43 @@ test("a staged gate runs the stage that failed last first, and passes only when 
     assert.equal(failed.status, "failed");
     assert.equal(failed.failedStage, "slow");
     assert.deepEqual(failed.stages.map((stage) => [stage.id, stage.status]), [["fast", "passed"], ["slow", "failed"]]);
-    assert.deepEqual(stageOrder(root, "merge-gate", checkDefinitions(root).get("merge-gate")).map((stage) => stage.id), ["slow", "fast"]);
     edit(root, "value.txt", "ok");
     const passed = executeCheck(root, "merge-gate", { env });
     assert.equal(passed.status, "passed");
-    assert.deepEqual(passed.stages.map((stage) => stage.id), ["slow", "fast"], "the failing stage ran first and every stage still ran");
+    assert.deepEqual(passed.stages.map((stage) => stage.id), ["fast", "slow"], "the declared order, every stage");
     assert.equal(passed.failedStage, undefined);
     const bad = { ...stagedGate, stages: [{ id: "x", command: "node a.mjs && node b.mjs" }, { id: "x", command: "node c.mjs" }] };
     writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [bad] } }));
     const errors = verifyScaffold(root).errors.join("\n");
     assert.match(errors, /stages\[0\]\.command uses a command chain/);
     assert.match(errors, /stages\[1\]\.id x is repeated/);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("a staged gate whose later stage uses an earlier stage's output passes once the source is fixed", () => {
+  const gate = { id: "merge-gate", command: "node unit.mjs", source: "unit.mjs", final: true, stages: [{ id: "build", command: "node build.mjs" }, { id: "unit", command: "node unit.mjs" }] };
+  const root = makeRepo({
+    extra: {
+      ".gitignore": ".claude/deliveryiq/\ndist/\n",
+      "build.mjs": "import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';\nmkdirSync('dist', { recursive: true });\nwriteFileSync('dist/out.txt', readFileSync('value.txt', 'utf8'));\n",
+      "unit.mjs": "import { readFileSync } from 'node:fs';\nif (readFileSync('dist/out.txt', 'utf8').trim() !== 'ok') { console.error('FAIL stale build'); process.exit(1); }\n",
+      "stamp.mjs": "import { writeFileSync } from 'node:fs';\nwriteFileSync('value.txt', 'ok');\n",
+    },
+    config: { version: 1, qualityGates: { required: [gate] } },
+  });
+  try {
+    assert.equal(executeCheck(root, "merge-gate", { env }).failedStage, "unit");
+    edit(root, "value.txt", "ok");
+    const fixed = executeCheck(root, "merge-gate", { env });
+    assert.equal(fixed.status, "passed", "build runs before unit, so unit reads the new output");
+    assert.deepEqual(fixed.stages.map((stage) => [stage.id, stage.status]), [["build", "passed"], ["unit", "passed"]]);
+    assert.equal(fixed.revision.modifiedTree, false, "dist/ is ignored: no tracked file changed");
+    edit(root, "value.txt", "bad");
+    const stamped = { ...gate, stages: [{ id: "stamp", command: "node stamp.mjs" }, ...gate.stages] };
+    writeFileSync(join(root, ".claude", "deliveryiq.json"), JSON.stringify({ version: 1, qualityGates: { required: [stamped] } }));
+    assert.equal(executeCheck(root, "merge-gate", { env }).revision.modifiedTree, true, "a first stage that edits a tracked file is reported");
   } finally {
     cleanup(root);
   }
