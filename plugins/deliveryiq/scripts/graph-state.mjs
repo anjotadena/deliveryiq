@@ -252,7 +252,8 @@ export function nodeBudget(node, cwd = process.cwd()) {
   }
 }
 
-export function enterNode(node, cwd = process.cwd()) {
+/** `startedAt` backdates the start to when the node's work began (see stepNode); it defaults to now. */
+export function enterNode(node, cwd = process.cwd(), { startedAt = null } = {}) {
   const state = loadState(cwd);
   assertCanEnter(state, node);
   const record = state.nodes[node];
@@ -261,7 +262,8 @@ export function enterNode(node, cwd = process.cwd()) {
   if ((record.lifetimeAttempts ?? record.attempts) >= lifetimeLimit) {
     state.status = "blocked";
     saveState(state, { type: "node.lifetime-exhausted", node, lifetimeAttempts: record.lifetimeAttempts }, cwd);
-    throw new Error(`${node} was entered ${record.lifetimeAttempts} times in this run (limit ${lifetimeLimit}): the loops through it are not converging. Replan or request human direction.`);
+    const resets = record.attemptResets?.length ?? 0;
+    throw new Error(`${node} was entered ${record.lifetimeAttempts} times in this run (limit ${lifetimeLimit}): the loops through it are not converging. ${resets < MAX_ATTEMPT_RESETS ? `After changing the approach, resume with \`graph-state.mjs resume --reset-attempts ${node} --reason "..."\` (${MAX_ATTEMPT_RESETS - resets} reset(s) left; each raises the limit by ${record.maxAttempts * LIFETIME_FACTOR}), or replan.` : "Its attempt resets are used up too: replan or request human direction."}`);
   }
   if (record.attempts >= record.maxAttempts) {
     state.status = "blocked";
@@ -272,9 +274,9 @@ export function enterNode(node, cwd = process.cwd()) {
   record.status = "running";
   record.attempts += 1;
   record.lifetimeAttempts = (record.lifetimeAttempts ?? record.attempts - 1) + 1;
-  record.startedAt = now();
+  record.startedAt = startedAt ?? now();
   record.completedAt = null;
-  return saveState(state, { type: "node.entered", node, attempt: record.attempts, lifetimeAttempt: record.lifetimeAttempts }, cwd);
+  return saveState(state, { type: "node.entered", node, attempt: record.attempts, lifetimeAttempt: record.lifetimeAttempts, ...(startedAt ? { startedAt } : {}) }, cwd);
 }
 
 export function addEvidence(node, evidence, cwd = process.cwd()) {
@@ -523,8 +525,11 @@ export function resume(cwd = process.cwd(), { resetAttempts = null, reason = nul
     if (target.attemptResets.length >= MAX_ATTEMPT_RESETS) {
       throw new Error(`${resetAttempts} was already reset ${target.attemptResets.length} times (limit ${MAX_ATTEMPT_RESETS}; ${target.lifetimeAttempts ?? target.attempts} attempts in total). Replan or ask the user for direction.`);
     }
-    if (target.attempts < target.maxAttempts) throw new Error(`${resetAttempts} still has ${target.maxAttempts - target.attempts} attempt(s); resume without a reset.`);
-    reset = { at: now(), reason: reason.trim().slice(0, 600), attemptsBefore: target.attempts };
+    // A node stopped by its lifetime limit can be out of loops with attempts left in the current one.
+    const lifetimeLimit = target.maxAttempts * LIFETIME_FACTOR * (1 + target.attemptResets.length);
+    const lifetimeOut = (target.lifetimeAttempts ?? target.attempts) >= lifetimeLimit;
+    if (!lifetimeOut && target.attempts < target.maxAttempts) throw new Error(`${resetAttempts} still has ${target.maxAttempts - target.attempts} attempt(s); resume without a reset.`);
+    reset = { at: now(), reason: reason.trim().slice(0, 600), attemptsBefore: target.attempts, ...(lifetimeOut ? { lifetimeAttempts: target.lifetimeAttempts } : {}) };
     target.attemptResets.push(reset);
     target.lifetimeAttempts = target.lifetimeAttempts ?? target.attempts;
     target.attempts = 0;
@@ -576,7 +581,10 @@ export function receipt(state, node = null, command = null) {
 /** Enter a node (unless it is already running), record its evidence and complete it: one call per node. */
 export function stepNode(node, { evidence = [], outcome = "pass", signature = null } = {}, cwd = process.cwd()) {
   if (!evidence.length) throw new Error("step needs at least one --evidence <kind>=<summary>");
-  if (loadState(cwd).nodes[node]?.status !== "running") enterNode(node, cwd);
+  // Nodes run one at a time, so a node step enters began its work when the workflow last changed (the previous
+  // node's completion, an approval, a resume): timing it from this call would record its work as taking no time.
+  const before = loadState(cwd);
+  if (before.nodes[node]?.status !== "running") enterNode(node, cwd, { startedAt: before.updatedAt ?? null });
   const result = outcome === "pass" ? "pass" : "fail";
   for (const entry of evidence) {
     const split = entry.indexOf("=");

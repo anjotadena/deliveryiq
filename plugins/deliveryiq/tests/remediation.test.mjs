@@ -148,6 +148,23 @@ test("lockfile inputs are exact names: an ordinary source file containing 'lock'
   for (const file of ["package-lock.json", "apps/web/pnpm-lock.yaml", "src/Api/packages.lock.json", "Cargo.lock", "go.sum", "yarn.lock", "global.json", ".nvmrc"]) assert.equal(matchesAny(ALWAYS_INPUTS, file), true, file);
 });
 
+test("the test node reuses a required check a builder ran by its id, never a focused check in its place", () => {
+  const root = makeRepo({ value: "ok", extra: { "package.json": JSON.stringify({ name: "x", scripts: { test: "node check.mjs" } }), "focused.mjs": "console.log('focused ok');\n" } });
+  try {
+    initContract({ outcome: "Change app", criteria: [{ id: "AC1", text: "ok", checks: ["test"] }], likelyFiles: ["src/app.mjs"] }, root);
+    edit(root, "src/app.mjs", "export const app = 2;\n");
+    registerCheck(root, { id: "focused-app", command: "node focused.mjs", inputs: "src/**" });
+    executeCheck(root, "focused-app", { env });
+    let plan = planRequiredRun(root, { env });
+    assert.deepEqual([plan.run, plan.reused.map((item) => item.id)], [["test"], []], "a focused check is not the required one");
+    executeCheck(root, "test", { env });
+    plan = planRequiredRun(root, { env });
+    assert.deepEqual([plan.run, plan.reused.map((item) => item.id)], [[], ["test"]], "the builder ran the required id: nothing runs twice");
+  } finally {
+    cleanup(root);
+  }
+});
+
 test("run --required re-runs only missing, stale or failing checks; --all forces; a changed command stales its result", () => {
   const root = makeRepo({ value: "ok", extra: { "docs/readme.md": "x\n" } });
   try {

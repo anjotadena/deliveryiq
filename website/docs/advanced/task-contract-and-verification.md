@@ -72,7 +72,7 @@ flowchart LR
     B -->|task-contract.mjs unblock| W
 ```
 
-The stage loops in the [delivery graph](/architecture/overview#node-contracts) have their own attempt budgets. Above a budget the workflow is `blocked`; `graph-state.mjs resume --reset-attempts <node> --reason "<what changed>"` resets that node (at most 2 times, lifetime count kept). A back-edge clears the evidence of every node it invalidates. Profile budgets (fix loops, review cycles, time) are in [Delivery profiles](/concepts/delivery-profiles).
+The stage loops in the [delivery graph](/architecture/overview#node-contracts) have their own attempt budgets. Above a budget, or at a node's lifetime limit, the workflow is `blocked`; `graph-state.mjs resume --reset-attempts <node> --reason "<what changed>"` resets that node and raises its lifetime limit (at most 2 times, lifetime count kept). A back-edge clears the evidence of every node it invalidates. Profile budgets (fix loops, review cycles, time) are in [Delivery profiles](/concepts/delivery-profiles).
 
 | Loop | Default | At the limit |
 | --- | --- | --- |

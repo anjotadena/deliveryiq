@@ -65,7 +65,7 @@ Record a required category as non-applicable only with evidence explaining why a
 
 Use a stable failure signature derived from normalized error type, failing test/check, and relevant component. If the same signature recurs with no meaningful state change, stop retrying: delegate to `deliveryiq:failure-analyst` once (only on a repeated signature, never on a first failure), then follow its recommended edge or ask for human direction. Retries are bounded by the node attempts above and the profile budgets in [adaptive delivery](adaptive-delivery.md#profiles-and-budgets).
 
-When a node has used all its attempts, the workflow is `blocked`. `graph-state.mjs resume --reset-attempts <node> --reason "<what changed>"` resets that node's attempts; the lifetime count is kept, and a node can be reset at most 2 times.
+When a node has used all its attempts, or has reached its lifetime limit, the workflow is `blocked`. `graph-state.mjs resume --reset-attempts <node> --reason "<what changed>"` resets that node's attempts and raises its lifetime limit by one more 3 × its attempts; the lifetime count is kept, and a node can be reset at most 2 times.
 
 ## State commands
 

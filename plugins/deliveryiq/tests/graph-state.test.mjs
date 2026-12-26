@@ -175,6 +175,50 @@ test("the failing node keeps its count: repeated review failures still exhaust t
   assert.throws(() => enterNode("review", cwd), /exhausted its 2 attempts/);
 });
 
+test("a node stopped by its lifetime limit is renewed by an attempt reset, which raises the limit once", () => {
+  const cwd = workspace();
+  initialize({ goal: "Ship feature", cwd });
+  for (const node of ["intake", "analyze", "challenge", "plan"]) passCurrent(cwd, node);
+  approve({ by: "Anjo", summary: "Approved" }, cwd);
+  // Each loop fails at a node with budget left, so only implement's lifetime count reaches its limit.
+  const upTo = { test: [], verify: ["test"], review: ["test", "verify"], "monitor-pipeline": ["test", "verify", "review", "submit-pr"], "resolve-review-comments": ["test", "verify", "review", "submit-pr", "monitor-pipeline"] };
+  let signature = 0;
+  const loop = (failing) => {
+    passCurrent(cwd, "implement");
+    for (const node of upTo[failing]) passCurrent(cwd, node);
+    failCurrent(cwd, failing, `${failing}:${++signature}`);
+  };
+  const nine = ["test", "test", "verify", "review", "monitor-pipeline", "monitor-pipeline", "resolve-review-comments", "resolve-review-comments", "test"];
+  for (const failing of nine) loop(failing);
+  assert.throws(() => enterNode("implement", cwd), /entered 9 times in this run \(limit 9\).*--reset-attempts implement/);
+  assert.equal(loadState(cwd).nodes.implement.attempts, 0, "the per-loop budget is not what ran out");
+  assert.throws(() => resume(cwd, { resetAttempts: "implement" }), /needs --reason/);
+  resume(cwd, { resetAttempts: "implement", reason: "split the change: the loops kept failing on the same module" });
+  const renewed = loadState(cwd);
+  assert.equal(renewed.status, "active");
+  assert.equal(renewed.nodes.implement.attemptResets.at(-1).lifetimeAttempts, 9);
+  passCurrent(cwd, "implement");
+  const after = loadState(cwd).nodes.implement;
+  assert.equal(after.lifetimeAttempts, 10, "the lifetime count is kept; the limit is now 18");
+  assert.equal(after.status, "passed");
+});
+
+test("step times a node from the previous graph event, so work done before the call is counted", async () => {
+  const cwd = workspace();
+  initialize({ goal: "Ship feature", cwd });
+  stepNode("intake", { evidence: ["task=restated"] }, cwd);
+  const intakeDone = loadState(cwd).updatedAt;
+  await new Promise((resolve) => setTimeout(resolve, 250)); // the analysis happens here, before the call
+  stepNode("analyze", { evidence: NODE_CONTRACTS.analyze.evidence.map((kind) => `${kind}=done`) }, cwd);
+  const analyze = loadState(cwd).nodes.analyze;
+  assert.equal(analyze.startedAt, intakeDone);
+  assert.ok(Date.parse(analyze.completedAt) - Date.parse(analyze.startedAt) >= 200, "the work before the call is the node's time");
+  const events = () => readFileSync(join(cwd, ".claude", "deliveryiq", "events.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+  assert.equal(events().find((event) => event.type === "node.entered" && event.node === "analyze").startedAt, intakeDone);
+  enterNode("challenge", cwd);
+  assert.equal(events().filter((event) => event.type === "node.entered" && event.node === "challenge" && event.startedAt).length, 0, "enter is timed from its own call");
+});
+
 test("a mutation prints a receipt, not the whole run; step runs a node in one call", () => {
   const cwd = workspace();
   initialize({ goal: "Ship feature", cwd });
