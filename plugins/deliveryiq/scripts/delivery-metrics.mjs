@@ -60,7 +60,9 @@ export function deliveryMetrics(root) {
     for (const event of graph) {
       if (event.type === "node.entered") {
         entries += 1;
-        open.set(event.node, time(event));
+        // step records when the node's work began, which is before the call that entered it.
+        const started = Date.parse(event.startedAt ?? "");
+        open.set(event.node, Number.isFinite(started) && started <= time(event) ? started : time(event));
       } else if ((event.type === "node.completed" || event.type === "node.skipped") && open.has(event.node)) {
         nodes[event.node] = (nodes[event.node] ?? 0) + time(event) - open.get(event.node);
         open.delete(event.node);

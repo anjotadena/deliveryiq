@@ -500,3 +500,27 @@ test("divergence 11: the plugin records evidence and completes nodes in a non-ac
   assert.equal(p.run.currentNode, "intake");
   assert.equal(p.run.nodes.intake.attemptLog[0].evidence.length, 0);
 });
+
+test("divergence 12: after the lifetime limit, the plugin's resume --reset-attempts renews the node; the CLI has no attempt reset", () => {
+  const p = pair();
+  p.advanceTo("implement");
+  const upTo = { test: [], verify: ["test"], review: ["test", "verify"], "monitor-pipeline": ["test", "verify", "review", "submit-pr"], "resolve-review-comments": ["test", "verify", "review", "submit-pr", "monitor-pipeline"] };
+  let signature = 0;
+  for (const failing of ["test", "test", "verify", "review", "monitor-pipeline", "monitor-pipeline", "resolve-review-comments", "resolve-review-comments", "test"]) {
+    p.pass();
+    for (const node of upTo[failing]) p.pass();
+    p.enter();
+    p.evidence(deliveryGraph.nodes[failing].evidence[0], "fail");
+    p.complete("fail-retryable", `${failing}-${++signature}`);
+  }
+  assert.equal(p.state.nodes.implement.lifetimeAttempts, 9);
+  assert.equal(p.run.nodes.implement.lifetimeAttempts, 9);
+  const blocked = p.enter({ compare: false, sameThrow: false });
+  assert.match(blocked.pluginError.message, /limit 9\).*--reset-attempts implement/);
+  assert.equal(p.run.status, "blocked");
+  p.step("resume with a reset", () => plugin.resume(p.cwd, { resetAttempts: "implement", reason: "split the change" }), { type: "resume" }, { compare: false });
+  const renewed = p.enter({ compare: false, sameThrow: false });
+  assert.equal(renewed.pluginError, null, "plugin: the reset raised the lifetime limit");
+  assert.equal(p.state.nodes.implement.status, "running");
+  assert.equal(p.run.status, "blocked", "CLI: resume never tops up a budget, so the next enter blocks again");
+});
